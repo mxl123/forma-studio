@@ -234,7 +234,7 @@
   position: absolute;
   pointer-events: none;
   border-radius: 4px;
-  background: #121417;
+  background: currentColor;
   height: 5px;
   width: 34%;
   max-width: 140px;

@@ -1,38 +1,39 @@
-import { memo, useState } from 'react'
+import { memo, useSyncExternalStore } from 'react'
 import { Moon, Sun, SunMoon } from 'lucide-react'
 import { type Page } from './protoData'
 import { assetURL } from './assets'
 
-const modes = ['system', 'light', 'dark']
-const labels = ['跟随系统', '浅色', '深色']
-const prefersDark = matchMedia('(prefers-color-scheme: dark)')
-let choice = 0
-try {
-  choice = Math.max(0, modes.indexOf(localStorage.getItem('forma:theme') || ''))
-} catch {}
-function apply() {
-  document.documentElement.dataset.theme =
-    choice === 0 ? (prefersDark.matches ? 'dark' : 'light') : modes[choice]
+const modes = {
+  dark: { icon: Moon, label: '深色', next: 'light' },
+  light: { icon: Sun, label: '浅色', next: 'system' },
+  system: { icon: SunMoon, label: '跟随系统', next: 'dark' },
+} as const
+
+function subscribe(notify: () => void) {
+  window.addEventListener('forma:theme', notify)
+  window.addEventListener('storage', notify)
+  return () => {
+    window.removeEventListener('forma:theme', notify)
+    window.removeEventListener('storage', notify)
+  }
 }
-apply()
-prefersDark.addEventListener('change', apply)
+function preference() {
+  const mode = document.documentElement.dataset.appearance
+  return mode === 'light' || mode === 'system' ? mode : 'dark'
+}
+
 export function Appearance() {
-  const [index, set] = useState(choice)
-  const Icon = [SunMoon, Sun, Moon][index]
+  const { icon: Icon, label, next } = modes[useSyncExternalStore(subscribe, preference)]
+  const title = '当前外观 · ' + label + '，切换到' + modes[next].label
   return (
     <button
+      type="button"
       className="icon appearance"
-      title={'当前外观 · ' + labels[index] + '，切换到' + labels[(index + 1) % 3]}
-      onClick={() => {
-        choice = (index + 1) % 3
-        try {
-          localStorage.setItem('forma:theme', modes[choice])
-        } catch {}
-        apply()
-        set(choice)
-      }}
+      title={title}
+      aria-label={title}
+      onClick={() => window.dispatchEvent(new CustomEvent('forma:theme', { detail: next }))}
     >
-      <Icon />
+      <Icon aria-hidden="true" />
     </button>
   )
 }

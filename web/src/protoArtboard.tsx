@@ -1,5 +1,6 @@
 import { display, inputValue, invalidInput, type Logic } from './logic'
 import { present, visible, type Playback } from './behavior'
+import { phoneChrome } from './phoneChrome'
 import { assetURL } from './assets'
 import { memo, type CSSProperties } from 'react'
 import { bounds, members, type Box } from './layerActions'
@@ -132,19 +133,23 @@ type BoardProps = {
   openPin: (id: string) => void
 }
 
-function StatusBar({ dark }: { dark: boolean }) {
+function StatusBar({ clock, icons, gesture }: ReturnType<typeof phoneChrome>) {
+  // A faint edge keeps white controls legible over highlights in photos.
+  function tint(color: 'white' | 'black') {
+    return { color, filter: color === 'white' ? 'drop-shadow(0 0 1px #000a)' : undefined }
+  }
   return (
     <>
-      <div className="fp-status" aria-hidden="true" style={{ color: dark ? 'white' : 'black' }}>
-        <span>9:41</span>
+      <div className="fp-status" aria-hidden="true">
+        <span style={tint(clock)}>9:41</span>
         <i />
-        <span>
+        <span style={tint(icons)}>
           <Signal size={19} strokeWidth={3} />
           <Wifi size={18} strokeWidth={3} />
           <BatteryFull size={26} />
         </span>
       </div>
-      <span className="fp-gesture" aria-hidden="true" />
+      <span className="fp-gesture" aria-hidden="true" style={tint(gesture)} />
     </>
   )
 }
@@ -243,9 +248,6 @@ export function Artboard(props: BoardProps) {
   function boxStyle(b: Box) {
     return { left: b.x * scale, top: b.y * scale, width: b.w * scale, height: b.h * scale }
   }
-  const statusLight = page.elements.some(
-    (l) => visible(playback, l) && l.type === 'image' && l.y < 10 && l.w >= page.width * 0.95,
-  )
   return (
     <div
       className={'fp-sheet' + (page.device === 'app' ? ' fp-phone' : '')}
@@ -346,7 +348,7 @@ export function Artboard(props: BoardProps) {
               </div>
             )
           })}
-          {page.device === 'app' && <StatusBar dark={statusLight} />}
+          {page.device === 'app' && <StatusBar {...phoneChrome(page, playback, logic)} />}
         </div>
       </div>
       {props.overlay}

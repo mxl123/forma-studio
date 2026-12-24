@@ -61,6 +61,10 @@ Visit [http://127.0.0.1:7821](http://127.0.0.1:7821). The Go executable embeds t
 
 **No account needed for the demo.** Open the sample card and click the play triangle. On the members screen, choose **邀请成员** (Invite member), select **可评论** (Can comment), then open **预览邀请** (Preview). Go back and change the permission. The preview updates without sending an invitation. Sample edits last until you reload.
 
+Forma opens in dark mode. Use the moon button to switch to light mode or follow your system. Your browser remembers the choice. Artboards keep their own colors.
+
+To try the dark screens below, download the [member invitation project](docs/examples/invitation-dark.json), sign in and select **新建项目 → 导入** (New project → Import).
+
 ![An invitation flow in Forma Studio, with pages on the left and review threads on the right](docs/workspace.png)
 
 **Place a layer.** Open Design with the pencil. Press `T`, then click on the artboard and type. Press Enter to finish or Escape to cancel. Press `O` to preview the icons and drag one into place. On touchscreens, tap an icon and then tap the artboard. Right-click a layer for its actions or choose **画板操作** for the artboard menu.
