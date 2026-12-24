@@ -26,9 +26,15 @@ type store struct {
 	attempts         authLimiter
 	hashing          chan struct{}
 	updates          changeHub
+	connectors       map[string][]connector
+	outbound         chan struct{}
 }
 
 func openStore(path string, secure bool) (*store, error) {
+	connections, err := readConnectors(os.Getenv("FORMA_CONNECTORS_FILE"))
+	if err != nil {
+		return nil, err
+	}
 	abs, err := filepath.Abs(path)
 	if err != nil {
 		return nil, err
@@ -60,7 +66,7 @@ func openStore(path string, secure bool) (*store, error) {
 	}
 	readers.SetMaxOpenConns(12)
 	readers.SetMaxIdleConns(6)
-	s := &store{db: db, readers: readers, secure: secure,
+	s := &store{db: db, connectors: connections, outbound: make(chan struct{}, 16), readers: readers, secure: secure,
 		registrationCode: os.Getenv("FORMA_REGISTRATION_CODE"), hashing: make(chan struct{}, 4),
 	}
 	if err := readers.Ping(); err != nil {

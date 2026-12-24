@@ -1,0 +1,45 @@
+[
+  {
+    "project": "YOUR_PROJECT_ID",
+    "id": "slots",
+    "name": "查询研讨室",
+    "method": "GET",
+    "url": "http://127.0.0.1:7839/slots",
+    "tokenEnv": "FORMA_SECRET_ROOMS",
+    "sendActor": true,
+    "params": [
+      "day",
+      "slot"
+    ],
+    "description": "查询本地预约服务。返回 date、available、mine、code、seats、topic、slot。"
+  },
+  {
+    "project": "YOUR_PROJECT_ID",
+    "id": "book",
+    "name": "确认预约",
+    "method": "POST",
+    "url": "http://127.0.0.1:7839/book",
+    "tokenEnv": "FORMA_SECRET_ROOMS",
+    "sendActor": true,
+    "params": [
+      "date",
+      "slot",
+      "seats",
+      "topic"
+    ],
+    "description": "在本地预约库创建记录，返回预约码 code。"
+  },
+  {
+    "project": "YOUR_PROJECT_ID",
+    "id": "cancel",
+    "name": "取消预约",
+    "method": "POST",
+    "url": "http://127.0.0.1:7839/cancel",
+    "tokenEnv": "FORMA_SECRET_ROOMS",
+    "sendActor": true,
+    "params": [
+      "code"
+    ],
+    "description": "按预约码取消本人预约并释放时段，返回 cancelled。"
+  }
+]

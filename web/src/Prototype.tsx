@@ -52,6 +52,9 @@ import {
 import { Bridge, FlowMenu, MiniMap } from './Flow'
 import { focusScroll, frame, type Viewport } from './viewport'
 import { activate, createPlayback, present, visible, type Playback } from './behavior'
+import { usePrototypeLogic } from './PrototypeLogic'
+import { display } from './logic'
+import { previewStates, validPreview, type StatePreview } from './previewStates'
 import { useCanvasFullscreen } from './useCanvasFullscreen'
 import { Wiring } from './Wiring'
 import './prototype.css'
@@ -60,6 +63,7 @@ import './interaction.css'
 const Inspector = lazy(async () => ({ default: (await import('./protoInspector')).Inspector }))
 export { makePrototype, type Design } from './protoData'
 export type PrototypeProps = {
+  projectId?: string
   design: Design
   onChange: (design: Design) => void
   canEdit: boolean
@@ -166,6 +170,7 @@ export function Prototype(props: PrototypeProps) {
   }, [])
   const [inspector, setInspector] = useState(true)
   const [interactions, setInteractions] = useState(false)
+  const [preview, setPreview] = useState<StatePreview>(() => new Map())
   const [layers, setLayers] = useState(false)
   const [links, setLinks] = useState(false)
   const [zoomMenu, setZoomMenu] = useState(false)
@@ -185,14 +190,31 @@ export function Prototype(props: PrototypeProps) {
   const review = mode === 'review',
     edit = mode === 'edit',
     play = mode === 'play'
+  const program = usePrototypeLogic({ design, projectId: props.projectId, stage, play, notify })
   const wiring = connecting && canEdit && review && tool === 'select'
   const playback = play && trial ? trial : defaults
+  const canvasLogic = useMemo(
+    () => (edit ? previewStates(program.logic, preview) : program.logic),
+    [edit, program.logic, preview],
+  )
+  useEffect(() => setPreview((prev) => validPreview(design.machines, prev)), [design.machines])
+  useEffect(() => setPreview(new Map()), [props.projectId])
   const page = design.pages.find((p) => p.id === pageId) ?? design.pages[0]
   useEffect(() => {
     props.onPage?.(page.id)
   }, [page.id, props.onPage])
   const selected = page.elements.find((l) => l.id === layerId)
   useEffect(() => props.onLayer?.(selected?.id), [selected?.id, props.onLayer])
+  function previewChange(next: StatePreview) {
+    if (!edit) return
+    const choices = validPreview(design.machines, next)
+    setPreview(choices)
+    if (
+      selected &&
+      (!visible(playback, selected) || !display(previewStates(program.logic, choices), selected).show)
+    )
+      selectLayer(undefined)
+  }
   const inlineFeedback =
     play &&
     message &&
@@ -223,7 +245,8 @@ export function Prototype(props: PrototypeProps) {
     if (!equalDesign(session.expected, design)) {
       history.current = { before: [], after: [], expected: design, time: 0 }
       if (!selected) selectLayer(undefined)
-      if (trial) {
+      if (trial || program.active) {
+        program.reset()
         setTrial(undefined)
         notify('协作者已更新原型，演示状态已重置')
       }
@@ -321,6 +344,8 @@ export function Prototype(props: PrototypeProps) {
             inspector,
           }
         : undefined
+    program.reset()
+    if (next === 'review') setPreview(new Map())
     setMode(next)
     setConnecting(false)
     setTrial(undefined)
@@ -343,9 +368,11 @@ export function Prototype(props: PrototypeProps) {
     setFeedbackGroup(result.message ? layer.behavior?.group : undefined)
     notify(result.message ?? '')
     if (!result.allowed) return
-    if (result.playback !== playback) setTrial(result.playback)
-    if (layer.link) jump(layer.link)
-    else if (layer.behavior?.kind === 'submit') notify('已在本次演示中保存')
+    program.apply(layer, () => {
+      if (result.playback !== playback) setTrial(result.playback)
+      if (layer.link) jump(layer.link)
+      else if (layer.behavior?.kind === 'submit') notify('已在本次演示中保存')
+    })
   }
   function wires() {
     if (edit) {
@@ -358,6 +385,10 @@ export function Prototype(props: PrototypeProps) {
   }
   function connect(link?: string) {
     if (!selected || !canEdit || !review || link === selected.link) return
+    if (selected.effect?.bind) {
+      notify('此输入框已绑定变量，请选择按钮或热区连线')
+      return
+    }
     const target = design.pages.find((p) => p.id === link)
     if (link && (!target || link === page.id)) return
     const { link: _, ...base } = selected
@@ -665,6 +696,7 @@ export function Prototype(props: PrototypeProps) {
             ) : (
               <select
                 aria-label="切换页面"
+                disabled={program.busy}
                 value={page.id}
                 onChange={(e) => (play ? jump(e.target.value) : go(e.target.value))}
               >
@@ -717,7 +749,7 @@ export function Prototype(props: PrototypeProps) {
                 <Action
                   title="上一步"
                   icon={Undo2}
-                  disabled={!trail.length}
+                  disabled={!trail.length || program.busy}
                   action={() => {
                     go(trail.at(-1)!)
                     record(trail.slice(0, -1))
@@ -727,12 +759,14 @@ export function Prototype(props: PrototypeProps) {
                   title="从头演示"
                   icon={RotateCcw}
                   action={() => {
+                    program.reset()
                     setTrial(undefined)
                     notify('')
                     go(design.pages[0].id)
                     record([])
                   }}
                 />
+                {program.controls}
                 <Action title="显示可点击区域" icon={Eye} active={links} action={() => setLinks(!links)} />
                 {canEdit && <Action title="设计原型" icon={Pencil} action={() => switchMode('edit')} />}
               </>
@@ -750,6 +784,8 @@ export function Prototype(props: PrototypeProps) {
                   新建画板
                 </Action>
               </>
+            ) : selected?.effect?.bind ? (
+              <b>输入框已绑定变量，请选择其他图层</b>
             ) : selected ? (
               <>
                 <b title={selected.text || selected.id}>
@@ -856,6 +892,9 @@ export function Prototype(props: PrototypeProps) {
                   change={changeLayer}
                   trigger={trigger}
                   playback={playback}
+                  logic={canvasLogic}
+                  input={program.edit}
+                  busy={program.busy}
                   feedback={inlineFeedback ? { group: feedbackGroup!, message } : undefined}
                   wiring={wiring}
                   addPin={place}
@@ -866,18 +905,23 @@ export function Prototype(props: PrototypeProps) {
                 )}
               </div>
             ))}
-            {review && canEdit && tool === 'select' && pages.length > 1 && selected && (
-              <Wiring
-                key={page.id + '/' + selected.id}
-                page={page}
-                selected={selected}
-                active={wiring}
-                start={() => setConnecting(true)}
-                connect={connect}
-                pages={pages}
-                scale={scale}
-              />
-            )}
+            {review &&
+              canEdit &&
+              tool === 'select' &&
+              pages.length > 1 &&
+              selected &&
+              !selected.effect?.bind && (
+                <Wiring
+                  key={page.id + '/' + selected.id}
+                  page={page}
+                  selected={selected}
+                  active={wiring}
+                  start={() => setConnecting(true)}
+                  connect={connect}
+                  pages={pages}
+                  scale={scale}
+                />
+              )}
           </div>
         </div>
         {review && !wiring && viewport.w >= 600 && (
@@ -888,6 +932,7 @@ export function Prototype(props: PrototypeProps) {
             )}
           </>
         )}
+        {program.panel}
         {edit && zoomMenu && <div className="fp-mobile fp-zoom-pop">{zoomControls}</div>}
         {((message && !inlineFeedback) || tool === 'pin') && (
           <div className="fp-message" role="status">
@@ -948,6 +993,9 @@ export function Prototype(props: PrototypeProps) {
       {edit && inspector && (
         <Suspense fallback={<aside className="fp-inspector" aria-busy="true" />}>
           <Inspector
+            connectors={program.connectors}
+            preview={preview}
+            previewChange={previewChange}
             design={design}
             page={page}
             selected={selected}

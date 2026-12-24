@@ -17,6 +17,10 @@ export type Playback = ReadonlyMap<string, GroupState>
 type Presentation = { layer: Layer; pressed?: boolean; disabled?: boolean; interactive: boolean }
 type Activation = { playback: Playback; allowed: boolean; message?: string }
 
+function hasAction({ link, effect }: Layer) {
+  return !!(link || effect?.machine || effect?.request || Object.keys(effect?.set ?? {}).length)
+}
+
 const placeholders = /{{(count|min|max|values|saved)}}/g
 // Cap expanded text at the same scale as a layer, including repeated
 // {{values}}. Never recursively evaluate a label as a template.
@@ -136,7 +140,7 @@ function caption(state: GroupState, layer: Layer) {
 
 export function present(playback: Playback, layer: Layer): Presentation {
   const b = layer.behavior
-  if (!b) return { layer, interactive: !!layer.link }
+  if (!b) return { layer, interactive: hasAction(layer) }
   const state = playback.get(b.group)
   if (!state) return { layer, interactive: false, disabled: true }
   const text = caption(state, layer)
@@ -155,14 +159,14 @@ export function present(playback: Playback, layer: Layer): Presentation {
     case 'reset':
       return { layer: rendered, interactive: true }
     default:
-      return { layer: rendered, interactive: !!layer.link }
+      return { layer: rendered, interactive: hasAction(layer) }
   }
 }
 
 export function activate(playback: Playback, layer: Layer): Activation {
   if (!visible(playback, layer)) return { playback, allowed: false }
   const b = layer.behavior
-  if (!b) return { playback, allowed: !!layer.link }
+  if (!b) return { playback, allowed: hasAction(layer) }
   const state = playback.get(b.group)
   if (!state) return { playback, allowed: false, message: '未找到选择组' }
   const { group, labels, initial } = state
@@ -198,7 +202,7 @@ export function activate(playback: Playback, layer: Layer): Activation {
       current = saved = initial
       break
     default:
-      return { playback, allowed: !!layer.link }
+      return { playback, allowed: hasAction(layer) }
   }
   const next = new Map(playback)
   next.set(b.group, { ...state, current, saved, changed: hasChanges(current, saved) })

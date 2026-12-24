@@ -19,16 +19,19 @@ import {
   uid,
   type Behavior,
   type ChoiceGroup,
+  type Connector,
   type Design,
   type Layer,
   type Page,
   type Visibility,
 } from './protoData'
 import { Modal } from './ui'
+import { LogicEditor, MotionControl } from './LogicEditor'
 import './behavior-inspector.css'
 
 type Props = {
   design: Design
+  connectors: Connector[]
   page: Page
   selected?: Layer
   changeLayer: (l: Layer, key?: string) => void
@@ -106,6 +109,8 @@ export function JumpControl({ page, model, design, changeLayer }: LayerProps) {
       </span>
       <select
         value={model.link ?? ''}
+        disabled={!!model.effect?.bind}
+        title={model.effect?.bind ? '请先解除输入绑定' : undefined}
         onChange={(e) => {
           const { link: _, ...layer } = model
           changeLayer(e.target.value ? { ...layer, link: e.target.value } : layer)
@@ -287,10 +292,12 @@ function LayerBehavior({ design, page, model, changeLayer, states }: LayerProps 
         <small>{kinds[model.type]}</small>
       </div>
       <JumpControl {...{ model, page, design, changeLayer }} />
-      {!model.link && design.pages.length > 1 && (
+      <MotionControl model={model} changeLayer={changeLayer} />
+      {model.effect?.bind && <small>已绑定输入。解除后才能设置跳转和选择组行为。</small>}
+      {!model.link && !model.effect?.bind && design.pages.length > 1 && (
         <small>也可以点击「连线」，将图层边缘的闪电拖到目标画板。</small>
       )}
-      {groups.length > 0 && (
+      {groups.length > 0 && !model.effect?.bind && (
         <label>
           关联选择组
           <select
@@ -359,7 +366,7 @@ function LayerBehavior({ design, page, model, changeLayer, states }: LayerProps 
           {canShowText(model) && <DynamicText model={model} changeLayer={changeLayer} />}
         </>
       )}
-      <VisibilityControl model={model} changeLayer={changeLayer} states={states} />
+      {states.size > 0 && <VisibilityControl model={model} changeLayer={changeLayer} states={states} />}
     </div>
   )
 }
@@ -371,6 +378,7 @@ export function BehaviorInspector(props: Props) {
   return (
     <>
       {selected && <LayerBehavior {...props} model={selected} states={states} />}
+      <LogicEditor {...props} />
       <div className="fp-block">
         <div className="bi-heading">
           <ListChecks size={16} />
@@ -442,13 +450,18 @@ function GroupEditor({
   const state = useMemo(() => createPlayback(draft).get(rule.id)!, [draft, rule.id])
   const missing = useMemo(() => missingCondition(draft, rule.id, state.labels), [draft, rule.id, state])
   const current = design.groups?.find((g) => g.id === rule.id)
-  const stale = !equalDesign(original, current) || staleBindings(before.elements, page.elements, changes)
+  const stale =
+    !equalDesign(original, current) ||
+    staleBindings(before.elements, page.elements, changes) ||
+    page.elements.some((l) => l.effect?.bind && changes.get(l.id))
   const issue =
     (stale ? '该组或关联图层已更新，请关闭后重新打开' : undefined) ??
     (draft.groups!.length > 64 ? '最多可创建 64 个选择组' : undefined) ??
     validateRule(rule, state.initial.values.size) ??
     (multiple && rule.max < 2 ? '多选上限至少为 2，也可以改为单选' : undefined)
-  const available = page.elements.filter((l) => !l.behavior || l.behavior.group === rule.id)
+  const available = page.elements.filter(
+    (l) => !l.effect?.bind && (!l.behavior || l.behavior.group === rule.id),
+  )
   const binding = (l: Layer) => (changes.has(l.id) ? changes.get(l.id) : l.behavior)
   const bound = available.filter(binding).length
   const rank = (l: Layer) => (l.id === selected?.id ? 0 : l.behavior ? 1 : l.type === 'button' ? 2 : 3)
@@ -632,7 +645,7 @@ function GroupEditor({
           </div>
           <small>
             勾选后可设置行为。带 ↗ 的图层保留原跳转。
-            {available.length < page.elements.length && '已隐藏其他组的图层。'}
+            {available.length < page.elements.length && '已隐藏其他组和已绑定输入的图层。'}
           </small>
         </section>
       </div>

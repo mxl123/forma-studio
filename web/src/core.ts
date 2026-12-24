@@ -78,6 +78,7 @@ export async function api<T>(
   path: string,
   body?: unknown,
   method = body === undefined ? 'GET' : 'POST',
+  signal?: AbortSignal,
 ): Promise<T> {
   const checked =
     expectedUser && !['/config', '/login', '/register'].includes(path) && !path.startsWith('/shared/')
@@ -87,7 +88,7 @@ export async function api<T>(
     method,
     headers,
     body: body === undefined ? undefined : JSON.stringify(body),
-    signal: AbortSignal.timeout(30000),
+    signal: signal ?? AbortSignal.timeout(30000),
   })
   const result = await resp.json().catch(() => null)
   if (checked && resp.status === 401) window.dispatchEvent(new Event('forma:reauth'))

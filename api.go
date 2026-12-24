@@ -57,6 +57,8 @@ func (s *store) api() http.Handler {
 		})
 	}
 	s.imageRoutes(mux)
+	route("GET /api/projects/{id}/connectors", "editor", true, s.connectorCatalog)
+	mux.HandleFunc("POST /api/projects/{id}/connectors/{connector}", s.callConnector)
 	route("POST /api/projects/{id}/assets", "editor", false, addImage)
 	workflowRoutes(route)
 	liveRoutes(route)

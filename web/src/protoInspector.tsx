@@ -1,4 +1,5 @@
 import { BehaviorInspector, JumpControl } from './BehaviorInspector'
+import { PreviewControl, type PreviewProps } from './LogicEditor'
 import { LayerList } from './DesignNav'
 import { useEffect, useRef, useState } from 'react'
 import { ArrowDown, ArrowUp, Check, Copy, Plus, Trash2, Upload, X } from 'lucide-react'
@@ -12,6 +13,7 @@ import {
   kinds,
   makePage,
   uid,
+  type Connector,
   type Design,
   type Device,
   type Layer,
@@ -19,9 +21,10 @@ import {
 } from './protoData'
 import { icons } from './protoArtboard'
 
-type PanelProps = {
+type PanelProps = PreviewProps & {
   page: Page
   design: Design
+  connectors: Connector[]
   selected?: Layer
   close: () => void
   save: (d: Design, key?: string) => void
@@ -463,7 +466,9 @@ export function Inspector(props: PanelProps) {
           onClick={() => showInteractions(true)}
         >
           交互
-          {(selected?.behavior || selected?.visibleWhen) && <i className="bi-dot" title="已设置交互" />}
+          {(props.preview.size > 0 || selected?.behavior || selected?.visibleWhen || selected?.effect) && (
+            <i className="bi-dot" title="已设置交互" />
+          )}
         </button>
         {!props.wide && (
           <button className={layers ? 'is-current' : ''} onClick={() => setLayers(true)}>
@@ -483,6 +488,7 @@ export function Inspector(props: PanelProps) {
           <X size={16} />
         </button>
       </div>
+      {interactions && !layers && !!props.design.machines?.length && <PreviewControl {...props} />}
       <div className="fp-inside" key={[page.id, selected?.id, layers, interactions].join(':')}>
         {layers ? (
           <LayerList page={page} selected={selected} choose={props.reveal} />

@@ -1,0 +1,126 @@
+.fp-monitor {
+  position: absolute;
+  z-index: 5;
+  top: 68px;
+  right: 16px;
+  max-height: calc(100% - 154px);
+  width: min(278px, calc(100% - 32px));
+  overflow: auto;
+  border-radius: 16px;
+  background: var(--solid);
+  color: var(--ink);
+  box-shadow: var(--fp-float);
+  border: 1px solid var(--line);
+  padding: 12px 15px;
+}
+.fp-monitor header,
+.fp-permission footer,
+.fp-permission dl > div,
+.fp-monitor dl > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.fp-monitor header {
+  font-weight: 620;
+}
+.fp-monitor header button {
+  width: 32px;
+  height: 32px;
+}
+.fp-monitor dl,
+.fp-permission dl {
+  font-size: 13px;
+  margin: 10px 0;
+}
+.fp-monitor dl > div,
+.fp-permission dl > div {
+  padding: 8px 0;
+  border-top: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+.fp-permission dt,
+.fp-monitor dt {
+  color: var(--secondary);
+}
+.fp-permission dd,
+.fp-monitor dd {
+  margin: 0;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.fp-monitor p {
+  font-size: 13px;
+  color: var(--blue2);
+}
+.fp-monitor p[data-failed='true'] {
+  color: var(--red);
+}
+.fp-permission {
+  color: var(--ink);
+  line-height: 1.65;
+}
+.fp-permission p {
+  margin: 8px 0;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.fp-permission dl {
+  overflow: auto;
+  max-height: 35vh;
+  padding: 0 12px;
+  background: var(--canvas);
+  border-radius: 11px;
+}
+.fp-permission dl > div:first-child {
+  border: 0;
+}
+.fp-permission footer {
+  justify-content: flex-end;
+  margin-top: 18px;
+}
+.fp-permission footer button {
+  min-height: 40px;
+  padding: 0 16px;
+  border-radius: 11px;
+}
+.fp-permission button.primary {
+  background: var(--ink);
+  color: var(--solid);
+}
+.fp-permission button.soft {
+  background: var(--canvas);
+}
+.fp-mode-play .fp-sheet {
+  overflow: hidden;
+}
+.fp-sheet [inert] {
+  pointer-events: none;
+}
+.fp-root .fp-layer input[aria-invalid='true'] {
+  box-shadow: inset 0 -2px #bd4844;
+}
+.fp-mode-play .fp-layer.fp-link[aria-disabled='true'] {
+  cursor: not-allowed;
+}
+.fp-fetching {
+  top: 69px;
+  bottom: auto;
+}
+@container fp (max-width:500px) {
+  .fp-mode-play .fp-head .fp-action {
+    min-width: 35px;
+  }
+  .fp-mode-play .fp-head select {
+    min-width: 48px;
+  }
+  .fp-monitor {
+    top: 60px;
+  }
+}
+@container fp (max-width:365px) {
+  .fp-mode-play .fp-head .fp-action {
+    min-width: 30px;
+  }
+}

@@ -12,7 +12,14 @@ if curl -fsS --max-time 2 "$url/api/config" 2>/dev/null | grep -q '"registration
 fi
 export FORMA_ADDR=127.0.0.1:7821 FORMA_ORIGIN="$url"
 umask 077
-./bin/forma &
+if [[ -r data/rooms-project-id && -z "${FORMA_CONNECTORS_FILE:-}" ]]; then
+  if [[ ! -x ./bin/rooms ]]; then
+    make rooms
+  fi
+  ./scripts/with-rooms.sh "$(<data/rooms-project-id)" &
+else
+  ./bin/forma &
+fi
 server=$!
 trap 'kill -TERM "$server" 2>/dev/null || true' EXIT
 for attempt in {1..50}; do

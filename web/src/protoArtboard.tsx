@@ -1,3 +1,4 @@
+import { display, inputValue, invalidInput, type Logic } from './logic'
 import { present, visible, type Playback } from './behavior'
 import { assetURL } from './assets'
 import { memo, useRef, useState, type CSSProperties, type PointerEvent } from 'react'
@@ -118,6 +119,9 @@ type BoardProps = {
   choose: (layerId?: string) => void
   change: (layer: Layer) => void
   playback: Playback
+  busy: boolean
+  logic: Logic
+  input: (layer: Layer, value: string) => void
   feedback?: { group: string; message: string }
   wiring: boolean
   trigger: (layer: Layer) => void
@@ -145,7 +149,20 @@ function StatusBar({ dark }: { dark: boolean }) {
 export function geometry(l: Layer): CSSProperties {
   return { left: l.x, top: l.y, width: l.w, height: l.h }
 }
-const Visual = memo(function Visual({ model, mode }: { model: Layer; mode: Mode }) {
+type Binding = { value: string; invalid: boolean; numeric: boolean; onInput: (value: string) => void }
+const Visual = memo(function Visual({
+  model,
+  mode,
+  binding,
+  disabled,
+  interactive,
+}: {
+  model: Layer
+  mode: Mode
+  binding?: Binding
+  disabled: boolean
+  interactive: boolean
+}) {
   const l = { ...defaults[model.type], ...model }
   const style: CSSProperties = {
     backgroundColor: l.bg,
@@ -169,10 +186,20 @@ const Visual = memo(function Visual({ model, mode }: { model: Layer; mode: Mode 
         <Glyph size={l.size} strokeWidth={2} fill={l.icon === 'Star' ? 'currentColor' : 'none'} />
       ) : l.type === 'input' ? (
         <>
-          {mode === 'play' && !l.link && !l.behavior ? (
-            <input aria-label={l.text || '输入内容'} autoComplete="off" placeholder={l.text} />
+          {mode === 'play' && !interactive ? (
+            <input
+              aria-label={l.text || '输入内容'}
+              autoComplete="off"
+              maxLength={5000}
+              disabled={disabled}
+              aria-invalid={binding?.invalid}
+              inputMode={binding?.numeric ? 'decimal' : undefined}
+              placeholder={l.text}
+              value={binding?.value}
+              onChange={binding ? (e) => binding.onInput(e.target.value) : undefined}
+            />
           ) : (
-            l.text
+            binding?.value || l.text
           )}
         </>
       ) : (
@@ -193,6 +220,9 @@ export function Artboard(props: BoardProps) {
     choose,
     change,
     playback,
+    logic,
+    busy,
+    input,
     feedback,
     wiring,
     trigger,
@@ -270,13 +300,29 @@ export function Artboard(props: BoardProps) {
         >
           {page.elements.map((layer) => {
             const l = drawing?.id === layer.id ? drawing : layer
-            const hidden = !visible(playback, l)
+            const behavior = display(logic, l)
+            const hidden = !visible(playback, l) || !behavior.show
+            if (!behavior.show && selected !== l.id) return null
             if (hidden && (play || (!edit && !wiring && selected !== l.id))) return null
             const view = present(playback, l)
             const warning = feedback && l.behavior?.kind === 'hint' && feedback.group === l.behavior.group
-            const shown = warning ? { ...view.layer, text: feedback.message } : view.layer
-            const actionable = play && view.interactive
-            const label = view.layer.text || (l.icon === 'ChevronLeft' ? '返回' : l.icon) || kinds[l.type]
+            const shown = warning
+              ? { ...view.layer, text: feedback.message }
+              : behavior.text !== undefined
+                ? { ...view.layer, text: behavior.text }
+                : view.layer
+            const interactive = view.interactive || behavior.interactive
+            const actionable = play && interactive
+            const disabled = !!view.disabled || !behavior.enabled || busy
+            const binding = l.effect?.bind
+              ? {
+                  value: inputValue(logic, l),
+                  numeric: typeof logic.initial.get(l.effect.bind) === 'number',
+                  invalid: invalidInput(logic, l),
+                  onInput: (value: string) => input(l, value),
+                }
+              : undefined
+            const label = shown.text || (l.icon === 'ChevronLeft' ? '返回' : l.icon) || kinds[l.type]
             const focusable = actionable || wiring
             return (
               <div
@@ -286,10 +332,10 @@ export function Artboard(props: BoardProps) {
                 data-latent={(hidden && selected !== l.id) || undefined}
                 data-warning={warning || undefined}
                 data-route={l.link}
-                data-inactive={view.disabled || undefined}
+                data-inactive={view.disabled || (!behavior.enabled && !hidden) || undefined}
                 className={
                   'fp-layer' +
-                  (view.interactive ? ' fp-link' : '') +
+                  (interactive ? ' fp-link' : '') +
                   (l.type === 'hotspot' ? ' fp-hit' : '') +
                   (play && !actionable && l.type === 'input' ? ' fp-live' : '') +
                   (showLinks && actionable ? ' fp-show' : '')
@@ -298,7 +344,7 @@ export function Artboard(props: BoardProps) {
                 tabIndex={focusable ? 0 : undefined}
                 aria-label={wiring ? '选择连线起点 ' + label : actionable ? label : undefined}
                 aria-pressed={wiring ? l.id === selected : actionable ? view.pressed : undefined}
-                aria-disabled={actionable ? view.disabled : undefined}
+                aria-disabled={actionable ? disabled : undefined}
                 aria-live={play && l.behavior?.kind === 'hint' ? 'polite' : undefined}
                 onPointerDown={(e) => start(e, l)}
                 onKeyDown={(e) => {
@@ -308,14 +354,20 @@ export function Artboard(props: BoardProps) {
                   }
                 }}
                 onClick={(e) => {
-                  if (actionable) trigger(l)
+                  if (actionable && !busy && behavior.enabled) trigger(l)
                   else if (tool === 'select' && !play) {
                     e.stopPropagation()
                     choose(l.id)
                   }
                 }}
               >
-                <Visual model={shown} mode={mode} />
+                <Visual
+                  model={shown}
+                  mode={mode}
+                  binding={binding}
+                  disabled={disabled}
+                  interactive={interactive}
+                />
                 {view.pressed && (
                   <span className="fp-checked" aria-hidden="true">
                     <Check size={12} strokeWidth={3} />

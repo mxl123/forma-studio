@@ -51,11 +51,15 @@ func validateDesign(raw json.RawMessage) error {
 		return errors.New("请检查原型格式，文件不能超过 6 MiB")
 	}
 	for key := range root {
-		if key != "pages" && key != "groups" {
+		if key != "pages" && key != "groups" && key != "variables" && key != "machines" {
 			return fmt.Errorf("原型不支持 %.32s 属性", key)
 		}
 	}
 	groups, err := parseGroups(root)
+	if err != nil {
+		return err
+	}
+	scope, err := parsePrototypeScope(root)
 	if err != nil {
 		return err
 	}
@@ -116,6 +120,11 @@ func validateDesign(raw json.RawMessage) error {
 				case "visibleWhen":
 					if err := groups.validateVisibility(v); err != nil {
 						return fmt.Errorf("%s/%s 的 visibleWhen 无效，%w", p["id"], id, err)
+					}
+					continue
+				case "effect":
+					if err := scope.effect(e); err != nil {
+						return fmt.Errorf("%s/%s 的 effect 无效，%w", p["id"], id, err)
 					}
 					continue
 				case "src":

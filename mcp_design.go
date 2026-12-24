@@ -18,7 +18,7 @@ type designOperation struct {
 	PageID       string    `json:"pageId" jsonschema:"Page ID (or $alias), new for create_page and duplicate_page"`
 	SourcePageID string    `json:"sourcePageId,omitempty" jsonschema:"Required only for duplicate_page. Copy this page (ID or $alias) at this point in the batch. Layer IDs are preserved and self-links follow the copy."`
 	LayerID      string    `json:"layerId,omitempty" jsonschema:"Layer ID (or $alias), new for create_layer"`
-	Set          mcpObject `json:"set,omitempty" jsonschema:"Fields for create or update, excluding id. For duplicate_page only name is optional. For page creation elements defaults to []. For layer updates null removes an optional property."`
+	Set          mcpObject `json:"set,omitempty" jsonschema:"Fields for create or update, excluding id. For duplicate_page only name is optional. For page creation elements defaults to []. For layer updates null removes an optional property, including effect."`
 	Index        *int      `json:"index,omitempty" jsonschema:"Zero-based final order for create, duplicate and move operations. Last layer is on top."`
 	X            *int      `json:"x,omitempty" jsonschema:"Absolute left position in pixels for move_layer"`
 	Y            *int      `json:"y,omitempty" jsonschema:"Absolute top position in pixels for move_layer"`
@@ -26,28 +26,30 @@ type designOperation struct {
 	Target       *string   `json:"target,omitempty" jsonschema:"Destination page ID for set_link. Use an empty string to remove the link."`
 }
 
-// A missing list preserves groups. An explicit [] replaces them with an
+// A missing list preserves its definitions. An explicit [] replaces them with an
 // empty list. The SDK's slice schema also accepts JSON null, so reject that
 // ambiguity before considering any other edits in the batch.
-type designGroupList []mcpObject
+type designObjectList []mcpObject
 
-func (groups *designGroupList) UnmarshalJSON(raw []byte) error {
+func (definitions *designObjectList) UnmarshalJSON(raw []byte) error {
 	var list []mcpObject
 	if err := json.Unmarshal(raw, &list); err != nil {
 		return err
 	}
 	if list == nil {
-		return errors.New("groups 应为数组，清空请传 []")
+		return errors.New("groups、variables、machines 应为数组，清空请传 []")
 	}
-	*groups = list
+	*definitions = list
 	return nil
 }
 
 type designBatch struct {
 	BaseVersion int               `json:"baseVersion" jsonschema:"Current saved version read from read_project"`
 	Summary     string            `json:"summary" jsonschema:"What this batch accomplishes, 1–500 characters"`
-	Operations  []designOperation `json:"operations" jsonschema:"1–500 ordered operations, or [] to change only groups. Refer to design_schema for the field contract."`
-	Groups      designGroupList   `json:"groups,omitempty" jsonschema:"Replace all selection groups (0–64). Omit to preserve. Use layer behavior for options, actions and displays. Use visibleWhen for conditional visibility."`
+	Operations  []designOperation `json:"operations" jsonschema:"1–500 ordered operations, or [] to change groups, variables or machines only. Refer to design_schema for the field contract."`
+	Groups      designObjectList  `json:"groups,omitempty" jsonschema:"Replace all selection groups (0–64). Omit to preserve. Use layer behavior for options, actions and displays. Use visibleWhen for conditional visibility."`
+	Variables   designObjectList  `json:"variables,omitempty" jsonschema:"Replace all scalar variables (0–128): id, name, initial. Omit to preserve. Layer effect may bind an input, calculate text or set variables."`
+	Machines    designObjectList  `json:"machines,omitempty" jsonschema:"Replace all state machines (0–32): id, name, states, initial, rules. Omit to preserve. Layer effect triggers events and may declare a transition or configured API request."`
 	DryRun      *bool             `json:"dryRun,omitempty" jsonschema:"Defaults to true. Set false only after reviewing the proposed edits and obtaining user confirmation."`
 	Aliases     map[string]string `json:"aliases,omitempty" jsonschema:"Optional name to stable ID mapping. Use $name in ID fields and link targets."`
 	Title       *string           `json:"title,omitempty" jsonschema:"Optional new project title"`
@@ -284,7 +286,7 @@ func (e *designEditor) apply(op designOperation) (string, error) {
 	case "update_layer":
 		for key, value := range op.Set {
 			if value == nil {
-				if !oneOf(key, "text color bg size weight radius align src shade link icon behavior visibleWhen") {
+				if !oneOf(key, "text color bg size weight radius align src shade link icon behavior visibleWhen effect") {
 					return "", fmt.Errorf("不允许删除属性 %.64s", key)
 				}
 				delete(layer, key)
@@ -382,11 +384,14 @@ func (s *store) mcpPreview(w http.ResponseWriter, r *http.Request) {
 // persist it, after rechecking the live role, version and pending edits under
 // the same writer lock as the revision and audit event.
 func mcpApplyDesign(ctx context.Context, c mcpCall, in designBatch) (any, error) {
-	if !validText(in.Summary, 500) || in.Operations == nil || len(in.Operations) > 500 || len(in.Operations) == 0 && in.Groups == nil {
-		return nil, errors.New("请提供 1–500 字说明与 1–500 个操作，仅修改 groups 时可传空操作数组")
+	if !validText(in.Summary, 500) || in.Operations == nil || len(in.Operations) > 500 || len(in.Operations) == 0 && in.Groups == nil && in.Variables == nil && in.Machines == nil {
+		return nil, errors.New("请提供 1–500 字说明与 1–500 个操作，仅修改 groups、variables 或 machines 时可传空操作数组")
 	}
 	if len(in.Groups) > 64 {
 		return nil, errors.New("最多指定 64 个选择组")
+	}
+	if len(in.Variables) > 128 || len(in.Machines) > 32 {
+		return nil, errors.New("最多指定 128 个变量和 32 个状态机")
 	}
 	if len(in.Aliases) > 500 {
 		return nil, errors.New("最多指定 500 个别名")
@@ -425,8 +430,15 @@ func mcpApplyDesign(ctx context.Context, c mcpCall, in designBatch) (any, error)
 			}
 			group["id"] = id
 		}
-		design["groups"] = in.Groups
-		changes = append(changes, fmt.Sprintf("groups %d", len(in.Groups)))
+	}
+	for _, field := range []struct {
+		key  string
+		list designObjectList
+	}{{"groups", in.Groups}, {"variables", in.Variables}, {"machines", in.Machines}} {
+		if field.list != nil {
+			design[field.key] = field.list
+			changes = append(changes, fmt.Sprintf("%s %d", field.key, len(field.list)))
+		}
 	}
 	for i, op := range in.Operations {
 		if err := ctx.Err(); err != nil {
@@ -469,7 +481,7 @@ func mcpApplyDesign(ctx context.Context, c mcpCall, in designBatch) (any, error)
 	if err := proposal.validate(); err != nil {
 		return nil, fmt.Errorf("批处理结果无效: %w", err)
 	}
-	report, err := inspectPrototype(proposal.Design, "", "")
+	report, err := c.inspectPrototype(ctx, proposal.Design, "", "", true)
 	if err != nil {
 		return nil, err
 	}

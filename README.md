@@ -62,7 +62,18 @@ For a more involved example, sign in and choose **新建项目 → 交互示例*
 
 Use **设计 → 交互** (Design → Interactions) to bind layers in bulk. Use **连线** (Connect) to drag to an artboard or a page in the sidebar. You can also pick the destination from a menu. **全屏** enters fullscreen. **适配画布** fits the canvas.
 
-A preview keeps its own selection state. Replaying from the beginning resets it. App, H5, and desktop web artboards use declarative rules and fixed dimensions. Preview actions never execute project scripts or call a business backend.
+### Build an API-backed prototype
+
+The [study room example](docs/rooms.md) uses two mobile screens for 13 states. Pick a time, change the group size, book a room, then try to book it again in another tab. The second tab keeps the draft when the service rejects the conflicting reservation.
+
+<p>
+  <img src="docs/rooms-find.png" alt="Select a time and change the group size" width="260">
+  <img src="docs/rooms-confirm.png" alt="Review the date and enter a topic before booking" width="260">
+</p>
+
+- Import [rooms.json](docs/examples/rooms.json) as a new private project. Under **设计 → 交互** (Design → Interactions), choose **预览状态** to inspect a state without sending a request. Configure transitions inline and open **交互逻辑** for variables, expressions, state machines and API mappings.
+- Use the [local setup](docs/rooms.md#run-the-example) for live calls. The example ships a separate Go service with a persistent SQLite database. It has no connection to a university system.
+- Each preview has private state. **From the beginning** resets that state. It cannot undo external writes. Projects use declarative expressions without custom scripts. Operators enable endpoints per project. Editors confirm requests in the browser. MCP can design and inspect the interactions. It cannot invoke the endpoints.
 
 ## Work as a team
 
@@ -85,7 +96,7 @@ Forma exposes a Streamable HTTP Model Context Protocol endpoint. Each participan
 | --- | --- |
 | Read | `list_versions`, `read_version`, `inspect_design`, `list_threads`, `review_status` |
 | Comment | Start a thread with `add_comment` or reply with `reply_comment` |
-| Edit | Inspect `design_schema`, preview a change with `apply_design`, and explicitly save a new version |
+| Edit | Read `design_schema` and the project connector catalog, preflight changes with `apply_design`, then explicitly save a new version |
 
 Tokens are limited by the member's current role. Even read access includes project history and discussions. Keep tokens out of source control, prompts, and screenshots. Review the data policy of any external AI provider you connect.
 

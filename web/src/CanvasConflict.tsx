@@ -1,36 +1,121 @@
 import { useState } from 'react'
 import { Modal } from './ui'
 import type { Conflict } from './useCanvas'
-import type { Decision } from './canvasMerge'
+import { conflictLabel, conflictPreview, type Comparison, type Decision } from './canvasMerge'
 import type { Design } from './protoData'
 
-const labels: Record<string, string> = {
-  name: '页面名称',
-  text: '文字',
-  link: '跳转',
-  src: '图片',
-  x: '横坐标',
-  y: '纵坐标',
-  w: '宽度',
-  h: '高度',
-  bg: '背景色',
-  color: '颜色',
-  icon: '图标',
-  size: '大小',
-  align: '对齐',
-  weight: '字重',
-  radius: '圆角',
-  width: '页面宽度',
-  height: '页面高度',
-  device: '设备',
-  behavior: '交互行为',
-  visibleWhen: '显示条件',
-  min: '最少可选数量',
-  max: '最多可选数量',
-  activeBg: '选中背景色',
-  activeColor: '选中文字颜色',
-  requireChange: '修改后才可提交',
+const sides = ['mine', 'team'] as const
+const headings = { mine: '我的修改', team: '团队修改' }
+const columns = {
+  display: 'grid',
+  gridTemplateColumns: 'repeat(auto-fit,minmax(min(100%, 170px),1fr))',
+  gap: 10,
 }
+const readable = { whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', lineHeight: 1.6, minWidth: 0 } as const
+
+function highlighted(text: string, other: string) {
+  if (text === other) return text
+  const a = [...text],
+    b = [...other]
+  let start = 0,
+    end = 0
+  while (start < a.length && a[start] === b[start]) start++
+  while (end < Math.min(a.length, b.length) - start && a.at(-1 - end) === b.at(-1 - end)) end++
+  if (start + end === a.length || (!start && !end)) return text
+  return (
+    <>
+      {a.slice(0, start).join('')}
+      <mark style={{ background: 'var(--tint)', color: 'inherit', fontWeight: 650 }}>
+        {a.slice(start, a.length - end).join('')}
+      </mark>
+      {a.slice(a.length - end).join('')}
+    </>
+  )
+}
+
+function ComparisonRows({
+  title,
+  difference,
+  chosen,
+  choose,
+}: {
+  title: string
+  difference: Comparison
+  chosen?: Decision
+  choose?: (side: Decision) => void
+}) {
+  const [expanded, expand] = useState(false)
+  const { mine, team } = difference
+  const previews = { mine: conflictPreview(mine, team), team: conflictPreview(team, mine) }
+  return (
+    <section className="field-conflict" style={{ minWidth: 0, overflowWrap: 'anywhere' }}>
+      <b>{title}</b>
+      {difference.path.endsWith('/rules') && (
+        <p className="muted">同一状态收到事件时，按顺序执行第一条满足条件的规则。</p>
+      )}
+      <div className="row" style={columns}>
+        {sides.map((side) => {
+          const content = (
+            <>
+              <small className="muted">{headings[side]}</small>
+              <span style={readable}>
+                {highlighted(previews[side], previews[side === 'mine' ? 'team' : 'mine'])}
+              </span>
+            </>
+          )
+          return choose ? (
+            <button
+              key={side}
+              type="button"
+              aria-pressed={chosen === side}
+              onClick={() => choose(side)}
+              style={{ minWidth: 0 }}
+            >
+              {content}
+            </button>
+          ) : (
+            <div
+              key={side}
+              style={{
+                display: 'grid',
+                alignContent: 'start',
+                gap: 6,
+                minWidth: 0,
+                background: 'var(--solid)',
+                border: '1px solid var(--line)',
+                borderRadius: 12,
+                padding: 14,
+              }}
+            >
+              {content}
+            </div>
+          )
+        })}
+      </div>
+      {(previews.mine !== mine || previews.team !== team) && (
+        <details style={{ marginTop: 8 }} onToggle={(e) => expand(e.currentTarget.open)}>
+          <summary style={{ cursor: 'pointer', color: 'var(--blue)' }}>查看完整对比</summary>
+          {expanded && (
+            <div
+              tabIndex={0}
+              role="region"
+              aria-label={title + '完整对比'}
+              style={{ ...columns, maxHeight: '38dvh', overflow: 'auto', marginTop: 8 }}
+            >
+              {sides.map((side) => (
+                <div key={side} style={readable}>
+                  <b>{headings[side]}</b>
+                  {difference[side]}
+                </div>
+              ))}
+            </div>
+          )}
+        </details>
+      )}
+    </section>
+  )
+}
+
 export function CanvasConflict({
   design,
   value,
@@ -41,58 +126,67 @@ export function CanvasConflict({
   resolve: (choice: Decision | Record<string, Decision>) => void
 }) {
   const [chosen, select] = useState<Record<string, Decision>>({})
-  const full = value.paths.some((c) => c.full)
+  const full = value.paths.find((c) => c.full)
   // Limit bulk decisions to the displayed fields. A newly exposed conflict
   // that requires discarding a whole canvas still needs explicit approval.
   const chooseAll = (side: Decision) => resolve(Object.fromEntries(value.paths.map((c) => [c.path, side])))
   const overview = (d: Design) =>
-    `${d.pages.length} 页 · ${d.pages.reduce((n, p) => n + p.elements.length, 0)} 个图层 · ${d.groups?.length ?? 0} 个选择组`
-  const label = (path: string) => {
-    const [, collection, id, key, layer, field] = path.split('/')
-    if (!id) return path
-    if (collection === 'groups') {
-      if (id === '顺序') return '选择组顺序'
-      const group = [...(design.groups ?? []), ...(value.theirs.groups ?? [])].find((g) => g.id === id)
-      return ['选择组', group?.name || id, key === 'name' ? '组名' : labels[key] || key]
-        .filter(Boolean)
-        .join(' · ')
-    }
-    if (id === '顺序') return '页面顺序'
-    const page = design.pages.find((p) => p.id === id)
-    const other = value.theirs.pages.find((p) => p.id === id)
-    const name = page?.name || other?.name || id
-    if (layer === '顺序') return [name, '图层顺序'].join(' · ')
-    const item = page?.elements.find((l) => l.id === layer) ?? other?.elements.find((l) => l.id === layer)
-    const layerName = item?.text?.trim().slice(0, 30) || layer
-    const attr = field || key
-    return [name, layerName, attr === 'elements' ? '图层' : labels[attr] || attr].filter(Boolean).join(' · ')
-  }
+    [
+      d.pages.length + ' 页',
+      d.pages.reduce((n, p) => n + p.elements.length, 0) + ' 个图层',
+      d.groups?.length && d.groups.length + ' 个选择组',
+      d.variables?.length && d.variables.length + ' 个变量',
+      d.machines?.length && d.machines.length + ' 个状态机',
+    ]
+      .filter(Boolean)
+      .join(' · ')
+  const differences = full ? (full.differences ?? []) : value.paths
+  const choose = (path: string, side: Decision) => select({ ...chosen, [path]: side })
   return (
-    <Modal title={full ? '选择完整画布' : '合并画布修改'} close={() => {}} required>
+    <Modal
+      title={full ? '选择完整画布' : '合并画布修改'}
+      close={() => {}}
+      required
+      wide={!!full || differences.some((c) => c.mine.length > 60 || c.team.length > 60)}
+    >
       <div className="stack">
         <p className="muted">
           {full
             ? `你和${value.author}的修改无法安全合并。同步后将保留所选画布，放弃另一份画布中的改动。`
             : `与${value.author}的修改有 ${value.paths.length} 处冲突。请逐项选择要保留的值，其他改动会自动合并。`}
         </p>
-        {value.paths.map((c) => (
-          <section className="field-conflict" key={c.path}>
-            <b>{label(c.path)}</b>
-            <div className="row">
-              {(['mine', 'team'] as const).map((side) => (
+        {full?.reason && (
+          <div className="notice" style={{ overflowWrap: 'anywhere' }}>
+            {full.reason}
+          </div>
+        )}
+        {differences.map((c) => (
+          <ComparisonRows
+            key={c.path}
+            title={conflictLabel(c.path, value.base, design, value.theirs)}
+            difference={c}
+            chosen={chosen[c.path]}
+            choose={full ? undefined : (side) => choose(c.path, side)}
+          />
+        ))}
+        {full && (
+          <section className="field-conflict">
+            <b>{full.path}</b>
+            <div className="row" style={columns}>
+              {sides.map((side) => (
                 <button
                   key={side}
-                  aria-pressed={side === chosen[c.path]}
-                  onClick={() => select({ ...chosen, [c.path]: side })}
+                  type="button"
+                  aria-pressed={chosen[full.path] === side}
+                  onClick={() => choose(full.path, side)}
                 >
-                  {!full && <small>{side === 'mine' ? '我的修改' : '团队修改'}</small>}
-                  {c[side]}
-                  {full && <small>{overview(side === 'mine' ? design : value.theirs)}</small>}
+                  {full[side]}
+                  <small>{overview(side === 'mine' ? design : value.theirs)}</small>
                 </button>
               ))}
             </div>
           </section>
-        ))}
+        )}
         <div className="actions">
           {value.paths.length > 1 && (
             <>

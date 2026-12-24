@@ -61,6 +61,7 @@
 | link | 点击后跳转的页面 ID，演示模式生效，空值请省略该字段 |
 | behavior | 选择组绑定，可与 link 共存，见下表 |
 | visibleWhen | 仅在条件成立时显示图层，可独立使用，也可与 behavior、link 同时使用 |
+| effect | 绑定变量、计算文案和条件、触发状态机、调用已配置的接口或设置转场 |
 | icon | House Compass Search Map MapPin Heart Bookmark User CircleUser Clock Calendar CalendarDays Sun Cloud Camera Image Star Plane Coffee ShoppingBag ShoppingCart Gift Bike Car Building2 Globe Bell Mail MessageCircle Settings Menu ChevronLeft ChevronRight ArrowLeft ArrowRight ArrowUpRight X Plus Check Share SquarePen Ellipsis Sparkles Eye Lock Play |
 
 ## 在一张画板上选择和提交
@@ -118,6 +119,77 @@
 }
 ```
 
+## 变量、状态机和表达式
+
+带输入、计算或异步结果的页面可在同一画板上呈现多种状态。顶层可选的 `variables`、`machines` 分别为最多 128 个变量、32 个状态机的数组。两者都要提供 `id`（英文字母或下划线开头，后续可加数字，共 1–40 位）和 `name`（1–60 字符）。两类 ID 不能重名，保留字有 `true`、`false`、`__proto__`、`constructor`、`prototype`。表达式直接写 ID，变量读出当前值，状态机读出当前状态名。演示中的值仅供本次会话使用。
+
+- 变量的 `initial` 必填，初值决定写入类型。可用布尔值、绝对值不超过 9007199254740991 的数字，或最多 5000 字符的字符串。
+- 状态机的 `states` 包含 1–64 个不同状态名，`initial` 必须是其中之一。`rules` 包含 0–256 条规则，每条必填 `from`、`event`、`to`，可选 `guard` 和 `set`。状态名和事件名仅用汉字、英文字母、数字、下划线或连字符，长度 1–40。
+- 从上到下匹配当前状态和事件，执行首条未设 guard 或 guard 为真的规则。先计算该规则的 set，再进入 to 状态。无匹配时停止本次操作。将带条件的规则放在无条件规则之前。
+
+图层的 `effect` 至少提供一项设置。下表中的表达式在 JSON 里都要写成字符串，例如 `"qty + 1"`。如需固定文字，表达式里也要带引号，例如 `"'已完成'"`。
+
+| 属性 | 含义 |
+| --- | --- |
+| `bind` | 仅 input 可绑定已有的字符串或数字变量。输入框不能同时设置 link、behavior、set、machine 或 request |
+| `text` | 用表达式计算图层显示文字，可返回任意标量 |
+| `show`、`enable` | 布尔表达式，分别控制显示和可用性。与 visibleWhen 共存时仍需满足原显示条件 |
+| `set` | 变量 ID 到表达式的对象，最多 32 项。所有右值都读取本次赋值前的值，再一起更新。变量类型必须保持一致，不能直接写状态机 |
+| `machine`、`event` | 成对指定已声明的状态机 ID 和事件名，图层 set 完成后触发 |
+| `request` | 状态机事件处理后向管理员配置的接口发送请求，见下文 |
+| `transition` | 对象必填 kind 和 duration，支持 fade、left、right、up、down、scale，时长为 80–1200 毫秒整数。可用于同页状态变化或配合 link 跨页转场 |
+
+表达式限 1–500 字符、200 个词元、32 层嵌套。支持十进制数字、布尔值、单双引号字符串、标识符和括号。可转义引号、反斜线、换行、制表和回车。禁止脚本、属性访问、任意函数调用和赋值。
+
+- 优先级从高到低为一元 `!`、正负号，乘除余 `* / %`，加减 `+ -`，数值比较 `< <= > >=`，同类型相等比较 `== != === !==`，逻辑与 `&&`，逻辑或 `||`，条件 `?:`。加号只要一侧为字符串就拼接文字。逻辑和条件判断要求布尔值，三元表达式的两个返回分支需同类型。
+- 可用 `len(文字)`、`trim(文字)`、`round(数字)`、`round(数字, 小数位)` 及接收 1–16 个数字的 `min`、`max`。小数位为 0–10 的整数。预检会检查所有分支的语法、引用和类型，除零、数值越界或实际响应类型不符等仍需在演示中检查。
+
+## 查询会议室时段
+
+`effect.request.api` 使用 `design_schema.connectors` 中的接口 ID。只有服务器管理员能配置目标地址和凭据。接口 ID 和参数名均使用英文字母或下划线开头的 1–64 位标识，可含数字与连字符，禁用 `__proto__`、`constructor`、`prototype`。原型中不要放 URL、令牌或个人数据。
+
+| request 属性 | 含义 |
+| --- | --- |
+| `params` | 参数名到表达式，需与清单参数名完全一致。无参数时可省略 |
+| `map` | 变量 ID 到响应字段路径，如 `{"title":"items.0.title"}`。路径最多 256 位、16 段，段名同参数名格式或为从 0 起的数组下标，最多 9 位且无多余前导零 |
+| `error` | 接收错误说明的字符串变量，不能同时出现在 map 中 |
+| `success`、`failure` | 可选。响应成功或失败时触发同一状态机上的对应事件。使用回调时须先在 effect 设置 machine 和发起请求的 event |
+
+params 和 map 各最多 32 项。发起前，先计算参数，恢复响应变量的初值并清空错误。映射全部成功才写入结果。路径缺失、类型不符或请求出错时进入失败流程。MCP 只保存和检查声明。浏览器中具备项目编辑权限的人调用接口时会实际访问业务服务，提交、取消等操作可能改变业务数据。
+
+下面的 `apply_design` 示例以 v1 空白页 `p1` 为起点。它使用 `slots` 查询未来 1–3 天的 10 点会议室。先用预检确认当前项目已配置这一接口，保存后再进入演示。
+
+```json
+{
+  "baseVersion":1,
+  "summary":"同页输入、查询、显示可用时段和重试",
+  "dryRun":true,
+  "variables":[
+    {"id":"day","name":"几天后","initial":1},
+    {"id":"free","name":"可预约","initial":false},
+    {"id":"date","name":"查询日期","initial":""},
+    {"id":"message","name":"错误提示","initial":""}
+  ],
+  "machines":[{"id":"lookup","name":"会议室余量","states":["待查询","查询中","完成","失败"],"initial":"待查询","rules":[
+    {"from":"待查询","event":"查","to":"查询中","guard":"day >= 1 && day <= 3"},
+    {"from":"完成","event":"查","to":"查询中"},
+    {"from":"失败","event":"查","to":"查询中"},
+    {"from":"查询中","event":"成功","to":"完成"},
+    {"from":"查询中","event":"出错","to":"失败"}
+  ]}],
+  "operations":[
+    {"op":"create_layer","pageId":"p1","layerId":"days","set":{"type":"input","x":20,"y":100,"w":340,"h":52,"text":"几天后（1–3）","effect":{"bind":"day","enable":"lookup != '查询中'"}}},
+    {"op":"create_layer","pageId":"p1","layerId":"search","set":{"type":"button","x":20,"y":180,"w":340,"h":52,"effect":{
+      "text":"lookup == '查询中' ? '查询中…' : '查询 10 点时段'",
+      "enable":"lookup != '查询中' && day >= 1 && day <= 3 && day % 1 == 0",
+      "machine":"lookup","event":"查","transition":{"kind":"fade","duration":180},
+      "request":{"api":"slots","params":{"day":"day","slot":"10"},"map":{"free":"available","date":"date"},"error":"message","success":"成功","failure":"出错"}
+    }}},
+    {"op":"create_layer","pageId":"p1","layerId":"result","set":{"type":"text","x":20,"y":260,"w":340,"h":90,"effect":{"show":"lookup == '完成' || lookup == '失败'","text":"lookup == '失败' ? message : date + (free ? ' 可预约' : ' 已约满')"}}}
+  ]
+}
+```
+
 ## 网页操作
 
 - 在评审画布中选择图层可查看大小、颜色和复制 CSS。批注工具可以点击具体位置，或点击页面标题标记页面中心。
@@ -130,9 +202,9 @@
 ## AI 局部修改
 
 1. 调用 `read_project`，获取保存版本 `version` 和待改页面 ID。调用 `inspect_design`，检查跳转与布局。读取指定版本时传 `version`，不传默认读取当前保存版。
-2. 用 `apply_design` 提交 1–500 条有序操作。必填 `baseVersion`、`summary`（1–500 字）和 `operations`。可选 `title`、`document`、`groups` 是完整替换值，省略则保留。只改选择组可传 `operations: []`。清空组传 `groups: []` 并在同批解除引用。整体替换原型时可用 `update_project`。
+2. 用 `apply_design` 提交 1–500 条有序操作。必填 `baseVersion`、`summary`（1–500 字）和 `operations`。可选 `title`、`document`、`groups`、`variables`、`machines` 各自整体替换，省略则保留。仅修改后三种定义可传 `operations: []`。清空定义传空数组并同批解除引用。整体替换原型时可用 `update_project`。
 3. 默认 `dryRun: true`，校验后回滚。向用户说明变动范围和 `inspection.issues`，核对后再把同一请求的 `dryRun` 设为 `false`。成功会保存一个新的草稿版本。任何一步失败整批不保存。若基础版本已过期或网页上有未保存的协作内容，先协调确认，重读后再合并。
-4. 用 `inspect_design` 复检新版本，在浏览器实际演示入口、返回路径和触控范围。原型表达的是预期界面与页面跳转，搜索、下单等操作不会发起真实业务请求。
+4. 用 `inspect_design` 复检新版本，在浏览器实际演示入口、返回路径和触控范围。绑定 request 的操作可触发真实业务请求，演示前请核对接口用途和允许发送的数据。
 
 每条操作都传 `op` 和 `pageId`。图层操作另传 `layerId`。创建时提供新 ID，后续使用原 ID。索引从零开始，指定移动完成后的顺序。新建时省略 `index` 则追加到末尾。
 
@@ -144,7 +216,7 @@
 | `move_page` | 必填 index。移动到 0 会改变演示起点 |
 | `delete_page` | 移除整页。请在同一批内清除或改写所有入站跳转，最终至少保留一页 |
 | `create_layer` | `set` 必填 type、x、y、w、h，可加上表的可选字段。可选 index |
-| `update_layer` | `set` 只传改动字段，behavior 和 visibleWhen 各自整体替换。传 `{"behavior":null}` 清除行为，`{"visibleWhen":null}` 移除显示条件。两者都保留 link。不能更换 ID |
+| `update_layer` | `set` 只传改动字段，behavior、visibleWhen、effect 各自整体替换。传 `{"effect":null}` 清除该层 effect，保留 link、behavior 和 visibleWhen。其他可选属性同理。不能更换 ID |
 | `move_layer` | 至少提供 x、y、index、toPageId 之一。坐标为绝对像素，跨页仍保留 ID。目标页有同名图层则失败。只移动坐标时保留原顺序 |
 | `delete_layer` | 移除指定图层 |
 | `set_link` | target 为目标页面 ID，空字符串取消跳转。目标可在稍后同批创建 |
@@ -178,7 +250,9 @@
 
 `inspect_design` 可传 `pageId`，或同时传 `pageId`、`layerId` 获取单层属性与索引。可达性始终从原型第一页计算。返回原型总页数、总图层数、入口、页面去向、可达性和检查结果。每次保留前 100 条问题，`issueCount` 为匹配的总数，`truncated` 表示是否截断。问题较多时请按页或图层查询。
 
-有选择组时，`groups` 返回完整定义，`groupStats` 按组 ID 返回跨页去重的 `optionCount` 和 `initialCount`。当前查询范围内，`bindings` 按图层列出 pageId、layerId 和已绑定的 behavior、visibleWhen、link，最多 300 条。`bindingCount` 为总数，`bindingsTruncated` 为 true 时请按页读取。组问题带 `groupId`，按页或图层查询时只提示所绑定组的问题。
+有选择组时，`groups` 返回完整定义，`groupStats` 按组 ID 返回跨页去重的 `optionCount` 和 `initialCount`。当前查询范围内，`bindings` 按图层列出 pageId、layerId 和已绑定的 behavior、visibleWhen、effect 及关联 link，最多 300 条。`bindingCount` 为总数，`bindingsTruncated` 为 true 时请按页读取。组问题带 `groupId`，按页或图层查询时只提示所绑定组的问题。
+
+`variableTypes` 按变量 ID 返回类型，`machineStats` 按状态机 ID 列出初始状态、状态数、规则数和静态可达状态。检查所有声明的事件，不求值 guard。变量、机器及规则的完整定义可用 `read_project` 读取。表达式及 effect 中的引用要使用真实 ID，不展开 aliases。`apiIds` 列出查询范围内声明的接口，编辑权限下还会对照当前接口清单检查。
 
 | 代码 | 需要确认的内容 |
 | --- | --- |
@@ -190,5 +264,9 @@
 | `empty_group`、`insufficient_options` | 选择组未绑定任何选项，或去重后的选项数不足最少选择数 |
 | `unchangeable_group` | 所有选项必选且默认已选，无法满足修改后才能提交的条件 |
 | `missing_visibility_option` | 显示条件引用的选项值在该组所有页面中都不存在 |
+| `unreachable_state`、`shadowed_rule` | 无法从初始状态到达，或相同起点和事件的无条件规则挡住后续规则 |
+| `unknown_connector`、`connector_params` | 当前项目缺少该接口，或请求参数名与清单不符。可保存待配置方案，实际调用前需修正 |
+
+检查重叠时会考虑互斥的显示条件。同组同值的正反 `visibleWhen` 条件可以共用点击区域。对于 `effect.show`，检查器可证明同一状态机的两条条件互斥，例如 `booking == '可预约' || booking == '提交中'` 与 `booking == '已预约'`。它检查机器的所有声明状态，包括初始状态之外的状态。支持普通字符串和布尔字面量、相等与不等比较、`!`、`&&`、`||` 及括号。引用其他变量、多台状态机或使用函数等复杂表达式时，检查器保留可能重叠的提示。仅设置 enable 不会隐藏图层。
 
 上述检查为提示，允许产品有意保留流程终点或特殊层叠。可达性分析只读取声明的链接，不模拟输入、遮挡或运行状态。重复 ID、悬空跳转、非法字段、外部资源和超限内容会阻止保存。

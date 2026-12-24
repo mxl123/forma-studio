@@ -1,4 +1,4 @@
-.PHONY: build web binaries test run bench
+.PHONY: build web binaries rooms test run bench
 build: web binaries
 
 web:
@@ -8,6 +8,10 @@ binaries: | web/dist/index.html
 	mkdir -p bin
 	CGO_ENABLED=1 go build -tags production -trimpath -ldflags="-s -w" -o bin/forma .
 	CGO_ENABLED=1 go build -trimpath -ldflags="-s -w" -o bin/forma-admin ./cmd/forma-admin
+
+rooms:
+	mkdir -p bin
+	CGO_ENABLED=1 go build -trimpath -ldflags="-s -w" -o bin/rooms ./cmd/rooms
 
 web/dist/index.html:
 	@test -f $@ || $(MAKE) web

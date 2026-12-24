@@ -1,5 +1,5 @@
 import { CanvasConflict } from './CanvasConflict'
-import { useEffect, useRef, useState, Activity } from 'react'
+import { useEffect, useRef, useState, Activity, lazy, Suspense } from 'react'
 import { createRoot } from 'react-dom/client'
 import {
   PanelLeft,
@@ -52,7 +52,6 @@ import { Auth, Create, Password } from './Account'
 import { Access, AccessPreview, sampleMembers } from './Access'
 import { DocOutline } from './DocOutline'
 import { DocumentView } from './Document'
-import { Delivery, Reconcile, ReviewModal } from './Delivery'
 import { Threads } from './Threads'
 import { ReviewInbox } from './Workflow'
 import { useLiveDocument } from './LiveDocument'
@@ -61,6 +60,10 @@ import { equalDesign } from './canvasMerge'
 import { Appearance, Thumbnail } from './Appearance'
 import './style.css'
 import './studio.css'
+
+const Delivery = lazy(async () => ({ default: (await import('./Delivery')).Delivery }))
+const Reconcile = lazy(async () => ({ default: (await import('./Delivery')).Reconcile }))
+const ReviewModal = lazy(async () => ({ default: (await import('./Delivery')).ReviewModal }))
 
 const example: Detail = {
   id: 'sample',
@@ -1130,6 +1133,7 @@ function Workspace({
         <div className="center">
           {tab === 'design' ? (
             <Prototype
+              projectId={editing && !demo ? d.id : undefined}
               design={d.design}
               onChange={canvas.edit}
               canEdit={allowed}
@@ -1162,36 +1166,38 @@ function Workspace({
               openPage={openPage}
             />
           ) : (
-            <Delivery
-              preview={
-                demo
-                  ? {
-                      threads,
-                      inspect: (thread) => {
-                        choose(thread)
-                        discussion()
-                      },
-                    }
-                  : undefined
-              }
-              d={d}
-              demo={demo}
-              shared={shared}
-              dirty={dirty}
-              open={pending.length}
-              canEdit={allowed}
-              discuss={discussion}
-              transition={transition}
-              restore={(v) => {
-                if (editing && (!live?.ready || !confirm('恢复将同步到所有编辑成员的工作草稿。确定继续？')))
-                  return
-                canvas.edit(v.design)
-                live?.replace(v.document)
-                change({ title: v.title, document: v.document })
-                describe('恢复自 v' + v.version)
-                show('save')
-              }}
-            />
+            <Suspense fallback={<Loading />}>
+              <Delivery
+                preview={
+                  demo
+                    ? {
+                        threads,
+                        inspect: (thread) => {
+                          choose(thread)
+                          discussion()
+                        },
+                      }
+                    : undefined
+                }
+                d={d}
+                demo={demo}
+                shared={shared}
+                dirty={dirty}
+                open={pending.length}
+                canEdit={allowed}
+                discuss={discussion}
+                transition={transition}
+                restore={(v) => {
+                  if (editing && (!live?.ready || !confirm('恢复将同步到所有编辑成员的工作草稿。确定继续？')))
+                    return
+                  canvas.edit(v.design)
+                  live?.replace(v.document)
+                  change({ title: v.title, document: v.document })
+                  describe('恢复自 v' + v.version)
+                  show('save')
+                }}
+              />
+            </Suspense>
           )}
         </div>
         {!shared && (
@@ -1360,35 +1366,39 @@ function Workspace({
       )}
       {modal === 'conflict' && remote && (
         <Modal title="项目已有更新" close={modalClose}>
-          <Reconcile
-            key={remote.version}
-            base={baseline}
-            local={d}
-            remote={remote}
-            compare={() => {
-              pointTo(undefined)
-              preview(remote)
-            }}
-            accept={(merged) => {
-              if (merged !== remote) afterMerge.current = merged
-              replace(remote)
-              modify(merged)
-              modalClose()
-            }}
-          />
+          <Suspense fallback={<Loading />}>
+            <Reconcile
+              key={remote.version}
+              base={baseline}
+              local={d}
+              remote={remote}
+              compare={() => {
+                pointTo(undefined)
+                preview(remote)
+              }}
+              accept={(merged) => {
+                if (merged !== remote) afterMerge.current = merged
+                replace(remote)
+                modify(merged)
+                modalClose()
+              }}
+            />
+          </Suspense>
         </Modal>
       )}
       {old && (
-        <ReviewModal
-          past={old}
-          now={d}
-          thread={historical}
-          number={threads.findIndex((t) => t.id === historical?.id) + 1}
-          close={() => {
-            preview(undefined)
-            pointTo(undefined)
-          }}
-        />
+        <Suspense fallback={<Loading />}>
+          <ReviewModal
+            past={old}
+            now={d}
+            thread={historical}
+            number={threads.findIndex((t) => t.id === historical?.id) + 1}
+            close={() => {
+              preview(undefined)
+              pointTo(undefined)
+            }}
+          />
+        </Suspense>
       )}
       {modal === 'password' && (
         <Modal title="修改密码" close={modalClose}>

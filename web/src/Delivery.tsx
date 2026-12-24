@@ -1,4 +1,5 @@
 import { collectFiles, downloadMarkdown } from './assets'
+import { equalDesign } from './canvasMerge'
 import { Workflow } from './Workflow'
 import { useEffect, useState } from 'react'
 import { diffLines } from 'diff'
@@ -398,10 +399,40 @@ export function ReviewModal({
     .map((id) => {
       const a = past.design.pages.find((p) => p.id === id)
       const b = now.design.pages.find((p) => p.id === id)
-      const type = !a ? '新增' : !b ? '移除' : JSON.stringify(a) === JSON.stringify(b) ? '' : '修改'
+      const type = !a ? '新增' : !b ? '移除' : equalDesign(a, b) ? '' : '修改'
       return type && type + '页面「' + (b ?? a)?.name + '」'
     })
     .filter(Boolean)
+  for (const [field, label] of [
+    ['groups', '选择组'],
+    ['variables', '变量'],
+    ['machines', '状态机'],
+  ] as const) {
+    const before = past.design[field] ?? []
+    const after = now.design[field] ?? []
+    if (equalDesign(before, after)) continue
+    const names = new Map([...before, ...after].map((v) => [v.id, v.name]))
+    const modified = [...names.keys()].filter(
+      (id) =>
+        !equalDesign(
+          before.find((v) => v.id === id),
+          after.find((v) => v.id === id),
+        ),
+    )
+    changes.push(
+      modified.length
+        ? '更改' +
+            label +
+            '「' +
+            modified
+              .slice(0, 4)
+              .map((id) => names.get(id))
+              .join('、') +
+            '」' +
+            (modified.length > 4 ? '等 ' + modified.length + ' 项' : '')
+        : '调整' + label + '顺序',
+    )
+  }
   const diffs =
     tab === 0 ? diffLines(past.document, now.document, { timeout: 200, maxEditLength: 3000 }) : undefined
   return (
@@ -423,7 +454,7 @@ export function ReviewModal({
         {tab === 0 ? (
           <>
             <p className="muted">
-              {changes.join('，') || '原型页面内容相同'}
+              {changes.join('，') || '原型内容相同'}
               {past.title !== now.title ? '，已更改项目名称' : ''}
             </p>
             <div className="diff">

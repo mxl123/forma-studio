@@ -30,6 +30,71 @@ curl --fail http://127.0.0.1:7821/healthz
 | `FORMA_DB_FILE` | Compose 在数据卷内使用的文件名，默认 `forma.db`。恢复时可切换到新文件。 |
 | `FORMA_ADDR` | 直接运行二进制时绑定的监听地址，默认 `127.0.0.1:7821`。容器内固定监听 `0.0.0.0:7821`。 |
 | `FORMA_DB` | 直接运行二进制时数据库文件路径，默认 `data/forma.db`。容器内由 Compose 生成。 |
+| `FORMA_CONNECTORS_FILE` | 可选。进程可读的项目接口配置 JSON 文件路径，未设置时接口清单为空。 |
+| `FORMA_SECRET_*` | 由配置中的 tokenEnv 指定的上游 Bearer 凭据环境变量。每项只注入需要该密钥的服务。 |
+
+## 接入业务接口
+
+先在 Forma 建立独立的联调项目，记录 `GET /api/projects` 返回的项目 ID。管理员决定每个项目能访问的业务服务和接口。该项目的所有编辑者和负责人都可以发送符合清单格式的请求，业务服务应独立核对权限、参数取值和业务状态，并只返回这些成员有权查看的数据。
+
+### 配置文件与密钥
+
+以[研讨室接口清单](examples/rooms-connectors.json)为起点，在版本库之外制作部署副本。替换每一项的 `YOUR_PROJECT_ID`，核对真实目标。文件是一个最多含 512 项的 JSON 数组，空数组表示停用全部接口。未知字段、重复 ID、无效地址或缺少已声明的凭据会使启动失败。
+
+| 字段 | 配置要求 |
+| --- | --- |
+| `project` | 必填，既有项目 ID。导入副本获得新的项目 ID，需单独授权 |
+| `id`、`name` | 项目内唯一接口 ID 和 1–60 字符的显示名。ID 由 1–64 位英文字母、数字、下划线或连字符组成，首位为字母或下划线 |
+| `method`、`url` | 只接受 GET、POST 和固定 HTTPS 地址。仅 IP 字面量为回环地址时可用 HTTP。不可含用户信息、查询串或片段，目标必须直接返回结果 |
+| `params` | 必填数组。最多 32 个不重复的必填参数名，格式同接口 ID。ID 和参数名均禁用 `__proto__`、`prototype`、`constructor`。无参数时传 `[]` |
+| `description` | 可选，最多 400 字符，可说明副作用和返回字段。编辑者及其编辑范围 MCP 客户端可读 |
+| `tokenEnv` | 可选。填写以 `FORMA_SECRET_` 开头的环境变量名，沿用接口 ID 的格式和长度上限。值必须非空且不含回车、换行。Forma 使用该值发送 Bearer 凭据 |
+| `sendActor` | 可选，默认 false。启用后发送 `X-Forma-Actor` 账号 ID 和 `X-Forma-Project` 项目 ID。上游应先验证服务凭据，再使用这些标识进行授权 |
+
+通过受控环境注入最小权限密钥，配置文件仅存放变量名。不要把值放进原型、地址、描述、镜像、Compose 文件、命令历史或日志。将配置文件的写权限限于运维人员，Forma 仅需读权限。限制服务的出站网络和 DNS 目标。上游需要只读接口时优先使用独立只读凭据，查询参数可能出现在访问日志中，敏感数据应采用受保护的 POST 服务并关闭正文记录。
+
+### 启动方式
+
+**本机二进制**可直接使用[研讨室联调指南](rooms.md)。示例中的 Forma 和预约服务在同一主机网络命名空间内运行，后者只监听 `127.0.0.1:7839`。两进程使用相同的随机 `FORMA_SECRET_ROOMS`，至少 24 个无空白的 ASCII 字符。预约服务通过 `ROOMS_DB` 指定独立数据库，默认 `data/rooms.db`。先启动业务服务，再用已注入密钥、保留原有数据库和来源配置的环境启动 Forma。
+
+```sh
+export FORMA_CONNECTORS_FILE=/etc/forma/connectors.json
+./bin/forma
+```
+
+**Docker Compose** 默认未挂载清单或注入上游凭据。容器中的 `127.0.0.1` 指向容器自身，不能直接访问宿主机的回环服务。容器部署请使用从该容器可达、证书可信的 HTTPS 服务，并将清单 URL 改为对应地址。示例预约服务仅供本机联调，默认 Forma 镜像不包含它。
+
+以下覆盖文件示例可放在宿主机 `/etc/forma/compose.connectors.yaml`。预先创建宿主机清单文件并确保 UID 65532 可读。按实际 tokenEnv 增减变量，优先从部署平台的机密存储注入。此处使用研讨室服务的变量名。
+
+```yaml
+services:
+  forma:
+    environment:
+      FORMA_CONNECTORS_FILE: /run/forma/connectors.json
+      FORMA_SECRET_ROOMS: ${FORMA_SECRET_ROOMS:?set FORMA_SECRET_ROOMS}
+    volumes:
+      - type: bind
+        source: /etc/forma/connectors.json
+        target: /run/forma/connectors.json
+        read_only: true
+        bind:
+          create_host_path: false
+```
+
+在原部署目录执行，后续更新、恢复和重新创建容器时保持相同的文件组合及 Compose 项目名。使用 `--quiet` 检查配置，避免将插值后的密钥打印到终端。
+
+```sh
+docker compose -f compose.yaml -f /etc/forma/compose.connectors.yaml config --quiet
+docker compose -f compose.yaml -f /etc/forma/compose.connectors.yaml up -d --force-recreate --wait forma
+```
+
+### 验收与运维
+
+1. 配置和密钥只在进程启动时加载。变更前先暂停联调，保留上一版清单。调整后重启二进制或重新创建容器，再刷新工作台。轮换时协调上游和 Forma 切换，确认新凭据有效后撤销旧凭据。紧急停用可先在上游撤权，再从清单移除相应项目接口并重启。
+2. `/healthz` 仅检查 Forma。使用编辑账号核对[接口清单和调用权限](api.md#原型接口联调)，先从浏览器确认一次只读查询。换只读账号和分享链接，确认无法调用。MCP 可在编辑权限下查看清单和检查参数声明，无法执行接口。勿将预检成功视为上游可用。
+3. 启动报配置错误时按条目序号核对 JSON、项目与接口 ID、目标和环境变量。清单为空时核对项目 ID、进程实际加载的文件及挂载路径。遇到 502 检查网络、证书、返回码和响应格式。联调全局最多并发 16 次，上游请求总超时 10 秒，响应正文上限 512 KiB。详细限额、错误和重试规则见 [HTTP API](api.md#校验转发与返回)。
+4. 在代理和业务服务监控延迟、429、502 与 504。避免记录认证头、请求正文、GET 查询串和完整响应。应用不自动重试业务写入，代理也应关闭对此类请求的自动重试。断连、超时或权限变化后先查业务结果，必要时由上游采用幂等键或业务唯一约束防止重复提交。
+5. Forma 在线备份不包含磁盘上的接口清单、密钥或业务数据库。分别保管配置版本、密钥引用和上游备份。恢复后先以未启用接口的配置核对成员权限及项目对应关系，确认无误再接通业务服务。
 
 ## 旧版升级
 

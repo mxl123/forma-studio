@@ -1,0 +1,1457 @@
+{
+  "format": "forma/1",
+  "version": 4,
+  "status": "approved",
+  "title": "栖阅 · 研讨室预约",
+  "kind": "app",
+  "design": {
+    "machines": [
+      {
+        "id": "booking",
+        "initial": "选时段",
+        "name": "预约进度",
+        "rules": [
+          {
+            "event": "查询",
+            "from": "选时段",
+            "to": "查询中"
+          },
+          {
+            "event": "查询",
+            "from": "查询失败",
+            "to": "查询中"
+          },
+          {
+            "event": "查询",
+            "from": "可预约",
+            "to": "查询中"
+          },
+          {
+            "event": "查询",
+            "from": "已占用",
+            "to": "查询中"
+          },
+          {
+            "event": "查询",
+            "from": "已预约",
+            "to": "查询中"
+          },
+          {
+            "event": "查询",
+            "from": "待取消",
+            "to": "查询中"
+          },
+          {
+            "event": "查询",
+            "from": "已取消",
+            "to": "查询中"
+          },
+          {
+            "event": "查询",
+            "from": "提交冲突",
+            "to": "查询中"
+          },
+          {
+            "event": "查询",
+            "from": "结果未知",
+            "to": "查询中"
+          },
+          {
+            "event": "获取",
+            "from": "查询中",
+            "guard": "mine",
+            "to": "已预约"
+          },
+          {
+            "event": "获取",
+            "from": "查询中",
+            "guard": "free",
+            "to": "可预约"
+          },
+          {
+            "event": "获取",
+            "from": "查询中",
+            "to": "已占用"
+          },
+          {
+            "event": "异常",
+            "from": "查询中",
+            "to": "查询失败"
+          },
+          {
+            "event": "预约",
+            "from": "可预约",
+            "guard": "len(trim(topic)) >= 1 && len(trim(topic)) <= 40 && seats >= 2 && seats <= 6",
+            "to": "提交中"
+          },
+          {
+            "event": "成功",
+            "from": "提交中",
+            "guard": "ticket != \"\"",
+            "set": {
+              "ownSeats": "seats",
+              "ownTopic": "trim(topic)"
+            },
+            "to": "已预约"
+          },
+          {
+            "event": "异常",
+            "from": "提交中",
+            "guard": "errorMsg == \"接口返回 HTTP 409\"",
+            "to": "提交冲突"
+          },
+          {
+            "event": "异常",
+            "from": "提交中",
+            "to": "结果未知"
+          },
+          {
+            "event": "申请取消",
+            "from": "已预约",
+            "to": "待取消"
+          },
+          {
+            "event": "保留",
+            "from": "待取消",
+            "to": "已预约"
+          },
+          {
+            "event": "确认取消",
+            "from": "待取消",
+            "to": "取消中"
+          },
+          {
+            "event": "成功",
+            "from": "取消中",
+            "set": {
+              "mine": "false",
+              "ticket": "''"
+            },
+            "to": "已取消"
+          },
+          {
+            "event": "异常",
+            "from": "取消中",
+            "guard": "errorMsg == \"接口返回 HTTP 409\"",
+            "to": "凭证失效"
+          },
+          {
+            "event": "异常",
+            "from": "取消中",
+            "to": "结果未知"
+          },
+          {
+            "event": "返回",
+            "from": "选时段",
+            "to": "选时段"
+          },
+          {
+            "event": "返回",
+            "from": "查询失败",
+            "to": "选时段"
+          },
+          {
+            "event": "返回",
+            "from": "可预约",
+            "to": "选时段"
+          },
+          {
+            "event": "返回",
+            "from": "已占用",
+            "to": "选时段"
+          },
+          {
+            "event": "返回",
+            "from": "已预约",
+            "to": "选时段"
+          },
+          {
+            "event": "返回",
+            "from": "待取消",
+            "to": "选时段"
+          },
+          {
+            "event": "返回",
+            "from": "已取消",
+            "to": "选时段"
+          },
+          {
+            "event": "返回",
+            "from": "提交冲突",
+            "to": "选时段"
+          },
+          {
+            "event": "返回",
+            "from": "结果未知",
+            "to": "选时段"
+          },
+          {
+            "event": "返回",
+            "from": "凭证失效",
+            "to": "选时段"
+          },
+          {
+            "event": "查询",
+            "from": "凭证失效",
+            "to": "查询中"
+          }
+        ],
+        "states": [
+          "选时段",
+          "查询失败",
+          "可预约",
+          "已占用",
+          "已预约",
+          "待取消",
+          "已取消",
+          "提交冲突",
+          "结果未知",
+          "查询中",
+          "提交中",
+          "取消中",
+          "凭证失效"
+        ]
+      }
+    ],
+    "pages": [
+      {
+        "device": "app",
+        "elements": [
+          {
+            "bg": "#F7F8FC",
+            "h": 844,
+            "id": "paper",
+            "radius": 0,
+            "type": "rect",
+            "w": 390,
+            "x": 0,
+            "y": 0
+          },
+          {
+            "color": "#5348CF",
+            "h": 24,
+            "icon": "Bookmark",
+            "id": "mark",
+            "size": 20,
+            "type": "icon",
+            "w": 24,
+            "x": 22,
+            "y": 62
+          },
+          {
+            "align": "left",
+            "color": "#202540",
+            "h": 26,
+            "id": "brand",
+            "size": 15,
+            "text": "栖阅图书馆",
+            "type": "text",
+            "w": 120,
+            "weight": 650,
+            "x": 53,
+            "y": 61
+          },
+          {
+            "align": "right",
+            "color": "#656D87",
+            "h": 26,
+            "id": "north",
+            "size": 14,
+            "text": "北馆   /   3F",
+            "type": "text",
+            "w": 120,
+            "weight": 500,
+            "x": 246,
+            "y": 61
+          },
+          {
+            "align": "left",
+            "color": "#202540",
+            "h": 46,
+            "id": "title",
+            "size": 30,
+            "text": "预约研讨室",
+            "type": "text",
+            "w": 340,
+            "weight": 750,
+            "x": 22,
+            "y": 104
+          },
+          {
+            "bg": "#2B2C59",
+            "h": 124,
+            "id": "roomCard",
+            "radius": 22,
+            "type": "rect",
+            "w": 346,
+            "x": 22,
+            "y": 167
+          },
+          {
+            "align": "left",
+            "color": "#FFFFFF",
+            "h": 36,
+            "id": "room",
+            "size": 21,
+            "text": "302  ·  研讨室",
+            "type": "text",
+            "w": 220,
+            "weight": 700,
+            "x": 42,
+            "y": 183
+          },
+          {
+            "align": "left",
+            "color": "#D8D9F4",
+            "h": 23,
+            "id": "capacity",
+            "size": 13,
+            "text": "2–6 人    ·    白板    ·    无线投屏",
+            "type": "text",
+            "w": 224,
+            "weight": 500,
+            "x": 42,
+            "y": 221
+          },
+          {
+            "align": "left",
+            "color": "#ACF0D9",
+            "h": 24,
+            "id": "duration",
+            "size": 13,
+            "text": "每场 2 小时",
+            "type": "text",
+            "w": 240,
+            "weight": 600,
+            "x": 42,
+            "y": 251
+          },
+          {
+            "bg": "#53568D",
+            "h": 74,
+            "id": "deco",
+            "radius": 26,
+            "type": "rect",
+            "w": 52,
+            "x": 292,
+            "y": 191
+          },
+          {
+            "bg": "#787FCE",
+            "h": 60,
+            "id": "deco2",
+            "radius": 26,
+            "type": "rect",
+            "w": 52,
+            "x": 278,
+            "y": 205
+          },
+          {
+            "color": "#FFFFFF",
+            "h": 32,
+            "icon": "Building2",
+            "id": "building",
+            "size": 28,
+            "type": "icon",
+            "w": 32,
+            "x": 289,
+            "y": 218
+          },
+          {
+            "align": "left",
+            "color": "#202540",
+            "h": 26,
+            "id": "chooseDay",
+            "size": 17,
+            "text": "日期",
+            "type": "text",
+            "w": 150,
+            "weight": 680,
+            "x": 22,
+            "y": 315
+          },
+          {
+            "align": "right",
+            "color": "#656D87",
+            "h": 26,
+            "id": "noteDay",
+            "size": 13,
+            "text": "可预约未来 3 天",
+            "type": "text",
+            "w": 180,
+            "weight": 500,
+            "x": 186,
+            "y": 315
+          },
+          {
+            "align": "center",
+            "bg": "#FFFFFF",
+            "color": "#202540",
+            "effect": {
+              "event": "返回",
+              "machine": "booking",
+              "set": {
+                "day": "1"
+              },
+              "transition": {
+                "duration": 190,
+                "kind": "fade"
+              }
+            },
+            "h": 46,
+            "id": "day1",
+            "radius": 14,
+            "size": 15,
+            "text": "明天",
+            "type": "button",
+            "w": 110,
+            "weight": 650,
+            "x": 22,
+            "y": 354
+          },
+          {
+            "bg": "#EAEAF9",
+            "effect": {
+              "show": "day == 1"
+            },
+            "h": 46,
+            "id": "day1Tint",
+            "radius": 14,
+            "type": "rect",
+            "w": 110,
+            "x": 22,
+            "y": 354
+          },
+          {
+            "align": "center",
+            "color": "#5348CF",
+            "effect": {
+              "show": "day == 1"
+            },
+            "h": 46,
+            "id": "day1On",
+            "size": 15,
+            "text": "✓ 明天",
+            "type": "text",
+            "w": 110,
+            "weight": 700,
+            "x": 22,
+            "y": 354
+          },
+          {
+            "align": "center",
+            "bg": "#FFFFFF",
+            "color": "#202540",
+            "effect": {
+              "event": "返回",
+              "machine": "booking",
+              "set": {
+                "day": "2"
+              },
+              "transition": {
+                "duration": 190,
+                "kind": "fade"
+              }
+            },
+            "h": 46,
+            "id": "day2",
+            "radius": 14,
+            "size": 15,
+            "text": "后天",
+            "type": "button",
+            "w": 110,
+            "weight": 650,
+            "x": 140,
+            "y": 354
+          },
+          {
+            "bg": "#EAEAF9",
+            "effect": {
+              "show": "day == 2"
+            },
+            "h": 46,
+            "id": "day2Tint",
+            "radius": 14,
+            "type": "rect",
+            "w": 110,
+            "x": 140,
+            "y": 354
+          },
+          {
+            "align": "center",
+            "color": "#5348CF",
+            "effect": {
+              "show": "day == 2"
+            },
+            "h": 46,
+            "id": "day2On",
+            "size": 15,
+            "text": "✓ 后天",
+            "type": "text",
+            "w": 110,
+            "weight": 700,
+            "x": 140,
+            "y": 354
+          },
+          {
+            "align": "center",
+            "bg": "#FFFFFF",
+            "color": "#202540",
+            "effect": {
+              "event": "返回",
+              "machine": "booking",
+              "set": {
+                "day": "3"
+              },
+              "transition": {
+                "duration": 190,
+                "kind": "fade"
+              }
+            },
+            "h": 46,
+            "id": "day3",
+            "radius": 14,
+            "size": 15,
+            "text": "大后天",
+            "type": "button",
+            "w": 110,
+            "weight": 650,
+            "x": 258,
+            "y": 354
+          },
+          {
+            "bg": "#EAEAF9",
+            "effect": {
+              "show": "day == 3"
+            },
+            "h": 46,
+            "id": "day3Tint",
+            "radius": 14,
+            "type": "rect",
+            "w": 110,
+            "x": 258,
+            "y": 354
+          },
+          {
+            "align": "center",
+            "color": "#5348CF",
+            "effect": {
+              "show": "day == 3"
+            },
+            "h": 46,
+            "id": "day3On",
+            "size": 15,
+            "text": "✓ 大后天",
+            "type": "text",
+            "w": 110,
+            "weight": 700,
+            "x": 258,
+            "y": 354
+          },
+          {
+            "align": "left",
+            "color": "#202540",
+            "h": 26,
+            "id": "chooseSlot",
+            "size": 17,
+            "text": "开始时间",
+            "type": "text",
+            "w": 160,
+            "weight": 680,
+            "x": 22,
+            "y": 423
+          },
+          {
+            "align": "right",
+            "color": "#656D87",
+            "effect": {
+              "text": "(slot + 2) + ':00 结束'"
+            },
+            "h": 26,
+            "id": "endTime",
+            "size": 13,
+            "text": "16:00 结束",
+            "type": "text",
+            "w": 200,
+            "weight": 500,
+            "x": 166,
+            "y": 423
+          },
+          {
+            "align": "center",
+            "bg": "#FFFFFF",
+            "color": "#202540",
+            "effect": {
+              "event": "返回",
+              "machine": "booking",
+              "set": {
+                "slot": "10"
+              },
+              "transition": {
+                "duration": 190,
+                "kind": "fade"
+              }
+            },
+            "h": 46,
+            "id": "slot10",
+            "radius": 14,
+            "size": 15,
+            "text": "10:00",
+            "type": "button",
+            "w": 110,
+            "weight": 650,
+            "x": 22,
+            "y": 461
+          },
+          {
+            "bg": "#EAEAF9",
+            "effect": {
+              "show": "slot == 10"
+            },
+            "h": 46,
+            "id": "slot10Tint",
+            "radius": 14,
+            "type": "rect",
+            "w": 110,
+            "x": 22,
+            "y": 461
+          },
+          {
+            "align": "center",
+            "color": "#5348CF",
+            "effect": {
+              "show": "slot == 10"
+            },
+            "h": 46,
+            "id": "slot10On",
+            "size": 15,
+            "text": "✓ 10:00",
+            "type": "text",
+            "w": 110,
+            "weight": 700,
+            "x": 22,
+            "y": 461
+          },
+          {
+            "align": "center",
+            "bg": "#FFFFFF",
+            "color": "#202540",
+            "effect": {
+              "event": "返回",
+              "machine": "booking",
+              "set": {
+                "slot": "14"
+              },
+              "transition": {
+                "duration": 190,
+                "kind": "fade"
+              }
+            },
+            "h": 46,
+            "id": "slot14",
+            "radius": 14,
+            "size": 15,
+            "text": "14:00",
+            "type": "button",
+            "w": 110,
+            "weight": 650,
+            "x": 140,
+            "y": 461
+          },
+          {
+            "bg": "#EAEAF9",
+            "effect": {
+              "show": "slot == 14"
+            },
+            "h": 46,
+            "id": "slot14Tint",
+            "radius": 14,
+            "type": "rect",
+            "w": 110,
+            "x": 140,
+            "y": 461
+          },
+          {
+            "align": "center",
+            "color": "#5348CF",
+            "effect": {
+              "show": "slot == 14"
+            },
+            "h": 46,
+            "id": "slot14On",
+            "size": 15,
+            "text": "✓ 14:00",
+            "type": "text",
+            "w": 110,
+            "weight": 700,
+            "x": 140,
+            "y": 461
+          },
+          {
+            "align": "center",
+            "bg": "#FFFFFF",
+            "color": "#202540",
+            "effect": {
+              "event": "返回",
+              "machine": "booking",
+              "set": {
+                "slot": "16"
+              },
+              "transition": {
+                "duration": 190,
+                "kind": "fade"
+              }
+            },
+            "h": 46,
+            "id": "slot16",
+            "radius": 14,
+            "size": 15,
+            "text": "16:00",
+            "type": "button",
+            "w": 110,
+            "weight": 650,
+            "x": 258,
+            "y": 461
+          },
+          {
+            "bg": "#EAEAF9",
+            "effect": {
+              "show": "slot == 16"
+            },
+            "h": 46,
+            "id": "slot16Tint",
+            "radius": 14,
+            "type": "rect",
+            "w": 110,
+            "x": 258,
+            "y": 461
+          },
+          {
+            "align": "center",
+            "color": "#5348CF",
+            "effect": {
+              "show": "slot == 16"
+            },
+            "h": 46,
+            "id": "slot16On",
+            "size": 15,
+            "text": "✓ 16:00",
+            "type": "text",
+            "w": 110,
+            "weight": 700,
+            "x": 258,
+            "y": 461
+          },
+          {
+            "bg": "#FFFFFF",
+            "h": 88,
+            "id": "counterCard",
+            "radius": 18,
+            "type": "rect",
+            "w": 346,
+            "x": 22,
+            "y": 535
+          },
+          {
+            "align": "left",
+            "color": "#202540",
+            "h": 28,
+            "id": "people",
+            "size": 16,
+            "text": "参与人数",
+            "type": "text",
+            "w": 110,
+            "weight": 650,
+            "x": 40,
+            "y": 547
+          },
+          {
+            "align": "left",
+            "color": "#656D87",
+            "effect": {
+              "text": "'合计 ' + seats * 2 + ' 人时'"
+            },
+            "h": 26,
+            "id": "peopleNote",
+            "size": 13,
+            "text": "合计 6 人时",
+            "type": "text",
+            "w": 160,
+            "weight": 500,
+            "x": 40,
+            "y": 578
+          },
+          {
+            "align": "center",
+            "bg": "#F7F8FC",
+            "color": "#5348CF",
+            "effect": {
+              "enable": "seats > 2",
+              "event": "返回",
+              "machine": "booking",
+              "set": {
+                "seats": "seats - 1"
+              },
+              "transition": {
+                "duration": 230,
+                "kind": "scale"
+              }
+            },
+            "h": 44,
+            "id": "less",
+            "radius": 14,
+            "size": 22,
+            "text": "−",
+            "type": "button",
+            "w": 44,
+            "weight": 650,
+            "x": 203,
+            "y": 556
+          },
+          {
+            "align": "center",
+            "color": "#202540",
+            "effect": {
+              "text": "seats"
+            },
+            "h": 44,
+            "id": "counter",
+            "size": 20,
+            "text": "3",
+            "type": "text",
+            "w": 58,
+            "weight": 700,
+            "x": 247,
+            "y": 556
+          },
+          {
+            "align": "center",
+            "bg": "#F7F8FC",
+            "color": "#5348CF",
+            "effect": {
+              "enable": "seats < 6",
+              "event": "返回",
+              "machine": "booking",
+              "set": {
+                "seats": "seats + 1"
+              },
+              "transition": {
+                "duration": 230,
+                "kind": "scale"
+              }
+            },
+            "h": 44,
+            "id": "more",
+            "radius": 14,
+            "size": 22,
+            "text": "+",
+            "type": "button",
+            "w": 44,
+            "weight": 650,
+            "x": 305,
+            "y": 556
+          },
+          {
+            "align": "center",
+            "color": "#656D87",
+            "effect": {
+              "text": "booking == '查询失败' ? '查询失败，请检查接口后重试' : '先查询空闲情况，再填写研讨主题'"
+            },
+            "h": 48,
+            "id": "summary",
+            "size": 14,
+            "text": "先查询空闲情况，再填写研讨主题",
+            "type": "text",
+            "w": 346,
+            "weight": 500,
+            "x": 22,
+            "y": 640
+          },
+          {
+            "align": "center",
+            "bg": "#5348CF",
+            "color": "#FFFFFF",
+            "effect": {
+              "event": "查询",
+              "machine": "booking",
+              "request": {
+                "api": "slots",
+                "error": "errorMsg",
+                "failure": "异常",
+                "map": {
+                  "date": "date",
+                  "free": "available",
+                  "mine": "mine",
+                  "ownSeats": "seats",
+                  "ownTopic": "topic",
+                  "ticket": "code"
+                },
+                "params": {
+                  "day": "day",
+                  "slot": "slot"
+                },
+                "success": "获取"
+              },
+              "text": "booking == '查询中' ? '正在查询…' : booking == '查询失败' ? '重新查询' : '查询时段'",
+              "transition": {
+                "duration": 360,
+                "kind": "left"
+              }
+            },
+            "h": 56,
+            "id": "lookup",
+            "link": "confirm",
+            "radius": 18,
+            "size": 17,
+            "text": "查询时段",
+            "type": "button",
+            "w": 346,
+            "weight": 650,
+            "x": 22,
+            "y": 710
+          }
+        ],
+        "height": 844,
+        "id": "find",
+        "name": "预约研讨室",
+        "width": 390
+      },
+      {
+        "device": "app",
+        "elements": [
+          {
+            "bg": "#F7F8FC",
+            "h": 844,
+            "id": "paper",
+            "radius": 0,
+            "type": "rect",
+            "w": 390,
+            "x": 0,
+            "y": 0
+          },
+          {
+            "align": "center",
+            "bg": "#FFFFFF",
+            "color": "#202540",
+            "effect": {
+              "event": "返回",
+              "machine": "booking",
+              "transition": {
+                "duration": 320,
+                "kind": "right"
+              }
+            },
+            "h": 44,
+            "id": "back",
+            "link": "find",
+            "radius": 14,
+            "size": 15,
+            "text": "‹  返回",
+            "type": "button",
+            "w": 80,
+            "weight": 650,
+            "x": 22,
+            "y": 60
+          },
+          {
+            "align": "right",
+            "color": "#656D87",
+            "h": 44,
+            "id": "brand",
+            "size": 14,
+            "text": "栖阅图书馆",
+            "type": "text",
+            "w": 148,
+            "weight": 600,
+            "x": 216,
+            "y": 60
+          },
+          {
+            "align": "left",
+            "color": "#202540",
+            "effect": {
+              "text": "booking == '凭证失效' ? '预约凭证已失效' : booking == '已预约' && mine ? '我的预约' : booking == '待取消' ? '确定取消预约？' : booking == '已预约' ? '预约成功' : booking == '已取消' ? '预约已取消' : booking == '提交冲突' ? '时段已不可用' : booking == '结果未知' ? '请重新核对预约' : booking == '已占用' ? '此时段已满' : '确认预约'"
+            },
+            "h": 52,
+            "id": "title",
+            "size": 29,
+            "text": "确认预约",
+            "type": "text",
+            "w": 346,
+            "weight": 740,
+            "x": 22,
+            "y": 124
+          },
+          {
+            "bg": "#2B2C59",
+            "h": 222,
+            "id": "roomCard",
+            "radius": 22,
+            "type": "rect",
+            "w": 346,
+            "x": 22,
+            "y": 203
+          },
+          {
+            "align": "left",
+            "color": "#FFFFFF",
+            "h": 32,
+            "id": "room",
+            "size": 18,
+            "text": "北馆 3F   ·   302 研讨室",
+            "type": "text",
+            "w": 280,
+            "weight": 670,
+            "x": 43,
+            "y": 223
+          },
+          {
+            "align": "left",
+            "color": "#D8D9F4",
+            "effect": {
+              "text": "date == '' ? '预约日期' : date"
+            },
+            "h": 27,
+            "id": "date",
+            "size": 16,
+            "text": "预约日期",
+            "type": "text",
+            "w": 230,
+            "weight": 500,
+            "x": 43,
+            "y": 268
+          },
+          {
+            "align": "left",
+            "color": "#FFFFFF",
+            "effect": {
+              "text": "slot + ':00 – ' + (slot + 2) + ':00'"
+            },
+            "h": 48,
+            "id": "slot",
+            "size": 28,
+            "text": "14:00 – 16:00",
+            "type": "text",
+            "w": 290,
+            "weight": 700,
+            "x": 43,
+            "y": 297
+          },
+          {
+            "bg": "#51527D",
+            "h": 1,
+            "id": "line",
+            "radius": 0,
+            "type": "rect",
+            "w": 304,
+            "x": 43,
+            "y": 358
+          },
+          {
+            "align": "left",
+            "color": "#ACF0D9",
+            "effect": {
+              "text": "booking == '已占用' ? '暂不可选' : (booking == '已预约' || booking == '待取消' || booking == '取消中' ? ownSeats : seats) + ' 人参与'"
+            },
+            "h": 30,
+            "id": "seats",
+            "size": 15,
+            "text": "3 人",
+            "type": "text",
+            "w": 142,
+            "weight": 640,
+            "x": 43,
+            "y": 374
+          },
+          {
+            "align": "right",
+            "color": "#DFE2FA",
+            "h": 30,
+            "id": "equip",
+            "size": 13,
+            "text": "白板    ·    无线投屏",
+            "type": "text",
+            "w": 164,
+            "weight": 500,
+            "x": 182,
+            "y": 374
+          },
+          {
+            "align": "left",
+            "color": "#202540",
+            "effect": {
+              "show": "booking == '可预约' || booking == '选时段' || booking == '提交中'"
+            },
+            "h": 30,
+            "id": "label",
+            "size": 17,
+            "text": "研讨主题",
+            "type": "text",
+            "w": 180,
+            "weight": 670,
+            "x": 22,
+            "y": 451
+          },
+          {
+            "align": "right",
+            "color": "#656D87",
+            "effect": {
+              "show": "booking == '可预约' || booking == '选时段' || booking == '提交中'",
+              "text": "len(trim(topic)) + ' / 40'"
+            },
+            "h": 30,
+            "id": "count",
+            "size": 13,
+            "text": "0 / 40",
+            "type": "text",
+            "w": 138,
+            "weight": 500,
+            "x": 226,
+            "y": 451
+          },
+          {
+            "bg": "#FFFFFF",
+            "color": "#202540",
+            "effect": {
+              "bind": "topic",
+              "show": "booking == '可预约' || booking == '选时段' || booking == '提交中'"
+            },
+            "h": 56,
+            "id": "topicEntry",
+            "radius": 15,
+            "size": 16,
+            "text": "填写本次讨论的主题",
+            "type": "input",
+            "w": 346,
+            "x": 22,
+            "y": 496
+          },
+          {
+            "align": "left",
+            "color": "#656D87",
+            "effect": {
+              "show": "booking == '可预约' || booking == '选时段' || booking == '提交中'",
+              "text": "booking == '选时段' ? '请先返回选择日期，并查询时段' : len(trim(topic)) > 40 ? '主题过长，请缩短到 40 个字符以内' : len(trim(topic)) == 0 ? '请填写主题后再确认预约' : '提交前请核对信息，成功后可在开始前取消'"
+            },
+            "h": 50,
+            "id": "tips",
+            "size": 14,
+            "text": "请填写主题后再确认预约",
+            "type": "text",
+            "w": 338,
+            "weight": 500,
+            "x": 24,
+            "y": 564
+          },
+          {
+            "align": "center",
+            "bg": "#5348CF",
+            "color": "#FFFFFF",
+            "effect": {
+              "enable": "booking == '可预约' && len(trim(topic)) > 0 && len(trim(topic)) <= 40",
+              "event": "预约",
+              "machine": "booking",
+              "request": {
+                "api": "book",
+                "error": "errorMsg",
+                "failure": "异常",
+                "map": {
+                  "ticket": "code"
+                },
+                "params": {
+                  "date": "date",
+                  "seats": "seats",
+                  "slot": "slot",
+                  "topic": "trim(topic)"
+                },
+                "success": "成功"
+              },
+              "show": "booking == '可预约' || booking == '选时段' || booking == '提交中'",
+              "text": "booking == '提交中' ? '正在提交…' : '确认预约'",
+              "transition": {
+                "duration": 230,
+                "kind": "scale"
+              }
+            },
+            "h": 56,
+            "id": "reserve",
+            "radius": 18,
+            "size": 17,
+            "text": "确认预约",
+            "type": "button",
+            "w": 346,
+            "weight": 650,
+            "x": 22,
+            "y": 706
+          },
+          {
+            "align": "left",
+            "color": "#202540",
+            "effect": {
+              "show": "booking == '已预约' || booking == '待取消' || booking == '取消中'",
+              "text": "ownTopic"
+            },
+            "h": 72,
+            "id": "yourTopic",
+            "size": 15,
+            "text": "研讨主题",
+            "type": "text",
+            "w": 342,
+            "weight": 600,
+            "x": 24,
+            "y": 440
+          },
+          {
+            "bg": "#FFFFFF",
+            "effect": {
+              "show": "booking == '已预约' || booking == '待取消' || booking == '取消中'"
+            },
+            "h": 98,
+            "id": "receipt",
+            "radius": 18,
+            "type": "rect",
+            "w": 346,
+            "x": 22,
+            "y": 528
+          },
+          {
+            "align": "left",
+            "color": "#656D87",
+            "effect": {
+              "show": "booking == '已预约' || booking == '待取消' || booking == '取消中'"
+            },
+            "h": 28,
+            "id": "ticketLabel",
+            "size": 14,
+            "text": "预约码",
+            "type": "text",
+            "w": 290,
+            "weight": 500,
+            "x": 42,
+            "y": 539
+          },
+          {
+            "align": "left",
+            "color": "#202540",
+            "effect": {
+              "show": "booking == '已预约' || booking == '待取消' || booking == '取消中'",
+              "text": "ticket"
+            },
+            "h": 38,
+            "id": "ticket",
+            "size": 18,
+            "text": "预约码",
+            "type": "text",
+            "w": 305,
+            "weight": 680,
+            "x": 42,
+            "y": 568
+          },
+          {
+            "align": "center",
+            "color": "#656D87",
+            "effect": {
+              "show": "booking == '已预约' || booking == '待取消' || booking == '取消中'",
+              "text": "booking == '待取消' ? '取消会立即释放时段，其他人可重新预约' : '请凭预约码入场，场次开始前可取消'"
+            },
+            "h": 44,
+            "id": "reminder",
+            "size": 14,
+            "text": "请按时到达",
+            "type": "text",
+            "w": 342,
+            "weight": 500,
+            "x": 24,
+            "y": 642
+          },
+          {
+            "align": "center",
+            "bg": "#EAEAF9",
+            "color": "#5348CF",
+            "effect": {
+              "event": "申请取消",
+              "machine": "booking",
+              "show": "booking == '已预约'",
+              "transition": {
+                "duration": 190,
+                "kind": "fade"
+              }
+            },
+            "h": 56,
+            "id": "ask",
+            "radius": 18,
+            "size": 16,
+            "text": "取消预约",
+            "type": "button",
+            "w": 346,
+            "weight": 650,
+            "x": 22,
+            "y": 706
+          },
+          {
+            "align": "center",
+            "bg": "#FFFFFF",
+            "color": "#202540",
+            "effect": {
+              "event": "保留",
+              "machine": "booking",
+              "show": "booking == '待取消'",
+              "transition": {
+                "duration": 190,
+                "kind": "fade"
+              }
+            },
+            "h": 56,
+            "id": "keep",
+            "radius": 14,
+            "size": 16,
+            "text": "保留预约",
+            "type": "button",
+            "w": 165,
+            "weight": 650,
+            "x": 22,
+            "y": 706
+          },
+          {
+            "align": "center",
+            "bg": "#BA433A",
+            "color": "#FFFFFF",
+            "effect": {
+              "event": "确认取消",
+              "machine": "booking",
+              "request": {
+                "api": "cancel",
+                "error": "errorMsg",
+                "failure": "异常",
+                "params": {
+                  "code": "ticket"
+                },
+                "success": "成功"
+              },
+              "show": "booking == '待取消' || booking == '取消中'",
+              "transition": {
+                "duration": 230,
+                "kind": "scale"
+              }
+            },
+            "h": 56,
+            "id": "release",
+            "radius": 14,
+            "size": 16,
+            "text": "确定取消",
+            "type": "button",
+            "w": 165,
+            "weight": 650,
+            "x": 203,
+            "y": 706
+          },
+          {
+            "align": "left",
+            "color": "#656D87",
+            "effect": {
+              "show": "!(booking == '可预约' || booking == '选时段' || booking == '提交中') && !(booking == '已预约' || booking == '待取消' || booking == '取消中')",
+              "text": "booking == '凭证失效' ? '原预约已被取消或场次已开始。请返回重新查询。' : booking == '已取消' ? '时段已释放。你可以回到选时页面，再次预约。' : booking == '提交冲突' ? '提交时发生冲突。请返回重新查询，研讨主题和人数已为你保留。' : booking == '已占用' ? '这间研讨室已有人预约，试试其他时间。' : '暂时无法确认结果。请回到选时页面重新查询，核对后再操作。'"
+            },
+            "h": 110,
+            "id": "feedback",
+            "size": 16,
+            "text": "请换一个时段",
+            "type": "text",
+            "w": 336,
+            "weight": 500,
+            "x": 27,
+            "y": 451
+          },
+          {
+            "align": "center",
+            "bg": "#5348CF",
+            "color": "#FFFFFF",
+            "effect": {
+              "event": "返回",
+              "machine": "booking",
+              "show": "!(booking == '可预约' || booking == '选时段' || booking == '提交中') && !(booking == '已预约' || booking == '待取消' || booking == '取消中')",
+              "transition": {
+                "duration": 320,
+                "kind": "right"
+              }
+            },
+            "h": 56,
+            "id": "again",
+            "link": "find",
+            "radius": 18,
+            "size": 17,
+            "text": "返回选时",
+            "type": "button",
+            "w": 346,
+            "weight": 650,
+            "x": 22,
+            "y": 706
+          }
+        ],
+        "height": 844,
+        "id": "confirm",
+        "name": "确认与凭证",
+        "width": 390
+      }
+    ],
+    "variables": [
+      {
+        "id": "day",
+        "initial": 1,
+        "name": "预约日期偏移"
+      },
+      {
+        "id": "slot",
+        "initial": 14,
+        "name": "开始小时"
+      },
+      {
+        "id": "seats",
+        "initial": 3,
+        "name": "参与人数"
+      },
+      {
+        "id": "topic",
+        "initial": "",
+        "name": "研讨主题"
+      },
+      {
+        "id": "date",
+        "initial": "",
+        "name": "预约日期"
+      },
+      {
+        "id": "free",
+        "initial": false,
+        "name": "时段空闲"
+      },
+      {
+        "id": "mine",
+        "initial": false,
+        "name": "本人已约"
+      },
+      {
+        "id": "ticket",
+        "initial": "",
+        "name": "预约码"
+      },
+      {
+        "id": "ownSeats",
+        "initial": 0,
+        "name": "已预约人数"
+      },
+      {
+        "id": "ownTopic",
+        "initial": "",
+        "name": "已预约主题"
+      },
+      {
+        "id": "errorMsg",
+        "initial": "",
+        "name": "接口错误"
+      }
+    ]
+  },
+  "document": "# 栖阅 · 研讨室预约\n\n读者计划和同学一起讨论文献。希望下课前订好一间带投屏的研讨室，即便另一个小组抢先预约，也无需重新填写活动信息。\n\n## 业务范围\n\n试点为图书馆北馆 3F 的 302 研讨室。可预约未来三个自然日的 10、14、16 点场次，每场两小时。按北京时间计算，2 至 6 人成组使用。参考 [河南工业大学图书馆研讨间预约](https://lib.haut.edu.cn/info/1262/9225.htm)，时段和取消策略为本试点约定。\n\n## 预约与变更\n\n1. 选择日期、时段和人数。人数到达边界不能再增减，合计使用人时实时更新。可先查询，再补充主题。\n2. 返回具体日期和空闲状态。本人已有预约时以「我的预约」展示原始凭证，其他读者只能看到时段已满。凭证上的主题、人数来自已提交的预约。\n3. 主题去首尾空格后需 1 至 40 个字符。确认后提交具体日期，跨日不顺延。多人同时提交，只能有一人成功。\n4. 已预约可申请取消，再次确认才释放。取消后可以重新预约。其他窗口再使用原凭证取消时，应明确显示凭证失效，不能取消后来创建的预约。查看和取消都要核验账号与项目。\n5. 查询失败允许原地重试。提交或取消结果不明时，保留填写内容，引导重新查证。演示重置不影响预约库。\n\n## 联调与验收\n\n- 查询 slots 使用日期偏移和起始小时。提交 book 使用查询得到的日期、时段、人数和主题。取消 cancel 使用服务端签发的预约码。\n- 两个窗口同时查到空闲，先后提交。第二次返回冲突，不能展示第二张成功凭证。重新查询时，只有预约者本人能看到预约码。\n- 验证空白和超长主题、人数上下限、撤回取消、取消后重新查询。演示中的每次网络请求都须经过操作者确认。\n- 使用独立的本地联调服务。不要填写个人敏感信息。",
+  "files": {}
+}

@@ -229,3 +229,22 @@ test('maximum canvas size uses independent group IDs and option IDs including pr
   assert.equal(present(initial, pages[0].elements[1]).pressed, false)
   assert.equal(present(click(edited, pages[0].elements[0]), pages[49].elements[1]).pressed, true)
 })
+
+test('local actions and asynchronous actions with no page link pass the same activation gate as links', () => {
+  const playback = createPlayback(example())
+  for (const effect of [
+    { set: { seats: 'seats + 1' } },
+    { request: { api: 'book' } },
+    { machine: 'order', event: 'cancel' },
+  ]) {
+    for (const layer of [{ effect }, { ...count, effect }]) {
+      assert.equal(present(playback, layer).interactive, true)
+      assert.equal(activate(playback, layer).allowed, true)
+      assert.equal(
+        activate(playback, { ...layer, visibleWhen: { group: group.id, condition: 'empty' } }).allowed,
+        false,
+      )
+    }
+  }
+  assert.equal(activate(playback, { effect: { text: 'seats' } }).allowed, false)
+})

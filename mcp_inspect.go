@@ -24,6 +24,7 @@ type designIssue struct {
 	LayerID      string `json:"layerId,omitempty"`
 	OtherLayerID string `json:"otherLayerId,omitempty"`
 	GroupID      string `json:"groupId,omitempty"`
+	MachineID    string `json:"machineId,omitempty"`
 	Message      string `json:"message"`
 }
 
@@ -45,7 +46,7 @@ func mcpInspectDesign(ctx context.Context, c mcpCall, in designFocus) (any, erro
 	if err != nil {
 		return nil, err
 	}
-	report, err := inspectPrototype(d.Design, in.PageID, in.LayerID)
+	report, err := c.inspectPrototype(ctx, d.Design, in.PageID, in.LayerID, d.Role == "editor")
 	if err != nil {
 		return nil, err
 	}
@@ -58,10 +59,14 @@ type designRect struct {
 	id                       string
 	left, top, right, bottom int
 	visibleWhen              mcpObject
+	show                     showMask
 }
 
 func (r designRect) overlaps(other designRect) bool {
 	if max(r.left, other.left) >= min(r.right, other.right) || max(r.top, other.top) >= min(r.bottom, other.bottom) {
+		return false
+	}
+	if r.show.excludes(other.show) {
 		return false
 	}
 	// A pair of opposite rules can safely share the same clickable space.
@@ -72,7 +77,7 @@ func (r designRect) overlaps(other designRect) bool {
 
 // Both callers provide structurally validated designs. Analyze the declared
 // click graph, and clip hit testing to the visible part of each artboard.
-func inspectPrototype(raw json.RawMessage, pageID, layerID string) (mcpObject, error) {
+func (c mcpCall) inspectPrototype(ctx context.Context, raw json.RawMessage, pageID, layerID string, editor bool) (mcpObject, error) {
 	if layerID != "" && pageID == "" {
 		return nil, errors.New("图层查看需要同时指定 pageId 和 layerId")
 	}
@@ -81,11 +86,15 @@ func inspectPrototype(raw json.RawMessage, pageID, layerID string) (mcpObject, e
 		return nil, err
 	}
 	maskMCPImages(design)
+	domain := newStateDomain(design)
 	groups, err := parseGroups(design)
 	if err != nil {
 		return nil, err
 	}
 	focusedGroups := map[string]bool{}
+	focusedMachines := map[string]bool{}
+	apiIDs := []string{}
+	seenAPI := map[string]bool{}
 	bindings := []mcpObject{}
 	bindingCount := 0
 	pages := design["pages"].([]any)
@@ -107,7 +116,8 @@ func inspectPrototype(raw json.RawMessage, pageID, layerID string) (mcpObject, e
 			}
 			behavior, _ := layer["behavior"].(mcpObject)
 			visibility, _ := layer["visibleWhen"].(mcpObject)
-			if behavior == nil && visibility == nil {
+			effect, _ := layer["effect"].(mcpObject)
+			if behavior == nil && visibility == nil && effect == nil {
 				continue
 			}
 			lid := str(layer["id"])
@@ -127,19 +137,25 @@ func inspectPrototype(raw json.RawMessage, pageID, layerID string) (mcpObject, e
 			if visibility != nil {
 				focusedGroups[str(visibility["group"])] = true
 			}
+			if id := str(effect["machine"]); id != "" {
+				focusedMachines[id] = true
+			}
+			if request, ok := effect["request"].(mcpObject); ok {
+				api := str(request["api"])
+				if !seenAPI[api] {
+					apiIDs = append(apiIDs, api)
+					seenAPI[api] = true
+				}
+			}
 			bindingCount++
 			if len(bindings) >= 300 {
 				continue
 			}
 			binding := mcpObject{"pageId": id, "layerId": lid}
-			if behavior != nil {
-				binding["behavior"] = behavior
-			}
-			if visibility != nil {
-				binding["visibleWhen"] = visibility
-			}
-			if target != "" {
-				binding["link"] = target
+			for _, key := range []string{"behavior", "visibleWhen", "effect", "link"} {
+				if value, ok := layer[key]; ok && value != "" {
+					binding[key] = value
+				}
 			}
 			bindings = append(bindings, binding)
 		}
@@ -164,11 +180,25 @@ func inspectPrototype(raw json.RawMessage, pageID, layerID string) (mcpObject, e
 			issues = append(issues, issue)
 		}
 	}
-	if defs, ok := design["groups"].([]any); ok {
-		report["groups"] = defs
+	catalog := map[string]connectorInfo{}
+	if editor && len(apiIDs) > 0 {
+		var connectors []connectorInfo
+		if err := c.request(ctx, "GET", "/connectors", nil, &connectors); err != nil {
+			return nil, err
+		}
+		for _, connector := range connectors {
+			catalog[connector.ID] = connector
+		}
+	}
+	if design["variables"] != nil || design["machines"] != nil || design["groups"] != nil || bindingCount > 0 {
 		report["bindings"] = bindings
 		report["bindingCount"] = bindingCount
 		report["bindingsTruncated"] = bindingCount > len(bindings)
+		report["apiIds"] = apiIDs
+	}
+	inspectLogic(design, report, focusedMachines, pageID != "", record)
+	if defs, ok := design["groups"].([]any); ok {
+		report["groups"] = defs
 		stats := mcpObject{}
 		for _, item := range defs {
 			def := item.(mcpObject)
@@ -237,7 +267,19 @@ func inspectPrototype(raw json.RawMessage, pageID, layerID string) (mcpObject, e
 			}
 			link := str(layer["link"])
 			behavior, _ := layer["behavior"].(mcpObject)
-			active := link != "" || behaviorAction(behavior["kind"])
+			effect, _ := layer["effect"].(mcpObject)
+			set, _ := effect["set"].(mcpObject)
+			request, _ := effect["request"].(mcpObject)
+			if editor && request != nil {
+				api := str(request["api"])
+				declared, _ := request["params"].(mcpObject)
+				if spec, ok := catalog[api]; !ok {
+					add("unknown_connector", id, lid, "", fmt.Sprintf("当前项目没有配置接口 %s", api))
+				} else if !matchesConnectorParams(declared, spec.Params) {
+					add("connector_params", id, lid, "", fmt.Sprintf("接口 %s 的参数名必须与 design_schema 的清单完全一致", api))
+				}
+			}
+			active := link != "" || behaviorAction(behavior["kind"]) || request != nil || effect["machine"] != nil || len(set) > 0
 			if !active && layer["type"] == "hotspot" {
 				add("inactive_hotspot", id, lid, "", "透明热区没有点击行为或跳转目标")
 			}
@@ -247,7 +289,7 @@ func inspectPrototype(raw json.RawMessage, pageID, layerID string) (mcpObject, e
 			if link == id {
 				add("self_link", id, lid, "", "点击仍在当前页面，请确认预期")
 			}
-			r := designRect{lid, x, y, min(x+w, width), min(y+h, height), visibility}
+			r := designRect{lid, x, y, min(x+w, width), min(y+h, height), visibility, domain.visibility(str(effect["show"]))}
 			if r.left >= r.right || r.top >= r.bottom {
 				continue
 			}

@@ -20,6 +20,37 @@ export type Visibility = {
   condition: 'selected' | 'unselected' | 'valid' | 'invalid' | 'changed' | 'unchanged' | 'empty' | 'filled'
   value?: string
 }
+export type Scalar = string | number | boolean
+export type Variable = { id: string; name: string; initial: Scalar }
+export type Rule = { from: string; event: string; to: string; guard?: string; set?: Record<string, string> }
+export type Machine = { id: string; name: string; initial: string; states: string[]; rules: Rule[] }
+export type Motion = { kind: 'fade' | 'left' | 'right' | 'up' | 'down' | 'scale'; duration: number }
+export type RequestAction = {
+  api: string
+  params?: Record<string, string>
+  map?: Record<string, string>
+  success?: string
+  failure?: string
+  error?: string
+}
+export type Effect = {
+  bind?: string
+  show?: string
+  enable?: string
+  text?: string
+  set?: Record<string, string>
+  machine?: string
+  event?: string
+  request?: RequestAction
+  transition?: Motion
+}
+export type Connector = {
+  id: string
+  name: string
+  method: 'GET' | 'POST'
+  params: string[]
+  description?: string
+}
 export interface Layer {
   id: string
   type: Kind
@@ -39,6 +70,7 @@ export interface Layer {
   link?: string
   behavior?: Behavior
   visibleWhen?: Visibility
+  effect?: Effect
   shade?: boolean
 }
 export interface Page {
@@ -52,6 +84,8 @@ export interface Page {
 export interface Design {
   pages: Page[]
   groups?: ChoiceGroup[]
+  variables?: Variable[]
+  machines?: Machine[]
 }
 
 export const kinds: Record<Kind, string> = {

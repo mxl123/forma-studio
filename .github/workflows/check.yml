@@ -18,7 +18,8 @@ jobs:
           node-version: '24'
           cache: npm
           cache-dependency-path: web/package-lock.json
-      - run: make build
+      - run: make build rooms
+      - run: sh -n scripts/with-rooms.sh
       - run: make test
       - run: node scripts/verify.mjs
       - run: node scripts/collection-handoff.mjs

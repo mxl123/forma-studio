@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { mergeCanvas, equalDesign } from './canvasMerge.ts'
+import { mergeCanvas, equalDesign, conflictLabel, conflictPreview } from './canvasMerge.ts'
 
 function page(id) {
   return {
@@ -239,4 +239,190 @@ test('a field decision that turns invalid allows a subsequent explicit full desi
   const next = mergeCanvas(o, a, b, { [conflicts[0].path]: 'team' })
   assert.equal(next.conflicts[0].full, true)
   assert.equal(mergeCanvas(o, a, b, { [next.conflicts[0].path]: 'mine' }).design, a)
+})
+
+function logicDesign() {
+  const d = copy()
+  d.variables = [{ id: 'qty', name: '数量', initial: 1 }]
+  d.machines = [
+    {
+      id: 'order',
+      name: '订单',
+      initial: '草稿',
+      states: ['草稿', '提交'],
+      rules: [{ from: '草稿', event: '保存', to: '提交' }],
+    },
+  ]
+  return d
+}
+
+test('independent first machine and variable additions survive with their dependent layers', () => {
+  const a = logicDesign(),
+    b = logicDesign()
+  delete a.machines
+  delete b.variables
+  a.pages[0].elements[0].effect = { set: { qty: 'qty+1' } }
+  b.pages[1].elements[0].effect = { machine: 'order', event: '保存' }
+  const merged = mergeCanvas(base, a, b)
+  assert.deepEqual(merged.conflicts, [])
+  assert.deepEqual(merged.design, { ...logicDesign(), pages: [a.pages[0], b.pages[1]] })
+})
+
+test('metadata can merge with ordered rules and an independent layer style', () => {
+  const o = logicDesign(),
+    a = logicDesign(),
+    b = logicDesign()
+  a.machines[0].rules.push({ from: '提交', event: '重置', to: '草稿', set: { qty: '1' } })
+  a.pages[0].elements[0].effect = { machine: 'order', event: '重置' }
+  b.machines[0].name = '订单流程'
+  b.pages[0].elements[0].x = 33
+  const { conflicts, design } = mergeCanvas(o, a, b)
+  assert.deepEqual(conflicts, [])
+  assert.deepEqual(design.machines, [{ ...a.machines[0], name: '订单流程' }])
+  assert.deepEqual(design.pages[0].elements[0], { ...a.pages[0].elements[0], x: 33 })
+})
+
+test('concurrent changes to anonymous rule arrays and effect configurations do not mix definitions', () => {
+  const o = logicDesign(),
+    a = logicDesign(),
+    b = logicDesign()
+  a.machines[0].rules.push({ from: '提交', event: '重置', to: '草稿' })
+  b.machines[0].rules.push({ from: '提交', event: '修改', to: '草稿' })
+  assertWholeChoice(o, a, b)
+  const c = logicDesign(),
+    d = logicDesign()
+  c.pages[0].elements[0].effect = { machine: 'order', event: '保存' }
+  d.pages[0].elements[0].effect = { request: { api: 'save' } }
+  assertWholeChoice(o, c, d)
+})
+
+test('new rules, requests, guards and hidden expression branches cannot reference deleted or retyped variables', () => {
+  const o = logicDesign()
+  for (const edit of [
+    (d) => (d.pages[0].elements[0].effect = { text: 'false ? qty : 0' }),
+    (d) => (d.pages[0].elements[0].effect = { request: { api: 'run', params: { amount: 'qty*2' } } }),
+    (d) => (d.machines[0].rules[0].guard = 'qty > 0'),
+    (d) => (d.machines[0].rules[0].set = { qty: '5' }),
+  ]) {
+    const a = logicDesign(),
+      b = logicDesign()
+    edit(b)
+    delete a.variables
+    assertWholeChoice(o, a, b)
+    a.variables = [{ id: 'qty', name: '数量', initial: '1' }]
+    assertWholeChoice(o, a, b)
+  }
+  const a = logicDesign(),
+    b = logicDesign()
+  a.machines[0].rules = []
+  b.pages[0].elements[0].effect = { machine: 'order', event: '保存' }
+  assertWholeChoice(o, a, b)
+})
+
+test('a designer can add a transition while another editor configures the button action', () => {
+  const o = logicDesign(),
+    a = logicDesign(),
+    b = logicDesign()
+  const motion = { kind: 'fade', duration: 240 }
+  a.pages[0].elements[0].effect = { transition: motion }
+  b.pages[0].elements[0].effect = { machine: 'order', event: '保存' }
+  const { design, conflicts } = mergeCanvas(o, a, b)
+  assert.deepEqual(conflicts, [])
+  assert.deepEqual(design.pages[0].elements[0].effect, {
+    transition: motion,
+    machine: 'order',
+    event: '保存',
+  })
+})
+
+test('whole canvas selection keeps ordered rule differences, conditions and assignment values', () => {
+  const o = logicDesign(),
+    a = logicDesign(),
+    b = logicDesign()
+  const first = { from: '草稿', event: '保存', to: '提交', guard: 'qty > 0', set: { qty: 'qty - 1' } }
+  const fallback = { from: '草稿', event: '保存', to: '草稿' }
+  a.machines[0].rules = [first, fallback]
+  b.machines[0].rules = [fallback, first]
+  const [full] = mergeCanvas(o, a, b).conflicts
+  assert.equal(full.full, true)
+  const [diff] = full.differences
+  assert.equal(conflictLabel(diff.path, o), '状态机 · 订单（order） · 转换规则与顺序')
+  assert.match(diff.mine, /第 1 条.*草稿 → 提交.*事件「保存」.*条件 qty > 0.*qty ← qty - 1/)
+  assert.match(diff.team, /第 2 条.*草稿 → 提交/)
+  assert.match(diff.team, /第 1 条.*无条件/)
+  assert.doesNotMatch(diff.mine, /\[object Object\]/)
+  assert.equal(mergeCanvas(o, a, b, { [full.path]: 'team' }).design, b)
+})
+
+test('variable conflicts distinguish initial type and identify their collection even on deletion', () => {
+  const o = logicDesign(),
+    a = logicDesign(),
+    b = logicDesign()
+  a.variables[0].initial = '2'
+  b.variables[0].initial = 2
+  const [diff] = mergeCanvas(o, a, b).conflicts[0].differences
+  assert.equal(conflictLabel(diff.path, o), '变量 · 数量（qty） · 初始值')
+  assert.equal(diff.mine, '文字「2」')
+  assert.equal(diff.team, '数字 2')
+  delete a.variables
+  b.variables[0].name = '人数'
+  const [removed] = mergeCanvas(o, a, b).conflicts[0].differences
+  assert.equal(removed.mine, '已移除')
+  assert.equal(removed.team, '人数 · 初始值 数字 2')
+  assert.equal(conflictLabel(removed.path, o, a, b), '变量 · 数量（qty）')
+  assert.equal(conflictLabel('/machines/顺序', o), '状态机顺序')
+  assert.equal(conflictLabel('/variables/顺序', o), '变量顺序')
+  assert.equal(conflictLabel('/machines/order/states', o), '状态机 · 订单（order） · 状态列表')
+})
+
+test('layer actions name the control, event, assignments, motion and connector mappings', () => {
+  const o = logicDesign(),
+    a = logicDesign(),
+    b = logicDesign()
+  a.pages[0].elements[0].effect = {
+    set: { qty: 'qty+1' },
+    machine: 'order',
+    event: '保存',
+    transition: { kind: 'left', duration: 220 },
+  }
+  b.pages[0].elements[0].effect = {
+    request: { api: 'inventory', params: { amount: 'qty' }, map: { qty: 'items.0.count' } },
+  }
+  const [diff] = mergeCanvas(o, a, b).conflicts[0].differences
+  assert.equal(conflictLabel(diff.path, o), 'list · 收藏（heading） · 交互逻辑')
+  assert.match(diff.mine, /赋值 qty ← qty\+1/)
+  assert.match(diff.mine, /状态机 订单（order） · 事件「保存」/)
+  assert.match(diff.mine, /向左滑动 · 220 毫秒/)
+  assert.match(diff.team, /请求 inventory/)
+  assert.match(diff.team, /请求参数 amount ← qty/)
+  assert.match(diff.team, /响应回填 qty ← items.0.count/)
+  assert.doesNotMatch(diff.mine + diff.team, /保留内容|\[object Object\]/)
+  assert.match(conflictLabel(diff.path + '/transition/duration', o), /转场动效 · 时长/)
+})
+
+test('late edits remain visible and full text is available without splitting emoji', () => {
+  const a = copy(),
+    b = copy()
+  const prefix = '湖'.repeat(4900) + '🌳'.repeat(48)
+  a.pages[0].elements[0].text = prefix + '我的'
+  b.pages[0].elements[0].text = prefix + '团队'
+  const [diff] = mergeCanvas(base, a, b).conflicts
+  assert.equal(diff.mine, prefix + '我的')
+  const clipped = conflictPreview(diff.mine, diff.team)
+  assert.ok(clipped.isWellFormed())
+  assert.ok(clipped.length < 210)
+  assert.match(clipped, /我的$/)
+  assert.match(conflictPreview(diff.team, diff.mine), /团队$/)
+  assert.equal(conflictPreview('短文本', '另一段'), '短文本')
+})
+
+test('a whole design fallback explains an otherwise invisible dangling reference', () => {
+  const o = logicDesign(),
+    a = logicDesign(),
+    b = logicDesign()
+  delete a.variables
+  b.pages[0].elements[0].effect = { enable: 'qty > 0' }
+  const [full] = mergeCanvas(o, a, b).conflicts
+  assert.equal(full.full, true)
+  assert.match(full.reason, /list.*收藏.*qty/)
 })

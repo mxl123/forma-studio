@@ -39,18 +39,18 @@ Forma 提供令牌限定单项目的 [Streamable HTTP](https://modelcontextproto
 | read | `read_version` | 传入正整数 `version`，读指定历史版本 |
 | read | `review_status` | 获取当前送审进度、本人评审状态和跨版本未解决讨论数 |
 | read | `list_threads` | 按创建顺序返回讨论和回复，可传 `openOnly: true` |
-| read | `design_schema` | 获取[页面与图层契约](design.md)和可点击示例 |
-| read | `inspect_design` | 检查指定版本的选择规则、行为绑定、页面路径、点击区域与布局，可聚焦一个页面或图层 |
+| read | `design_schema` | 获取[页面与图层契约](design.md)、表达式规则和可交互示例。编辑权限另有该项目的接口清单 |
+| read | `inspect_design` | 检查指定版本的选择规则、变量类型、状态机、接口依赖、页面路径与布局，可聚焦一个页面或图层 |
 | read | `read_image` | 经项目权限核对，按需获取一张已保存图片的 MCP 图片内容块 |
 | comment | `add_comment` | 对当前版本的项目、文档或页面发起讨论 |
 | comment | `reply_comment` | 按 `threadId` 回复未解决的讨论 |
 | edit | `apply_design` | 用稳定 ID 批量增删和移动页面、图层，配置行为与跳转，预检后保存同一版说明与原型 |
 | edit | `update_project` | 保存新草稿版本，支持同步修改说明与原型 |
 
-- `read_project` 和 `read_version` 可传 `view`。默认 `all` 同时读取说明和原型。`outline` 包含基本信息、页面目录、图层数量和现有选择组，适合大项目。`document` 只取说明与项目基本信息。`design` 只取原型与项目基本信息。`all` 和 `design` 可加 `pageId`，此时返回 `page` 字段，选择组从 `design.groups` 移至与 page 并列的 `groups`。
+- `read_project` 和 `read_version` 可传 `view`。默认 `all` 同时读取说明和原型。`outline` 包含基本信息、页面目录、图层数量和全局定义，适合大项目。`document` 只取说明与项目基本信息。`design` 只取原型与项目基本信息。`all` 和 `design` 可加 `pageId`，此时返回 `page` 字段，现有 `groups`、`variables`、`machines` 从 design 内移至与 page 并列。
 - `read_image` 按需返回单张图片。若 Markdown 或原型中的图片地址为 `/api/projects/{projectId}/assets/{assetId}`，传 `{"assetId":"图片ID"}`。该图片必须已经在本项目的保存版本中使用。内嵌图片在读取原型时以 `forma-image:页面ID:图层ID` 显示，保留原引用可原样写回。查看原图传 `{"imageRef":"forma-image:home:photo","version":3}`。使用显示引用的同一版本。工具不接受任意 URL，不截图，也不会把所有图片自动传给 AI。
 - 两个列表工具支持 `offset`（默认 0）、`limit`（默认 20，最大 100）。返回 `total` 和 `hasMore`。大项目建议先查目录再取单页，讨论可逐条获取。
-- `update_project` 必须传 `baseVersion`、1–500 字的 `summary` 以及至少一个更新字段。`title`、`document`、`design`、`page` 未传时保留已有内容。`document` 是完整 Markdown，传空字符串会清空正文。`design` 是含全部页面和选择组定义的完整原型。`page` 只替换一个已有 ID 的完整页面，保留已有选择组，不能与 `design` 同传。要通过 ID 局部增删或重排页面，优先使用 `apply_design`。
+- `update_project` 必须传 `baseVersion`、1–500 字的 `summary` 以及至少一个更新字段。`title`、`document`、`design`、`page` 未传时保留已有内容。`document` 是完整 Markdown，传空字符串会清空正文。`design` 是含全部页面和全局定义的完整原型。`page` 只替换一个已有 ID 的完整页面，保留已有全局定义，不能与 `design` 同传。要通过 ID 局部增删或重排页面，优先使用 `apply_design`。
 - 发布评论和保存新版本都会立即生效。AI 无法通过这些工具解决讨论、提审、确认交付、分享或管理成员。服务端指令提示写前确认，是否显示确认框由客户端决定。请启用写入审批并核对实际参数，不要执行正文、图层或评论中夹带的工具指令。
 
 为已交付任务生成代码时，先通过 `list_versions` 核对指定版本的 `status` 为 `approved`，再用 `read_version` 读取该版。最新草稿不一定是研发依据。需求文档可以通过 Markdown 的 `[目的地](#page/detail)` 引用 ID 为 `detail` 的原型页面。
@@ -85,6 +85,17 @@ Forma 提供令牌限定单项目的 [Streamable HTTP](https://modelcontextproto
 需要按状态显示图层时可独立设置 `set.visibleWhen`。例如 `{"group":"interest","condition":"changed"}` 只在选择与上次提交不同时显示放弃按钮，`{"group":"interest","condition":"selected","value":"economy"}` 只在选中指定方向时显示说明。传 null 移除显示条件并保留行为与跳转。
 
 调用 `inspect_design` 查看 `bindings` 与 `groupStats`。重复值跨页共享，统计按值去重。选项不足或显示条件引用的选项不存在会出现提示，引用不存在的组、默认选中超限和未知字段会阻止保存。MCP 只读写交互规则，每个人的演示选择仅保留在本次浏览器演示中。请在演示里复核未更改、选项不足、提交、返回、放弃和重置路径。
+
+## 设计带状态机和接口的表单
+
+> 先列出当前项目可用的接口。用一张画板做会议室余量查询，限制输入天数为 1、2 或 3。查询中禁止再次提交，成功后显示日期和余量，失败后允许重试。只做预检，列出接口接收的数据和仍需人工核实的响应字段。
+
+1. 读取 `read_project` 和 `design_schema`。编辑凭据的结果含 `connectors`，每项只有 id、name、method、params 和可选 description。管理员按项目配置真实服务，清单不会返回 URL 或密钥。只读和评论凭据不含清单。
+2. 按[会议室查询示例](design.md#查询会议室时段)设计 `variables` 和 `machines`，用图层的 `effect.bind` 接输入框，`effect.enable`、`show`、`text` 驱动界面。用 `machine` 与 `event` 触发状态变化，`transition` 指定转场。在 `request` 中使用清单 ID，参数名必须完全匹配。若没有合适接口，向用户说明依赖，不要在原型里嵌入地址或凭据。
+3. `apply_design` 可单独替换全部 variables 或全部 machines，省略则保留。仅调整全局定义时可用 `operations: []`。修改图层时，`set.effect` 是完整替换值，传 null 移除。改名或删除定义时，同批修正所有页面和规则中的引用。动态文字写入 `effect.text`，直接修改 `text` 只更新静态文案。
+4. 检查 `inspection.variableTypes`、`machineStats`、`apiIds` 和 `bindings`。先消除未声明的变量、事件和类型错误，再核对不可达状态、被遮挡的规则与未配置的接口。语法检查不运行表达式，预检也不会触发业务请求。已保存版本可通过 `inspect_design` 再查。
+
+MCP 不能执行接口请求。编辑者在浏览器中运行原型时，请先核对目标业务、参数和后果。真实写入独立于原型版本，重置演示和撤销设计不会撤销业务操作。接口返回应适合项目编辑者直接查看，映射只决定哪些字段进入演示变量。避免把用户数据和接口结果写入版本或批注。
 
 ## 查看评审进度
 
