@@ -4,14 +4,16 @@
 
 给产品、设计、研发、测试和各自的 AI 共用的原型交付工作空间。每个项目将 Markdown 需求与可点击原型保存成一个版本。讨论指向原始版本，负责人确认后，研发可以用网页或 MCP 按版读取。界面语言为简体中文。
 
-**48 秒看懂 Forma。** 从一条「邀请成员」的需求出发，看团队如何设计可交互的原型、在画板上讨论，最后确认交付。
+**暗黑版 · 48 秒看懂 Forma** · [宣传图与浅色版](#宣传图集)
 
-https://github.com/user-attachments/assets/7fe2a9c9-cf94-43cf-ba43-9df78c714f63
+从一条「邀请成员」的需求出发，看团队如何设计可交互的原型、在画板上讨论，最后确认交付。
+
+https://github.com/user-attachments/assets/6836e48d-8d3f-4a24-800a-fabd1538f790
 
 <details>
-<summary>观看 16 秒竖版短片</summary>
+<summary>暗黑版 · 16 秒竖版短片</summary>
 
-https://github.com/user-attachments/assets/b1420c7d-7d46-481a-bd2e-b0e49ccc1402
+https://github.com/user-attachments/assets/e1af788b-4e49-4d0b-83a6-ae86a66c179a
 
 </details>
 
@@ -45,21 +47,21 @@ docker compose up -d --build --wait
 
 **整理画板。** 直接拖动左侧页面或图层排序，触屏上先长按再拖。右键图层可改名、锁定、隐藏、复制和删除。在空白处拖框，或按 `M` 从任意图层上开始框选。多选后可一起移动、对齐、等距分布。按 `⌘/Ctrl+G` 组合，加 Shift 解组。按住 Alt 或 Option 单击可选中组内一层。详见[图层操作图解](docs/interactions.md#选择与整理图层)。
 
-![研讨室预约页面旁的图标库](docs/rooms-icons.png)
+![暗色研讨室预约页面旁的图标库](docs/rooms-icons-dark.png)
 
 登录后点击「新建项目 → 交互示例」，或导入[两页原型](docs/examples/interest-interactive.json)。演示时取消「工业技术」，选择「社会科学」并保存。返回时会回填刚才的选择。选满五个后试选第六个，原有结果保持不变。
 
 进入「设计 → 交互」批量设置选项、默认值、数量、提交与显示条件。点击「连线」，拖动闪电到目标画板或左侧页面。全屏和缩放是独立操作。详见[交互设计与连线](docs/interactions.md)。
 
-![从保存按钮拖出连线，指向次日计划](docs/prototype-wire.png)
+![从兴趣选择页的保存按钮拖出连线，指向推荐生效计划](docs/prototype-wire-dark.png)
 
 ### 动手试一次真实预约
 
 导入[栖阅 · 研讨室预约](docs/examples/rooms.json)，在「设计 → 交互 → 预览状态」里切换提交冲突、本人已约或凭证失效。两张画板覆盖 13 个状态。常用转场可直接在侧栏调整，变量表达式、事件规则和接口映射收在「交互逻辑」里。
 
 <p>
-  <img src="docs/rooms-find.png" alt="选择日期和时段，实时计算人时" width="260">
-  <img src="docs/rooms-confirm.png" alt="核对日期，输入研讨主题" width="260">
+  <img src="docs/rooms-find-dark.png" alt="选择两小时的时段和四位参与者，实时计算人时" width="260">
+  <img src="docs/rooms-confirm-dark.png" alt="核对研讨室和时段，输入研讨主题" width="260">
 </p>
 
 按[联调指南](docs/rooms.md)启动独立的 Go 预约服务，就能在两个浏览器窗口抢同一时段。重复提交由 SQLite 拒绝。重新查询可找回凭证，取消后可以再次预约。
@@ -138,6 +140,33 @@ make bench
 | [部署和恢复](docs/deploy.md) | HTTPS、容器、在线备份、恢复与回滚 |
 | [验证记录](docs/verification.md) | 测试范围、性能测量和上线前检查 |
 | [素材说明](docs/credits.md) | 旅行示例的摄影来源和许可 |
+
+## 宣传图集
+
+<p align="center">
+  <img src="docs/promo/dark.webp" width="73%" alt="Forma 暗黑版横版封面，从一句需求到交互原型">
+  <img src="docs/promo/dark-vertical.webp" width="23%" alt="Forma 暗黑版竖版封面，成员邀请的三个页面">
+</p>
+
+兴趣选择和研讨室预约的截图采用了自定义暗色配色，示例文件保留原有配色。
+
+<details>
+<summary>浅色版 · 48 秒介绍视频、16 秒竖版短片与界面截图</summary>
+
+<p align="center">
+  <img src="docs/promo/light.webp" width="73%" alt="Forma 浅色版横版封面，从一句需求到交互原型">
+  <img src="docs/promo/light-vertical.webp" width="23%" alt="Forma 浅色版竖版封面，成员邀请的三个页面">
+</p>
+
+https://github.com/user-attachments/assets/7fe2a9c9-cf94-43cf-ba43-9df78c714f63
+
+https://github.com/user-attachments/assets/b1420c7d-7d46-481a-bd2e-b0e49ccc1402
+
+![浅色工作台中的成员邀请流程和画板讨论](docs/promo/workspace-light.png)
+
+[图标库](docs/rooms-icons.png) · [画板连线](docs/prototype-wire.png) · [选择时段](docs/rooms-find.png) · [确认预约](docs/rooms-confirm.png)
+
+</details>
 
 ## 许可证
 

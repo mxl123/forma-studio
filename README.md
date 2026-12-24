@@ -11,14 +11,16 @@
 
 Forma Studio is a self-hosted workspace for writing requirements, building interactive prototypes, and reviewing them together. Each saved version pairs the document with the exact screens and interactions it describes. An engineer can open an approved version in the browser or ask an AI client to read that same version over MCP.
 
-**Watch the 48-second demo.** Follow a member invitation from a linked requirement to a clickable prototype and team approval. The video uses Chinese captions and has no narration.
+**Dark mode · 48-second walkthrough** · [Covers and light mode](#gallery)
 
-https://github.com/user-attachments/assets/7fe2a9c9-cf94-43cf-ba43-9df78c714f63
+Watch the team turn a member invitation into a clickable prototype, discuss it on the artboard and approve the same version. Both videos have Chinese captions and no narration.
+
+https://github.com/user-attachments/assets/6836e48d-8d3f-4a24-800a-fabd1538f790
 
 <details>
-<summary>Watch the 16-second vertical cut</summary>
+<summary>Dark mode · 16-second vertical cut</summary>
 
-https://github.com/user-attachments/assets/b1420c7d-7d46-481a-bd2e-b0e49ccc1402
+https://github.com/user-attachments/assets/e1af788b-4e49-4d0b-83a6-ae86a66c179a
 
 </details>
 
@@ -69,7 +71,7 @@ To try the dark screens below, download the [member invitation project](docs/exa
 
 **Place a layer.** Open Design with the pencil. Press `T`, then click on the artboard and type. Press Enter to finish or Escape to cancel. Press `O` to preview the icons and drag one into place. On touchscreens, tap an icon and then tap the artboard. Right-click a layer for its actions or choose **画板操作** for the artboard menu.
 
-![The icon picker next to a study room booking screen](docs/rooms-icons.png)
+![The icon picker next to a dark study room booking screen](docs/rooms-icons-dark.png)
 
 **Organize the artboard.** Drag page or layer rows to reorder them. On touchscreens, hold a row before dragging. Right-click a layer to rename, lock, hide, duplicate or delete it. Drag across empty space to select several layers, or press `M` to start a selection over an object. Use the alignment controls, drag the selection together, or press `⌘/Ctrl+G` to group it. Add Shift to ungroup. Hold Alt or Option to select one member.
 
@@ -81,7 +83,7 @@ For a more involved example, sign in and choose **新建项目 → 交互示例*
 | Show a layer only when the selection has changed | The discard action appears when you make a change. |
 | Drag the lightning handle from Save to the plan screen | A valid submission opens the plan. Return to edit and discard a change to restore the last submission. |
 
-![A connection from the Save button to the next screen](docs/prototype-wire.png)
+![The Save button on the topic picker connects to the plan screen](docs/prototype-wire-dark.png)
 
 Use **设计 → 交互** (Design → Interactions) to bind layers in bulk. Use **连线** (Connect) to drag to an artboard or a page in the sidebar. You can also pick the destination from a menu. **全屏** enters fullscreen. **适配画布** fits the canvas.
 
@@ -90,8 +92,8 @@ Use **设计 → 交互** (Design → Interactions) to bind layers in bulk. Use 
 The [study room example](docs/rooms.md) uses two mobile screens for 13 states. Pick a time, change the group size, book a room, then try to book it again in another tab. The second tab keeps the draft when the service rejects the conflicting reservation.
 
 <p>
-  <img src="docs/rooms-find.png" alt="Select a time and change the group size" width="260">
-  <img src="docs/rooms-confirm.png" alt="Review the date and enter a topic before booking" width="260">
+  <img src="docs/rooms-find-dark.png" alt="Choose a two-hour slot for four people" width="260">
+  <img src="docs/rooms-confirm-dark.png" alt="Review the room and time and enter a topic" width="260">
 </p>
 
 - Import [rooms.json](docs/examples/rooms.json) as a new private project. Under **设计 → 交互** (Design → Interactions), choose **预览状态** to inspect a state without sending a request. Configure transitions inline and open **交互逻辑** for variables, expressions, state machines and API mappings.
@@ -158,6 +160,33 @@ For a bug report, include the browser, steps to reproduce, expected behavior, an
 ## Further reading
 
 [Interaction guide](docs/interactions.md) · [Collaboration](docs/realtime.md) · [Review workflow](docs/workflow.md) · [HTTP API](docs/api.md) · [Images](docs/media.md) · [Verification](docs/verification.md)
+
+## Gallery
+
+<p align="center">
+  <img src="docs/promo/dark.webp" width="73%" alt="Forma in dark mode, from a requirement to a working prototype">
+  <img src="docs/promo/dark-vertical.webp" width="23%" alt="Dark mode vertical cover with three invitation screens">
+</p>
+
+The topic picker and room booking screenshots use custom dark palettes. The sample files keep their original colors.
+
+<details>
+<summary>Light mode · 48-second walkthrough, 16-second vertical cut and screenshots</summary>
+
+<p align="center">
+  <img src="docs/promo/light.webp" width="73%" alt="Forma in light mode, from a requirement to a working prototype">
+  <img src="docs/promo/light-vertical.webp" width="23%" alt="Light mode vertical cover with three invitation screens">
+</p>
+
+https://github.com/user-attachments/assets/7fe2a9c9-cf94-43cf-ba43-9df78c714f63
+
+https://github.com/user-attachments/assets/b1420c7d-7d46-481a-bd2e-b0e49ccc1402
+
+![The invitation flow and its review thread in light mode](docs/promo/workspace-light.png)
+
+[Icon picker](docs/rooms-icons.png) · [Screen connections](docs/prototype-wire.png) · [Choose a time](docs/rooms-find.png) · [Confirm a booking](docs/rooms-confirm.png)
+
+</details>
 
 ## License
 
