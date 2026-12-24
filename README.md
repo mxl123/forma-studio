@@ -11,7 +11,16 @@
 
 Forma Studio is a self-hosted workspace for writing requirements, building interactive prototypes, and reviewing them together. Each saved version pairs the document with the exact screens and interactions it describes. An engineer can open an approved version in the browser or ask an AI client to read that same version over MCP.
 
-![An invitation flow in Forma Studio, with pages on the left and review threads on the right](docs/workspace.png)
+**Watch the 48-second demo.** Follow a member invitation from a linked requirement to a clickable prototype and team approval. The video uses Chinese captions and has no narration.
+
+https://github.com/user-attachments/assets/7fe2a9c9-cf94-43cf-ba43-9df78c714f63
+
+<details>
+<summary>Watch the 16-second vertical cut</summary>
+
+https://github.com/user-attachments/assets/b1420c7d-7d46-481a-bd2e-b0e49ccc1402
+
+</details>
 
 The interface and detailed guides are in Simplified Chinese. This guide includes the Chinese labels for the main controls.
 
@@ -51,6 +60,8 @@ Visit [http://127.0.0.1:7821](http://127.0.0.1:7821). The Go executable embeds t
 **Start in My Projects (我的项目).** Sign in to browse your own and shared projects in grid or list view. Press `/` to search the current filter. Click the Forma logo in a project to return here. Direct links still open the requested project or shared version.
 
 **No account needed for the demo.** Open the sample card and click the play triangle. On the members screen, choose **邀请成员** (Invite member), select **可评论** (Can comment), then open **预览邀请** (Preview). Go back and change the permission. The preview updates without sending an invitation. Sample edits last until you reload.
+
+![An invitation flow in Forma Studio, with pages on the left and review threads on the right](docs/workspace.png)
 
 **Place a layer.** Open Design with the pencil. Press `T`, then click on the artboard and type. Press Enter to finish or Escape to cancel. Press `O` to preview the icons and drag one into place. On touchscreens, tap an icon and then tap the artboard. Right-click a layer for its actions or choose **画板操作** for the artboard menu.
 
