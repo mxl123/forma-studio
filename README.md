@@ -67,7 +67,7 @@ Forma opens in dark mode. Use the moon button to switch to light mode or follow 
 
 To try the dark screens below, download the [member invitation project](docs/examples/invitation-dark.json), sign in and select **新建项目 → 导入** (New project → Import).
 
-![An invitation flow in Forma Studio, with pages on the left and review threads on the right](docs/workspace.png)
+![The dark workspace with invitation screens and an open review thread](docs/promo/workspace-dark.png)
 
 **Place a layer.** Open Design with the pencil. Press `T`, then click on the artboard and type. Press Enter to finish or Escape to cancel. Press `O` to preview the icons and drag one into place. On touchscreens, tap an icon and then tap the artboard. Right-click a layer for its actions or choose **画板操作** for the artboard menu.
 

@@ -37,7 +37,7 @@ docker compose up -d --build --wait
 
 想试用图中的暗色原型，可以下载[成员邀请项目](docs/examples/invitation-dark.json)，登录后选择「新建项目 → 导入」。
 
-![Forma 工作空间，左侧为项目和页面，中间为演示画板，右侧为定位讨论](docs/workspace.png)
+![暗黑模式下的 Forma 工作台，左侧为项目和页面，中间为成员邀请画板，右侧为画板讨论](docs/promo/workspace-dark.png)
 
 点左栏「项目空间」可搜索、切换和归档项目。点「原型页面」旁的图层图标，可按名称、类型或 ID 找到图层，查看尺寸并复制 CSS。进入设计模式后，宽屏左侧可直接切换页面和图层，右侧修改属性。窄屏下通过属性面板访问图层列表。详见[工作台使用与设计](docs/workspace.md)。
 

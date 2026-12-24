@@ -8,7 +8,7 @@
 
 下载[暗色成员邀请项目](examples/invitation-dark.json)，登录后选择「新建项目 → 导入」。点击播放，选择「邀请成员 → 可编辑」查看权限提醒。改选「可评论」再预览，返回后仍会保留这一选择。
 
-![项目工作台](workspace.png)
+![深色工作台与成员邀请画板](promo/workspace-dark.png)
 
 ## 画板和文档联动
 
