@@ -11,9 +11,9 @@ export type CanvasMenuItem = {
   disabled?: boolean
   danger?: boolean
 }
-type Props = { x: number; y: number; items: (CanvasMenuItem | null)[]; close: () => void }
+type Props = { label?: string; x: number; y: number; items: (CanvasMenuItem | null)[]; close: () => void }
 
-export function CanvasMenu({ x, y, items, close }: Props) {
+export function CanvasMenu({ x, y, items, close, label = '画板快捷操作' }: Props) {
   const root = useRef<HTMLDivElement>(null)
   const dismiss = useEffectEvent(close)
   useLayoutEffect(() => {
@@ -76,7 +76,7 @@ export function CanvasMenu({ x, y, items, close }: Props) {
       ref={root}
       popover="manual"
       role="menu"
-      aria-label="画板快捷操作"
+      aria-label={label}
       className="fp-canvas-menu"
       tabIndex={-1}
       onKeyDown={navigate}

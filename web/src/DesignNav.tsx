@@ -17,6 +17,8 @@ import {
 } from 'lucide-react'
 import { icons } from './protoArtboard'
 import { iconLabel, type IconName } from './iconCatalog'
+import { PageRow } from './PageRow'
+import type { RunPage } from './pageActions'
 import { Thumbnail } from './Appearance'
 import { kinds, type Design, type Page, type Layer, type Kind } from './protoData'
 
@@ -95,8 +97,8 @@ export function LayerList({ page, selected, choose }: LayerProps) {
   )
 }
 
-type Props = LayerProps & { design: Design; go: (id: string) => void; create: () => void }
-export function DesignNav({ design, page, selected, go, create, choose }: Props) {
+type Props = LayerProps & { design: Design; run: RunPage; create: () => void }
+export function DesignNav({ design, page, selected, run, create, choose }: Props) {
   const active = useRef<HTMLButtonElement>(null)
   useEffect(() => {
     active.current?.scrollIntoView({ block: 'nearest' })
@@ -111,18 +113,23 @@ export function DesignNav({ design, page, selected, go, create, choose }: Props)
       </div>
       <div className="fp-tree-items fp-nav-pages">
         {design.pages.map((p, i) => (
-          <button
-            type="button"
+          <PageRow
+            page={p}
+            index={i}
+            count={design.pages.length}
+            run={run}
+            editable
+            designing
             key={p.id}
             title={p.name}
             ref={page === p ? active : undefined}
             aria-current={page === p ? 'page' : undefined}
-            onClick={() => go(p.id)}
+            onClick={() => run(p.id, 'open')}
           >
             <Thumbnail page={p} />
             <span>{p.name}</span>
             <small>{String(i + 1).padStart(2, '0')}</small>
-          </button>
+          </PageRow>
         ))}
       </div>
       <LayerList page={page} key={page.id} selected={selected} choose={choose} />

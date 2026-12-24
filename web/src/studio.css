@@ -350,9 +350,6 @@
   color: var(--secondary);
   padding-left: 8px;
 }
-.links button > svg:last-child:not(:first-child) {
-  width: 15px;
-}
 .demo-invite img {
   width: 75px;
   position: absolute;
@@ -849,6 +846,13 @@
 .access-intro b {
   display: block;
   margin-bottom: 4px;
+}
+.access summary {
+  min-height: 24px;
+  line-height: 1.55;
+}
+.access summary > svg {
+  flex: none;
 }
 .access .prompt-kit {
   line-height: 1.55;

@@ -43,12 +43,13 @@ import {
   RectangleVertical,
   type LucideIcon,
 } from 'lucide-react'
-import type { CanvasMenuItem } from './CanvasMenu'
+import { CanvasMenu, type CanvasMenuItem } from './CanvasMenu'
+import type { CanvasEdits } from './useCanvasEdits'
+import type { RunPage } from './pageActions'
 import { InlineText, PlacementSurface } from './PlacementSurface'
 import { positioned, onPage, reorder, toolKeys, type Placement, type XY } from './placement'
 import { Artboard, icons, type Mode, type Pin, type Point, type Tool } from './protoArtboard'
 import { DesignNav, symbols } from './DesignNav'
-import { equalDesign } from './canvasMerge'
 import {
   bound,
   defaults,
@@ -72,14 +73,13 @@ import { Wiring } from './Wiring'
 import './prototype.css'
 import './interaction.css'
 
-const CanvasMenu = lazy(async () => ({ default: (await import('./CanvasMenu')).CanvasMenu }))
 const IconPalette = lazy(async () => ({ default: (await import('./IconPalette')).IconPalette }))
 const Inspector = lazy(async () => ({ default: (await import('./protoInspector')).Inspector }))
 export { makePrototype, type Design } from './protoData'
 export type PrototypeProps = {
   projectId?: string
   design: Design
-  onChange: (design: Design) => void
+  edits?: CanvasEdits
   canEdit: boolean
   canComment: boolean
   pins: Pin[]
@@ -88,7 +88,7 @@ export type PrototypeProps = {
   onAddPin: (point: Point) => void
   onImmersive: (yes: boolean) => void
   onPage?: (id: string) => void
-  focusPage?: { id: string; tick: number; layer?: string }
+  focusPage?: { id: string; tick: number; layer?: string; mode?: 'edit' | 'play' }
   onLayer?: (id?: string) => void
 }
 type ButtonProps = {
@@ -173,9 +173,8 @@ function Inspect({ model, above, close }: { model: Layer; above: boolean; close:
   )
 }
 
-type Session = { before: Design[]; after: Design[]; expected: Design; key?: string; time: number }
 export function Prototype(props: PrototypeProps) {
-  const { design, onChange, onImmersive, onAddPin, onPin, canEdit, canComment, pins, activePin, focusPage } =
+  const { design, edits, onImmersive, onAddPin, onPin, canEdit, canComment, pins, activePin, focusPage } =
     props
   const [mode, setMode] = useState<Mode>('review')
   const [tool, setTool] = useState<Tool>('select')
@@ -216,7 +215,6 @@ export function Prototype(props: PrototypeProps) {
   const [feedbackGroup, setFeedbackGroup] = useState<string>()
   const [trial, setTrial] = useState<Playback>()
   const stage = useRef<HTMLDivElement>(null)
-  const history = useRef<Session>({ before: [], after: [], expected: design, time: 0 })
   const pan = useRef<{ x: number; y: number; id: number } | null>(null)
   const review = mode === 'review',
     edit = mode === 'edit',
@@ -271,10 +269,7 @@ export function Prototype(props: PrototypeProps) {
     return () => observe.disconnect()
   }, [])
   useEffect(() => {
-    // New data from another collaborator invalidates stale local undo entries.
-    const session = history.current
-    if (!equalDesign(session.expected, design)) {
-      history.current = { before: [], after: [], expected: design, time: 0 }
+    if (edits?.external) {
       if (!selected) selectLayer(undefined)
       if (trial || program.active) {
         program.reset()
@@ -312,6 +307,17 @@ export function Prototype(props: PrototypeProps) {
   }
   const lastRequest = useRef<PrototypeProps['focusPage']>(undefined)
   const lastPin = useRef<string | undefined>(undefined)
+  // Navigation from the project sidebar may also mount the prototype from the document tab.
+  const launched = useRef<PrototypeProps['focusPage']>(undefined)
+  useLayoutEffect(() => {
+    if (!focusPage?.mode || launched.current === focusPage) return
+    launched.current = focusPage
+    if (focusPage.mode === 'edit' && !canEdit) return
+    if (!design.pages.some((p) => p.id === focusPage.id)) return
+    lastRequest.current = focusPage
+    lastPin.current = activePin
+    switchMode(focusPage.mode, focusPage.id)
+  }, [focusPage])
   // A thread can trigger both navigation and pin focus. Issue one scroll,
   // otherwise two competing smooth scrolls can leave half a phone offscreen.
   useEffect(() => {
@@ -439,29 +445,23 @@ export function Prototype(props: PrototypeProps) {
   }
   function save(d: Design, key?: string) {
     if (!canEdit || (!edit && !wiring)) return
-    if (new Blob([JSON.stringify(d)]).size > 6 * 1024 * 1024) {
-      notify('原型已超过 6 MiB，请减少图片或页面数量。')
-      return
-    }
-    const h = history.current
-    if (!key || h.key !== key || Date.now() - h.time > 700) h.before = [...h.before.slice(-49), design]
-    h.after = []
-    h.key = key
-    h.time = Date.now()
-    h.expected = d
-    onChange(d)
-    return true
+    return edits?.save(d, key)
   }
   function undo(redo = false) {
-    const h = history.current
-    const d = (redo ? h.after : h.before).pop()
-    if (!d || !canEdit) return
-    const stack = redo ? h.before : h.after
+    if (!canEdit) return
     notify('')
-    stack.push(design)
-    h.key = undefined
-    h.expected = d
-    onChange(d)
+    const id = edits?.undo(redo)
+    if (id && id !== page.id) go(id)
+    if (id && review) requestAnimationFrame(() => center(id, 0.5, 0.5, true))
+  }
+  const runPage: RunPage = (id, action) => {
+    if (action === 'open') return go(id)
+    if (action === 'play') return switchMode('play', id)
+    if (!canEdit || !edit || action === 'edit') return
+    const next = edits?.page(id, action)
+    if (!next || typeof action === 'object') return
+    if (next === page.id || (action === 'delete' && id !== page.id)) return
+    go(next)
   }
   function changePage(p: Page, key?: string) {
     return save({ ...design, pages: design.pages.map((a) => (a.id === p.id ? p : a)) }, key)
@@ -490,7 +490,14 @@ export function Prototype(props: PrototypeProps) {
   function newPage() {
     if (design.pages.length >= 50) return
     const created = makePage(page.device)
-    if (!save({ ...design, pages: [...design.pages, created] })) return
+    if (!canEdit || (!edit && !wiring)) return
+    if (
+      !edits?.save({ ...design, pages: [...design.pages, created] }, undefined, {
+        from: page.id,
+        to: created.id,
+      })
+    )
+      return
     if (wiring) notify('已添加画板，可拖动闪电连接')
     else go(created.id)
   }
@@ -626,12 +633,14 @@ export function Prototype(props: PrototypeProps) {
           setTool('select')
         }
       }
-      if ((!edit && !wiring) || !canEdit) return
+      if (!canEdit || play) return
       if (mod && e.key.toLowerCase() === 'z') {
         e.preventDefault()
         undo(e.shiftKey)
         return
       }
+      if (!edit && !wiring) return
+      if (e.target.closest('.page-row') && (e.key === 'Delete' || e.key === 'Backspace')) return
       if (edit && !mod && !e.altKey && !e.repeat) {
         const key = e.key.toUpperCase()
         const kind = (Object.keys(toolKeys) as Kind[]).find((k) => toolKeys[k] === key)
@@ -856,14 +865,14 @@ export function Prototype(props: PrototypeProps) {
         icon: Undo2,
         action: () => undo(),
         shortcut: mod + 'Z',
-        disabled: !history.current.before.length,
+        disabled: !edits?.canUndo,
       },
       {
         label: '重做',
         icon: Redo2,
         action: () => undo(true),
         shortcut: mod + '⇧Z',
-        disabled: !history.current.after.length,
+        disabled: !edits?.canRedo,
       },
       null,
       preview,
@@ -950,7 +959,14 @@ export function Prototype(props: PrototypeProps) {
       }
     >
       {edit && wide && (
-        <DesignNav design={design} page={page} selected={selected} go={go} choose={reveal} create={newPage} />
+        <DesignNav
+          design={design}
+          page={page}
+          selected={selected}
+          run={runPage}
+          choose={reveal}
+          create={newPage}
+        />
       )}
       <div className="fp-work" ref={workspace}>
         {!review && (
@@ -997,18 +1013,8 @@ export function Prototype(props: PrototypeProps) {
                   icon={ZoomIn}
                   action={() => setZoomMenu(!zoomMenu)}
                 />
-                <Action
-                  title="撤销"
-                  icon={Undo2}
-                  disabled={!history.current.before.length}
-                  action={() => undo()}
-                />
-                <Action
-                  title="重做"
-                  icon={Redo2}
-                  disabled={!history.current.after.length}
-                  action={() => undo(true)}
-                />
+                <Action title="撤销" icon={Undo2} disabled={!edits?.canUndo} action={() => undo()} />
+                <Action title="重做" icon={Redo2} disabled={!edits?.canRedo} action={() => undo(true)} />
                 <Action title="演示原型" icon={Play} action={() => switchMode('play')} />
                 <Action
                   title="设计属性"
@@ -1089,18 +1095,8 @@ export function Prototype(props: PrototypeProps) {
               <b>选择图层，拖动闪电到目标画板</b>
             )}
             <i />
-            <Action
-              title="撤销"
-              icon={Undo2}
-              disabled={!history.current.before.length}
-              action={() => undo()}
-            />
-            <Action
-              title="重做"
-              icon={Redo2}
-              disabled={!history.current.after.length}
-              action={() => undo(true)}
-            />
+            <Action title="撤销" icon={Undo2} disabled={!edits?.canUndo} action={() => undo()} />
+            <Action title="重做" icon={Redo2} disabled={!edits?.canRedo} action={() => undo(true)} />
             <Action title="关闭连线" icon={X} action={wires} />
           </div>
         )}
@@ -1340,7 +1336,7 @@ export function Prototype(props: PrototypeProps) {
             page={page}
             selected={selected}
             save={save}
-            go={go}
+            runPage={runPage}
             close={() => setInspector(false)}
             changePage={changePage}
             changeLayer={changeLayer}

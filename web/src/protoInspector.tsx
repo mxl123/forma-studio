@@ -1,5 +1,7 @@
 import { BehaviorInspector, JumpControl } from './BehaviorInspector'
 import { PreviewControl, type PreviewProps } from './LogicEditor'
+import { PageRow } from './PageRow'
+import type { RunPage } from './pageActions'
 import { LayerList } from './DesignNav'
 import { useEffect, useRef, useState } from 'react'
 import { ArrowDown, ArrowUp, Check, Copy, Fingerprint, Plus, Trash2, Upload, X } from 'lucide-react'
@@ -11,8 +13,6 @@ import {
   images,
   imageURL,
   kinds,
-  makePage,
-  uid,
   type Connector,
   type Design,
   type Device,
@@ -31,7 +31,7 @@ type PanelProps = PreviewProps & {
   changePage: (p: Page, key?: string) => void
   changeLayer: (l: Layer, key?: string) => void
   select: (id?: string) => void
-  go: (id: string) => void
+  runPage: RunPage
   copy: () => void
   remove: () => void
   wide: boolean
@@ -198,49 +198,11 @@ function ImageControl({ model, set }: { model: Layer; set: (l: Layer) => void })
     </div>
   )
 }
-function PageControl({ design, wide, page, save, changePage, go }: PanelProps) {
+function PageControl({ design, wide, page, changePage, runPage }: PanelProps) {
   const pages = design.pages
   const index = pages.indexOf(page)
   const [name, setName] = useState(page.name)
-  useEffect(() => setName(page.name), [page.name])
-  function add(clone: boolean) {
-    if (pages.length >= 50) return
-    const id = uid()
-    const created = clone
-      ? {
-          ...page,
-          id,
-          name: Array.from(page.name).slice(0, 74).join('') + ' 副本',
-          elements: page.elements.map((l) => (l.link === page.id ? { ...l, link: id } : l)),
-        }
-      : makePage(page.device, id)
-    save({ ...design, pages: [...pages, created] })
-    go(created.id)
-  }
-  function remove() {
-    if (
-      pages.length < 2 ||
-      !confirm('删除「' + page.name + '」？指向它的跳转会一起移除，已有批注将失去画面定位。')
-    )
-      return
-    const remaining = pages
-      .filter((p) => p !== page)
-      .map((p) => ({
-        ...p,
-        elements: p.elements.map((l) => {
-          if (l.link !== page.id) return l
-          const { link: _, ...unlinked } = l
-          return unlinked
-        }),
-      }))
-    save({ ...design, pages: remaining })
-    go(remaining[Math.min(index, remaining.length - 1)].id)
-  }
-  function shift(dir: number) {
-    const rest = pages.filter((p) => p !== page)
-    rest.splice(index + dir, 0, page)
-    save({ ...design, pages: rest })
-  }
+  useEffect(() => setName(page.name), [page.id, page.name])
   function changeSize(p: Page) {
     changePage({ ...p, elements: p.elements.map((l) => bound(l, p)) })
   }
@@ -259,7 +221,7 @@ function PageControl({ design, wide, page, save, changePage, go }: PanelProps) {
             onBlur={() => {
               const next = name.trim() || page.name
               setName(next)
-              if (next !== page.name) changePage({ ...page, name: next })
+              if (next !== page.name) runPage(page.id, { name: next, previous: page.name })
             }}
           />
         </label>
@@ -296,21 +258,34 @@ function PageControl({ design, wide, page, save, changePage, go }: PanelProps) {
         </div>
 
         <div className="fp-row">
-          <button title="页面前移" disabled={!index} onClick={() => shift(-1)}>
+          <button title="页面前移" disabled={!index} onClick={() => runPage(page.id, 'up')}>
             <ArrowUp size={16} />
           </button>
-          <button title="页面后移" disabled={index === pages.length - 1} onClick={() => shift(1)}>
+          <button
+            title="页面后移"
+            disabled={index === pages.length - 1}
+            onClick={() => runPage(page.id, 'down')}
+          >
             <ArrowDown size={16} />
           </button>
-          <button title="复制页面" disabled={pages.length >= 50} onClick={() => add(true)}>
+          <button
+            title="复制页面"
+            disabled={pages.length >= 50}
+            onClick={() => runPage(page.id, 'duplicate')}
+          >
             <Copy size={16} />
           </button>
-          <button title="删除页面" className="fp-warn" disabled={pages.length < 2} onClick={remove}>
+          <button
+            title="删除页面"
+            className="fp-warn"
+            disabled={pages.length < 2}
+            onClick={() => runPage(page.id, 'delete')}
+          >
             <Trash2 size={16} />
           </button>
         </div>
         {!wide && (
-          <button className="fp-add" disabled={pages.length >= 50} onClick={() => add(false)}>
+          <button className="fp-add" disabled={pages.length >= 50} onClick={() => runPage(page.id, 'insert')}>
             <Plus size={15} />
             新建页面
           </button>
@@ -320,15 +295,21 @@ function PageControl({ design, wide, page, save, changePage, go }: PanelProps) {
         <div className="fp-block">
           <strong>全部页面（{pages.length}）</strong>
           {pages.map((p, i) => (
-            <button
+            <PageRow
+              page={p}
+              run={runPage}
+              count={pages.length}
+              index={i}
+              editable
+              designing
               key={p.id}
               className={'fp-list' + (page === p ? ' is-current' : '')}
-              onClick={() => go(p.id)}
+              onClick={() => runPage(p.id, 'open')}
             >
               <small>{i + 1}</small>
               <span>{p.name}</span>
               {p === page && <Check size={15} />}
-            </button>
+            </PageRow>
           ))}
         </div>
       )}

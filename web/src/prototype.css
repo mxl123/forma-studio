@@ -608,6 +608,7 @@
   margin-bottom: 6px;
 }
 .fp-inspector .fp-list {
+  width: 100%;
   justify-content: flex-start;
   gap: 8px;
   flex: none;

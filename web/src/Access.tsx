@@ -4,6 +4,16 @@ import { api, message, time, roles, type Detail, type Member, type Pass, type Ro
 import { Avatar, CopyButton, Notice } from './ui'
 
 const scopes: Record<string, string> = { read: '仅读取', comment: '读取和评论', edit: '读取、评论和编辑' }
+
+function AccessSummary({ children }: { children: string }) {
+  return (
+    <summary>
+      <ChevronRight size={16} aria-hidden="true" />
+      {children}
+    </summary>
+  )
+}
+
 export function Access({ detail: d, mcp }: { detail: Detail; mcp: boolean }) {
   const [members, setMembers] = useState<Member[]>([])
   const [passes, setPasses] = useState<Pass[]>([])
@@ -224,10 +234,7 @@ export function Access({ detail: d, mcp }: { detail: Detail; mcp: boolean }) {
           )}
           {mcp && (
             <details open={!!secret}>
-              <summary>
-                <ChevronRight size={16} />
-                连接配置示例
-              </summary>
+              <AccessSummary>连接配置示例</AccessSummary>
               <pre>{config}</pre>
               <CopyButton value={config} label="复制 JSON" />
               <p className="muted">
@@ -283,10 +290,7 @@ function PromptKit({ d, expanded = false }: { d: Detail; expanded?: boolean }) {
   const text = first + prompts[choice]
   return (
     <details className="prompt-kit" open={expanded || undefined}>
-      <summary>
-        <ChevronRight />
-        按角色复制 AI 工作指令
-      </summary>
+      <AccessSummary>按角色复制 AI 工作指令</AccessSummary>
       <div className="seg">
         {['产品检查', '研发批注', '原型设计', '测试验收'].map((name, i) => (
           <button key={name} className={choice === i ? 'on' : ''} onClick={() => select(i)}>

@@ -634,7 +634,6 @@ label :where(input, textarea) {
   color: var(--secondary);
 }
 .page-entry small,
-.links button > svg:last-child:not(:first-child),
 .account > svg {
   margin-left: auto;
   font-size: 11px;
@@ -1392,13 +1391,12 @@ details[open] summary svg {
     padding: 0;
     width: 34px;
   }
-  .share-btn span,
-  .save-btn svg,
-  .tools .ai-button {
+  .share-btn span {
     display: none;
   }
   .tools .save-btn {
-    padding: 0 8px;
+    width: 34px;
+    padding: 0;
   }
   .delivery {
     padding: 13px;

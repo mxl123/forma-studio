@@ -15,7 +15,6 @@ import {
   PackageCheck,
   LogOut,
   KeyRound,
-  ArrowUpRight,
   LockKeyhole,
   Sparkles,
   PencilLine,
@@ -43,6 +42,9 @@ import {
   type Tab,
   type Status,
 } from './core'
+import { PageRow } from './PageRow'
+import type { RunPage } from './pageActions'
+import { useCanvasEdits } from './useCanvasEdits'
 import { LayerList } from './DesignNav'
 import { ProjectSpace, DeviceIcon } from './ProjectSpace'
 import { invitationDesign, invitationDoc, invitationThreads } from './invitation'
@@ -483,7 +485,7 @@ function Workspace({
   const [anchorVersion, markVersion] = useState(0)
   const [historical, pointTo] = useState<Thread>()
   const currentArchived = !!projects.find((p) => p.id === d.id)?.archived
-  const [page, select] = useState<{ id: string; tick: number; layer?: string }>()
+  const [page, select] = useState<{ id: string; tick: number; layer?: string; mode?: 'edit' | 'play' }>()
   const [tree, showTree] = useState(false)
   const [picked, pick] = useState<string>()
   const [selectedPage, setSelectedPage] = useState(d.design.pages[0].id)
@@ -510,6 +512,7 @@ function Workspace({
     onChange: (design) => change({ design }),
     onError: privateError,
   })
+  const edits = useCanvasEdits(d.design, allowed, canvas.edit, say)
   const unsynced = !!live?.pending || canvas.pending || d.title !== baseline.title
   const dirty = unsynced || d.document !== baseline.document || !equalDesign(d.design, baseline.design)
   const comment = d.role !== 'viewer' && !shared
@@ -594,6 +597,22 @@ function Workspace({
     go('design')
     focus(threadId)
     select({ id, tick: Date.now() })
+  }
+  const runPage: RunPage = (id, action) => {
+    if (action === 'open') return openPage(id)
+    if (action === 'play' || action === 'edit') {
+      if (action === 'edit' && !allowed) return
+      go('design')
+      focus(undefined)
+      select({ id, tick: Date.now(), mode: action })
+      return
+    }
+    const next = edits.page(id, action)
+    if (!next) return
+    if (action === 'insert' || action === 'duplicate') findPage('')
+    if (typeof action === 'object' || (action === 'delete' && id !== reviewPage.id)) return
+    if (tab === 'design') openPage(next)
+    else setSelectedPage(next)
   }
   function discussion() {
     if (mobile()) showLeft(false)
@@ -1136,7 +1155,12 @@ function Workspace({
                 const count = commentsByPage.get(p.id) ?? 0
                 const selected = tab === 'design' && selectedPage === p.id
                 return (
-                  <button
+                  <PageRow
+                    page={p}
+                    index={i}
+                    count={d.design.pages.length}
+                    editable={allowed}
+                    run={runPage}
                     className={'page-entry' + (selected ? ' chosen' : '')}
                     key={p.id}
                     ref={selected ? activeThumbnail : undefined}
@@ -1156,7 +1180,7 @@ function Workspace({
                       )}
                     </span>
                     {compact && <small className="page-number">{String(i + 1).padStart(2, '0')}</small>}
-                  </button>
+                  </PageRow>
                 )
               })}
             </div>
@@ -1174,11 +1198,6 @@ function Workspace({
             ) : (
               <>
                 <div className="links">
-                  <button onClick={() => requireAccount('mcp')}>
-                    <Sparkles />
-                    MCP 连接
-                    <ArrowUpRight />
-                  </button>
                   <button onClick={() => show('keys')}>
                     <Keyboard />
                     快捷键
@@ -1215,7 +1234,7 @@ function Workspace({
               <Prototype
                 projectId={editing && !demo ? d.id : undefined}
                 design={d.design}
-                onChange={canvas.edit}
+                edits={edits}
                 canEdit={allowed}
                 canComment={comment}
                 pins={pins}

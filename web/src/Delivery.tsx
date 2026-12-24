@@ -476,7 +476,6 @@ export function ReviewModal({
           <div className="history-prototype">
             <Prototype
               design={past.design}
-              onChange={() => {}}
               canEdit={false}
               canComment={false}
               pins={pins}

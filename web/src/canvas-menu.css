@@ -9,29 +9,31 @@
   overflow: auto;
   overscroll-behavior: contain;
   scrollbar-width: thin;
-  color: var(--fp-ink);
+  color: var(--ink);
   background: var(--paper);
   background: color-mix(in srgb, var(--paper) 94%, transparent);
   -webkit-backdrop-filter: blur(22px) saturate(145%);
   backdrop-filter: blur(22px) saturate(145%);
-  border: 1px solid var(--fp-rule);
+  border: 1px solid var(--line);
   border-radius: 14px;
-  box-shadow: var(--fp-float);
+  box-shadow: var(--float);
   user-select: none;
   -webkit-user-select: none;
 }
 .fp-canvas-menu [role='separator'] {
   height: 1px;
   margin: 5px 6px;
-  background: var(--fp-rule);
+  background: var(--line);
 }
-.fp-root .fp-canvas-menu button {
+:is(.fp-root, .sidebar) .fp-canvas-menu button {
   display: flex;
   justify-content: flex-start;
   gap: 10px;
   width: 100%;
   min-height: 34px;
   padding: 5px 10px;
+  margin: 0;
+  color: var(--ink);
   border-radius: 9px;
   font-size: 13px;
   font-weight: 500;
@@ -42,29 +44,29 @@
 }
 .fp-canvas-menu kbd {
   margin-left: auto;
-  color: var(--fp-muted);
+  color: var(--dim);
   font: inherit;
   font-size: 12px;
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
-.fp-root .fp-canvas-menu button[data-danger] {
-  color: var(--fp-red);
+:is(.fp-root, .sidebar) .fp-canvas-menu button[data-danger] {
+  color: var(--red);
 }
-.fp-root .fp-canvas-menu button:focus-visible {
-  outline: 1px solid var(--fp-deep);
+:is(.fp-root, .sidebar) .fp-canvas-menu button:focus-visible {
+  outline: 1px solid var(--blue);
   outline-offset: -1px;
 }
-.fp-root .fp-canvas-menu button:enabled:is(:focus-visible, :active) {
-  background-color: var(--fp-tint);
+:is(.fp-root, .sidebar) .fp-canvas-menu button:enabled:is(:focus-visible, :active) {
+  background-color: var(--tint);
 }
 @media (hover: hover) {
-  .fp-root .fp-canvas-menu:not(:has(button:focus-visible)) button:enabled:hover {
-    background-color: var(--fp-tint);
+  :is(.fp-root, .sidebar) .fp-canvas-menu:not(:has(button:focus-visible)) button:enabled:hover {
+    background-color: var(--tint);
   }
 }
 @media (pointer: coarse) {
-  .fp-root .fp-canvas-menu button {
+  :is(.fp-root, .sidebar) .fp-canvas-menu button {
     min-height: 44px;
     font-size: 14px;
   }
