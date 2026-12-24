@@ -1,0 +1,32 @@
+#!/bin/zsh
+set -eu
+cd -- "${0:A:h}"
+url="http://127.0.0.1:7821"
+if [[ ! -x ./bin/forma ]]; then
+  print "未找到本机程序，正在从源代码构建…"
+  make build
+fi
+if curl -fsS --max-time 2 "$url/api/config" 2>/dev/null | grep -q '"registrationCode"'; then
+  open "$url"
+  exit 0
+fi
+export FORMA_ADDR=127.0.0.1:7821 FORMA_ORIGIN="$url"
+umask 077
+./bin/forma &
+server=$!
+trap 'kill -TERM "$server" 2>/dev/null || true' EXIT
+for attempt in {1..50}; do
+  if ! kill -0 "$server" 2>/dev/null; then
+    print "未能启动，请检查端口和上方提示。"
+    exit 1
+  fi
+  if curl -fsS --max-time 1 "$url/healthz" >/dev/null 2>&1; then
+    open "$url"
+    print "已启动 $url 。保留此窗口，按 Control+C 停止服务。"
+    wait "$server"
+    exit 0
+  fi
+  sleep .2
+done
+print "暂时无法连接本机服务，请检查数据库和端口。"
+exit 1

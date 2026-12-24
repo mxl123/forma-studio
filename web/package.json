@@ -1,0 +1,34 @@
+{
+  "name": "forma-studio",
+  "version": "1.0.0",
+  "scripts": {
+    "test": "tsc --noEmit && node --test src/*.test.mjs src/live.test.ts",
+    "build": "tsc --noEmit && vite build",
+    "dev": "vite",
+    "format": "prettier --write src/ vite.config.ts"
+  },
+  "type": "module",
+  "private": true,
+  "dependencies": {
+    "@codemirror/collab": "^6.1.1",
+    "@codemirror/commands": "^6.11.2",
+    "@codemirror/state": "^6.7.6",
+    "@codemirror/view": "^6.44.4",
+    "diff": "^9.0.0",
+    "fflate": "^0.8.4",
+    "lucide-react": "^1.96.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-markdown": "^10.1.0",
+    "remark-gfm": "^4.0.1"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.5",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^5.2.0",
+    "prettier": "^3.10.3",
+    "typescript": "5.9",
+    "vite": "^7.3.8"
+  }
+}

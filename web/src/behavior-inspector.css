@@ -1,0 +1,253 @@
+.fp-inspector .bi-dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--fp-blue);
+}
+.fp-inspector .bi-heading,
+.fp-inspector .bi-name,
+.fp-inspector .bi-colors,
+.fp-inspector .bi-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.fp-inspector .bi-name {
+  justify-content: space-between;
+}
+.bi-name b,
+.bi-groups b,
+.bi-groups small,
+.bi-binding :is(b, small) {
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.bi-name small {
+  flex: none;
+}
+.fp-inspector .bi-groups {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 4px;
+}
+.fp-inspector .bi-groups button {
+  min-height: 58px;
+  text-align: left;
+  padding: 7px 8px;
+  gap: 9px;
+  border-radius: 11px;
+}
+.bi-groups span {
+  flex: 1;
+  min-width: 0;
+}
+.bi-groups i,
+.bi-colors span {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 23px;
+  height: 23px;
+  border-radius: 8px;
+  box-shadow: inset 0 0 0 1px var(--hover);
+}
+.fp-inspector .bi-template summary {
+  cursor: pointer;
+  color: var(--secondary);
+  font-size: 12px;
+}
+.bi-template textarea {
+  margin-top: 10px;
+}
+.bi-template > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-block: 5px 9px;
+}
+.fp-inspector .bi-template button {
+  flex: auto;
+  min-height: 28px;
+  background: var(--fp-surface);
+  font-size: 12px;
+}
+.fp-inspector .modal:has(.bi-editor) {
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+.fp-inspector .modal-head .icon {
+  flex: none;
+}
+.fp-inspector .bi-editor {
+  display: grid;
+  grid-template-columns: minmax(265px, 0.8fr) minmax(0, 1.2fr);
+  gap: 28px;
+}
+.bi-editor section {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+.bi-editor section + section {
+  border-left: 1px solid var(--fp-rule);
+  padding-left: 24px;
+  gap: 10px;
+}
+.bi-editor .bi-modes {
+  display: flex;
+  gap: 3px;
+  padding: 3px;
+  background: var(--fp-surface);
+  border-radius: 10px;
+}
+.fp-inspector .bi-modes [aria-pressed='true'] {
+  background: var(--paper);
+  box-shadow: 0 1px 4px #0001;
+  font-weight: 600;
+}
+.bi-editor input:disabled {
+  opacity: 0.6;
+}
+.fp-inspector .bi-colors {
+  justify-content: space-between;
+  padding-top: 14px;
+  border-top: 1px solid var(--fp-rule);
+}
+.bi-colors span {
+  height: 32px;
+  width: auto;
+  border-radius: 20px;
+  padding-inline: 11px;
+  font-weight: 550;
+  gap: 4px;
+}
+.fp-inspector .bi-colors label {
+  flex-direction: row;
+  align-items: center;
+  gap: 4px;
+}
+.fp-inspector .bi-rows {
+  border-radius: 11px;
+  border: 1px solid var(--fp-rule);
+  min-height: 66px;
+  height: clamp(156px, 35dvh, 244px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  padding: 3px;
+}
+.bi-rows > small {
+  display: block;
+  padding: 15px;
+  text-align: center;
+}
+.fp-inspector .bi-binding {
+  display: flex;
+  align-items: center;
+  min-height: 54px;
+  gap: 7px;
+  border-radius: 7px;
+  padding-inline: 8px;
+}
+.bi-binding + .bi-binding {
+  margin-top: 2px;
+}
+.bi-binding:hover {
+  background: var(--hover);
+}
+.bi-binding.is-bound {
+  background: var(--fp-tint);
+}
+.bi-binding label:first-child {
+  flex: 1;
+  min-height: 50px;
+}
+.bi-binding label:not(:first-child) {
+  flex: none;
+  min-height: 42px;
+}
+.fp-inspector .bi-binding label span {
+  display: block;
+  min-width: 0;
+}
+.bi-binding b {
+  font-size: 13px;
+  color: var(--ink);
+}
+.fp-inspector .bi-binding input {
+  flex: none;
+}
+.fp-inspector .bi-binding select {
+  background: var(--paper);
+  width: 124px;
+  font-size: 12px;
+}
+.bi-link {
+  display: inline-flex;
+  color: var(--fp-deep);
+}
+.bi-summary {
+  margin: 18px 0 8px;
+  font-size: 13px;
+  color: var(--secondary);
+}
+.fp-inspector .bi-actions {
+  position: sticky;
+  bottom: 0;
+  padding-block: 8px;
+  justify-content: flex-end;
+  background: var(--paper);
+}
+.fp-inspector .bi-actions button {
+  flex: none;
+  min-height: 38px;
+  padding-inline: 14px;
+}
+.fp-inspector .bi-actions button:first-child:nth-last-child(3) {
+  margin-right: auto;
+  padding-inline: 4px;
+  color: var(--fp-red);
+}
+@media (max-width: 740px) {
+  .fp-inspector .modal:has(.bi-editor) {
+    width: min(470px, calc(100% - 24px));
+  }
+  .fp-inspector .bi-editor {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+  .bi-editor section + section {
+    border-top: 1px solid var(--fp-rule);
+    border-left: none;
+    padding: 14px 0 0;
+  }
+  .fp-inspector .bi-editor :is(input:not([type='checkbox'], [type='color']), select) {
+    min-height: 40px;
+    font-size: 16px;
+  }
+  .fp-inspector .bi-binding select {
+    width: 145px;
+  }
+}
+@media (max-width: 430px) {
+  .fp-inspector .bi-binding {
+    flex-wrap: wrap;
+    row-gap: 0;
+  }
+  .bi-binding.is-bound label:first-child {
+    flex-basis: calc(100% - 24px);
+  }
+  .bi-binding.is-bound {
+    padding-bottom: 6px;
+  }
+  .fp-inspector .bi-binding select {
+    flex: 1;
+  }
+  .fp-inspector .bi-actions button {
+    padding-inline: 8px;
+  }
+}

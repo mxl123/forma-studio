@@ -1,0 +1,36 @@
+name: verify
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: make build
+      - run: make test
+      - run: node scripts/verify.mjs
+      - run: node scripts/collection-handoff.mjs
+      - run: node scripts/collab-check.mjs
+      - run: docker compose --env-file .env.example config --quiet
+      - name: Embedded application smoke test
+        run: |
+          ./bin/forma &
+          pid=$!
+          trap 'kill "$pid"' EXIT
+          curl --retry 6 --retry-connrefused --fail http://127.0.0.1:7821/healthz
+          ./bin/forma-admin health
+          curl --fail http://127.0.0.1:7821/ | grep 'Forma'
+          ./bin/forma-admin backup > "$RUNNER_TEMP/forma.db"
+          ./bin/forma-admin restore "$RUNNER_TEMP/recovered.db" < "$RUNNER_TEMP/forma.db"

@@ -1,0 +1,14 @@
+/data/
+/bin/
+/forma
+.env
+.env.*
+!.env.example
+.mcp.json
+*.cookies
+*.auth
+.DS_Store
+web/dist/
+web/node_modules/
+*.db*
+*.test

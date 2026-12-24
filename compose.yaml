@@ -1,0 +1,23 @@
+services:
+  forma:
+    build:
+      context: .
+    environment:
+      FORMA_ORIGIN: ${FORMA_ORIGIN:-http://127.0.0.1:7821}
+      FORMA_REGISTRATION_CODE: ${FORMA_REGISTRATION_CODE:-}
+      FORMA_DB: /data/${FORMA_DB_FILE:-forma.db}
+    ports:
+      - "127.0.0.1:${FORMA_PORT:-7821}:7821"
+    volumes:
+      - forma-data:/data
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev,size=64m
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    stop_grace_period: 25s
+    restart: unless-stopped
+volumes:
+  forma-data:

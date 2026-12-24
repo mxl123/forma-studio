@@ -1,0 +1,194 @@
+# 原型数据契约
+
+网页和 MCP 使用同一份 JSON。原型保存页面、图层、选择规则与跳转，不执行 HTML、脚本或远程图片。开发时请把需求里的页面名和稳定的页面 ID 一起引用。移动图层或重命名页面时保留已有 ID，避免丢失批注和跳转位置。
+
+## 最小可交互原型
+
+```json
+{
+  "pages": [
+    {
+      "id": "home", "name": "首页", "device": "app", "width": 390, "height": 844,
+      "elements": [
+        {"id":"hero","type":"image","x":20,"y":64,"w":350,"h":320,"radius":24,"src":"/images/alps.webp","shade":true},
+        {"id":"title","type":"text","x":40,"y":309,"w":300,"h":48,"text":"探索阿尔卑斯山","size":28,"weight":700,"color":"#ffffff"},
+        {"id":"more","type":"button","x":20,"y":404,"w":350,"h":52,"text":"查看详情","bg":"#007aff","color":"#ffffff","link":"detail"}
+      ]
+    },
+    {
+      "id": "detail", "name": "详情", "device": "app", "width": 390, "height": 844,
+      "elements": [
+        {"id":"back","type":"icon","x":20,"y":60,"w":44,"h":44,"icon":"ChevronLeft","link":"home","size":24},
+        {"id":"name","type":"text","x":72,"y":60,"w":270,"h":44,"text":"路线详情","weight":600,"size":22}
+      ]
+    }
+  ]
+}
+```
+
+## 页面
+
+- 顶层 `pages` 数组包含 1–50 个页面。第一个页面为演示起点，其余按数组顺序排列。
+- 每页必填 `id`、`name`、`device`、`width`、`height` 和 `elements`。页面 ID 在原型内唯一，图层 ID 在所属页面内唯一。两者限 1–64 位英文字母、数字、下划线或连字符。名称限 1–80 字符。
+- `device` 取 `app`、`h5` 或 `web`。宽高为 240–3000 的整数像素。常用尺寸为 390 × 844、390 × 760 和 1280 × 820。App 自动绘制顶部状态栏与底部手势条，重要控件避开顶部 54 和底部 34 像素。
+- 每页 `elements` 数组包含 0–300 个图层，数组末尾位于最上方。移除页面时同步清理其他页面指向该页的链接。批注坐标 `x`、`y` 是相对于整张画板宽高的 0–1 比例，图层坐标用像素。
+
+## 图层
+
+每个图层必须提供 `id`、`type`、`x`、`y`、`w` 和 `h`。坐标从左上角起算，全部使用整数。横纵坐标为 0–3000，宽高为 1–3000。保持在页面边界内，超出部分会裁切。
+
+| type | 用途 |
+| --- | --- |
+| text | 纯文本，可换行，超出图层裁切 |
+| button | 文字按钮，默认蓝底白字 |
+| rect | 圆角矩形，用作背景、分隔线、色块 |
+| icon | Lucide 图标，名称见下 |
+| image | 等比居中裁剪的图片 |
+| input | 未设置行为和跳转时允许在演示模式下临时输入，text 为占位文字，离开页面后清空 |
+| hotspot | 透明点击区域，通常放在多层内容上方 |
+
+可选字段如下。
+
+| 字段 | 约束与含义 |
+| --- | --- |
+| text | 最多 5,000 字符的纯文本，建议短句。用于带跳转的图标、图片和热区时作为无障碍标签 |
+| color、bg | 字色和底色，使用 #rrggbb 或 #rrggbbaa |
+| size、weight | 字号或图标大小 8–120，字重 100–900，整数 |
+| align | left、center 或 right |
+| radius | 圆角半径 0–1500，整数像素 |
+| src | 内置 /images/alps.webp、/images/coast.webp、/images/kyoto.webp、/images/dock.webp，本项目已保存的 `/api/projects/{projectId}/assets/{assetId}`，或 JPEG、PNG、WebP 的 base64 data URI。内嵌文件解码后上限 400 KiB，整份原型 JSON 上限 6 MiB |
+| shade | 图片下半部加深，方便叠放白色文字，布尔值 |
+| link | 点击后跳转的页面 ID，演示模式生效，空值请省略该字段 |
+| behavior | 选择组绑定，可与 link 共存，见下表 |
+| visibleWhen | 仅在条件成立时显示图层，可独立使用，也可与 behavior、link 同时使用 |
+| icon | House Compass Search Map MapPin Heart Bookmark User CircleUser Clock Calendar CalendarDays Sun Cloud Camera Image Star Plane Coffee ShoppingBag ShoppingCart Gift Bike Car Building2 Globe Bell Mail MessageCircle Settings Menu ChevronLeft ChevronRight ArrowLeft ArrowRight ArrowUpRight X Plus Check Share SquarePen Ellipsis Sparkles Eye Lock Play |
+
+## 在一张画板上选择和提交
+
+用顶层可选数组 `groups` 定义 0–64 个选择组。每组有唯一 `id`（格式同页面 ID）、`name`（1–60 字符）、整数 `min`、`max`，满足 0 ≤ min ≤ max 且 max 为 1–100。max 为 1 时单选，选择新项会替换原项。多选达到上限后需先取消一项。min 只在提交时检查。可选的 `activeBg`、`activeColor` 分别指定选中底色、字色，格式同图层颜色。布尔值 `requireChange` 默认为 false，设为 true 时仅在选中集合与上次提交不同时允许提交。
+
+图层的 `behavior` 对象必填 `group`（已定义的组 ID）和 `kind`。只有 `option` 能额外指定 `value`（格式同图层 ID，默认取本层 ID）和 `initial`（是否默认选中，布尔值）。同组相同值跨图层、跨页共享，任一处 `initial: true` 即默认选中。去重后的默认数不能超过 max。跨页重用图层 ID 时，请确认要共享选项，或显式设置不同的 value。
+
+| kind | 演示行为 |
+| --- | --- |
+| `option` | 点击选择，再次点击取消。图层 text 用作选项名称 |
+| `count`、`hint` | 自动显示已选数量与上限、还需几项或能否提交 |
+| `values`、`saved` | 按选项出现顺序展示当前选择、最近一次提交的选择。为空时可用 text 作占位 |
+| `submit` | 校验通过后，将当前选择提交到本次演示的内存 |
+| `clear` | 清空当前选择，保留已提交的选择 |
+| `discard` | 放弃本次更改，回到已提交的选择 |
+| `reset` | 同时把当前选择与已提交的选择恢复为默认值 |
+
+初始时，当前和已提交的集合都取默认选择。页面间跳转可沿用同一组状态。若图层还设置了 `link`，会先处理行为，超出上限或未满足提交条件时留在原页。计数、提示与列表本身仅用于展示，可单独添加跳转。各人独立演示，选择结果不会写入版本、协作草稿或业务系统。
+
+绑定后的图层可在 `text` 里使用 `{{count}}`、`{{min}}`、`{{max}}`、`{{values}}`、`{{saved}}`。含上述占位符时优先使用自定义文案，如 `提交（{{count}}/{{max}}）`。希望自动显示缺少几项时，用 `hint` 并省略 text。
+
+在图层的 `visibleWhen` 中指定已有选择组 `group` 和一个 `condition`。条件使用演示时的当前选择。隐藏的图层不接受点击。显示条件和点击行为可以引用不同的组。
+
+| condition | 显示时机 |
+| --- | --- |
+| `selected`、`unselected` | 指定选项已选或未选。必须再传 `value`，对应 option 的 value 或省略它时的图层 ID |
+| `valid`、`invalid` | 可提交或不可提交，与 submit 规则一致，含 requireChange |
+| `changed`、`unchanged` | 当前集合与上次提交不同或相同 |
+| `empty`、`filled` | 未选任何项或已选至少一项 |
+
+只有前两个条件允许传 value。可在同一位置放置分别使用 `valid` 与 `invalid` 的图层，展示互斥内容。以下示例中的说明只在选中经济财政时出现，放弃按钮只在有改动时出现。
+
+以下 `apply_design` 示例适合 v1 只有一张空白画板 `p1` 的项目。进入演示后选中第四项再提交，取消第一项查看已提交值，再点放弃。试着只选两项，确认提交不可用。
+
+```json
+{
+  "baseVersion": 1,
+  "summary": "在同一页验证三到四个兴趣方向的选择与提交",
+  "dryRun": true,
+  "groups": [{"id":"interest","name":"兴趣方向","min":3,"max":4,"requireChange":true,"activeBg":"#194b40","activeColor":"#ffffff"}],
+  "operations": [
+    {"op":"update_page","pageId":"p1","set":{"name":"兴趣方向","device":"app","width":390,"height":844}},
+    {"op":"create_layer","pageId":"p1","layerId":"total","set":{"type":"text","x":20,"y":76,"w":350,"h":44,"text":"兴趣方向 · 已选 {{count}} / {{max}}","behavior":{"group":"interest","kind":"count"}}},
+    {"op":"create_layer","pageId":"p1","layerId":"tech","set":{"type":"button","x":20,"y":144,"w":168,"h":48,"text":"工业技术","bg":"#edf1f3","color":"#193329","behavior":{"group":"interest","kind":"option","initial":true}}},
+    {"op":"create_layer","pageId":"p1","layerId":"health","set":{"type":"button","x":202,"y":144,"w":168,"h":48,"text":"医药卫生","bg":"#edf1f3","color":"#193329","behavior":{"group":"interest","kind":"option","initial":true}}},
+    {"op":"create_layer","pageId":"p1","layerId":"arts","set":{"type":"button","x":20,"y":208,"w":168,"h":48,"text":"人文艺术","bg":"#edf1f3","color":"#193329","behavior":{"group":"interest","kind":"option","initial":true}}},
+    {"op":"create_layer","pageId":"p1","layerId":"economy","set":{"type":"button","x":202,"y":208,"w":168,"h":48,"text":"经济财政","bg":"#edf1f3","color":"#193329","behavior":{"group":"interest","kind":"option"}}},
+    {"op":"create_layer","pageId":"p1","layerId":"hint","set":{"type":"text","x":20,"y":272,"w":350,"h":44,"behavior":{"group":"interest","kind":"hint"}}},
+    {"op":"create_layer","pageId":"p1","layerId":"plan","set":{"type":"text","x":20,"y":340,"w":350,"h":96,"text":"已提交 · {{saved}}","behavior":{"group":"interest","kind":"saved"}}},
+    {"op":"create_layer","pageId":"p1","layerId":"finance-note","set":{"type":"text","x":20,"y":452,"w":350,"h":56,"text":"经济财政包含金融、税收与财政政策。","visibleWhen":{"group":"interest","condition":"selected","value":"economy"}}},
+    {"op":"create_layer","pageId":"p1","layerId":"cancel","set":{"type":"button","x":20,"y":716,"w":100,"h":52,"text":"放弃","bg":"#edf1f3","color":"#193329","behavior":{"group":"interest","kind":"discard"},"visibleWhen":{"group":"interest","condition":"changed"}}},
+    {"op":"create_layer","pageId":"p1","layerId":"save","set":{"type":"button","x":134,"y":716,"w":236,"h":52,"text":"提交（{{count}}）","behavior":{"group":"interest","kind":"submit"}}}
+  ]
+}
+```
+
+## 网页操作
+
+- 在评审画布中选择图层可查看大小、颜色和复制 CSS。批注工具可以点击具体位置，或点击页面标题标记页面中心。
+- 点击「设计」，用下方工具栏添加图层。拖动图层改变位置，拖右下角手柄调整大小。用「图层」面板选择被遮挡的元素，用「页面」面板设置设备、尺寸、顺序或复制整页。
+- 选中图层后，方向键每次移动 1 像素，配合 Shift 移动 10 像素。Delete 或退格键删除，⌘D 复制。⌘Z 撤销，⇧⌘Z 重做。非 Mac 键盘可用 Ctrl 替代 ⌘。
+- 选中图层后打开「交互」设置选择组和行为。用「连线」选择起点图层，拖动闪电到目标画板，或直接从列表选择目标。移除连线会保留行为。
+- 点击演示按钮验证页面路径。眼睛图标会标出可点击区域。「全屏」会请求浏览器全屏，浏览器拒绝时铺满当前窗口。按 Esc 退出全屏。
+- 「完成」仅退出设计模式。点击顶栏「保存」或按 ⌘S 提交版本。访客体验时可以登录并保存为自己的项目。
+
+## AI 局部修改
+
+1. 调用 `read_project`，获取保存版本 `version` 和待改页面 ID。调用 `inspect_design`，检查跳转与布局。读取指定版本时传 `version`，不传默认读取当前保存版。
+2. 用 `apply_design` 提交 1–500 条有序操作。必填 `baseVersion`、`summary`（1–500 字）和 `operations`。可选 `title`、`document`、`groups` 是完整替换值，省略则保留。只改选择组可传 `operations: []`。清空组传 `groups: []` 并在同批解除引用。整体替换原型时可用 `update_project`。
+3. 默认 `dryRun: true`，校验后回滚。向用户说明变动范围和 `inspection.issues`，核对后再把同一请求的 `dryRun` 设为 `false`。成功会保存一个新的草稿版本。任何一步失败整批不保存。若基础版本已过期或网页上有未保存的协作内容，先协调确认，重读后再合并。
+4. 用 `inspect_design` 复检新版本，在浏览器实际演示入口、返回路径和触控范围。原型表达的是预期界面与页面跳转，搜索、下单等操作不会发起真实业务请求。
+
+每条操作都传 `op` 和 `pageId`。图层操作另传 `layerId`。创建时提供新 ID，后续使用原 ID。索引从零开始，指定移动完成后的顺序。新建时省略 `index` 则追加到末尾。
+
+| op | 其他参数和行为 |
+| --- | --- |
+| `create_page` | `set` 提供 name、device、width、height，可含完整 elements 数组，省略则为空页。可选 index |
+| `duplicate_page` | `sourcePageId` 为来源页，`pageId` 为新页。可选 `index` 指定顺序，`set` 仅支持 name，省略时沿用原名 |
+| `update_page` | `set` 仅传需要修改的 name、device、width、height |
+| `move_page` | 必填 index。移动到 0 会改变演示起点 |
+| `delete_page` | 移除整页。请在同一批内清除或改写所有入站跳转，最终至少保留一页 |
+| `create_layer` | `set` 必填 type、x、y、w、h，可加上表的可选字段。可选 index |
+| `update_layer` | `set` 只传改动字段，behavior 和 visibleWhen 各自整体替换。传 `{"behavior":null}` 清除行为，`{"visibleWhen":null}` 移除显示条件。两者都保留 link。不能更换 ID |
+| `move_layer` | 至少提供 x、y、index、toPageId 之一。坐标为绝对像素，跨页仍保留 ID。目标页有同名图层则失败。只移动坐标时保留原顺序 |
+| `delete_layer` | 移除指定图层 |
+| `set_link` | target 为目标页面 ID，空字符串取消跳转。目标可在稍后同批创建 |
+
+可选的 `aliases` 只在本次调用内生效。示例中的 `"$start"` 等价于 `"home"`。适用于 pageId、sourcePageId、layerId、toPageId、target、set.link、groups 中的 id、behavior 和 visibleWhen 中的 group 与 value，以及整页创建时图层的 id、link。别名直接映射到稳定 ID，不递归。图片可原样沿用内嵌引用 `forma-image:页面ID:图层ID`，也可以在 `set.src` 写 `asset:图片ID` 引用本项目已保存的图片。两种图片引用都不能指向其他项目。
+
+需要独立布局时可用 `duplicate_page`。副本取自该操作执行时的页面，保留图层 ID、顺序、图片、行为与跨页跳转。原来指向自身的跳转随副本指向新页。后续设计修改互不影响，批注仍属于原版本。演示时同组同值的选项仍会联动。复制时总页数不超过 50，来源页最多 300 个图层。单批累计复制的页面 JSON 最多 6 MiB，删除副本也计入限额。已有内嵌图片复制时先按引用计量，还原后整份原型仍须满足 6 MiB 上限。
+
+下面的演练适合初始版本为 1、仅有一张空白 `home` 画板的项目。实际编辑前应替换为读到的版本号和 ID。
+
+```json
+{
+  "baseVersion": 1,
+  "summary": "加入文献详情、收藏与返回检索的路径",
+  "dryRun": true,
+  "aliases": {"start":"home", "paper":"detail"},
+  "operations": [
+    {"op":"update_page","pageId":"$start","set":{"name":"文献检索"}},
+    {"op":"create_layer","pageId":"$start","layerId":"result","set":{"type":"button","x":20,"y":150,"w":350,"h":60,"text":"查看检索结果","link":"$paper"}},
+    {"op":"create_page","pageId":"$paper","set":{"name":"文献详情","device":"app","width":390,"height":844}},
+    {"op":"create_layer","pageId":"detail","layerId":"save","set":{"type":"button","x":20,"y":700,"w":350,"h":52,"text":"收藏并查看"}},
+    {"op":"set_link","pageId":"detail","layerId":"save","target":"saved"},
+    {"op":"create_page","pageId":"saved","set":{"name":"我的收藏","device":"app","width":390,"height":844,"elements":[
+      {"id":"back","type":"button","text":"返回检索","x":20,"y":700,"w":350,"h":52,"link":"$start"}
+    ]}}
+  ]
+}
+```
+
+## 检查结果
+
+`inspect_design` 可传 `pageId`，或同时传 `pageId`、`layerId` 获取单层属性与索引。可达性始终从原型第一页计算。返回原型总页数、总图层数、入口、页面去向、可达性和检查结果。每次保留前 100 条问题，`issueCount` 为匹配的总数，`truncated` 表示是否截断。问题较多时请按页或图层查询。
+
+有选择组时，`groups` 返回完整定义，`groupStats` 按组 ID 返回跨页去重的 `optionCount` 和 `initialCount`。当前查询范围内，`bindings` 按图层列出 pageId、layerId 和已绑定的 behavior、visibleWhen、link，最多 300 条。`bindingCount` 为总数，`bindingsTruncated` 为 true 时请按页读取。组问题带 `groupId`，按页或图层查询时只提示所绑定组的问题。
+
+| 代码 | 需要确认的内容 |
+| --- | --- |
+| `empty_page`、`unreachable` | 页面为空，或沿已声明的点击跳转无法从第一页到达 |
+| `dead_end`、`self_link`、`inactive_hotspot` | 多页原型中某页没有指向其他页面的出口、跳转回自身、透明热区未配置目标 |
+| `out_of_bounds` | 图层超出画板右侧或底部 |
+| `overlap` | 可点击行为、跳转或输入框在可见画板内重叠，layerId 位于 otherLayerId 上方 |
+| `small_target` | App 或 H5 的可见交互区域宽或高小于 44 设计像素 |
+| `empty_group`、`insufficient_options` | 选择组未绑定任何选项，或去重后的选项数不足最少选择数 |
+| `unchangeable_group` | 所有选项必选且默认已选，无法满足修改后才能提交的条件 |
+| `missing_visibility_option` | 显示条件引用的选项值在该组所有页面中都不存在 |
+
+上述检查为提示，允许产品有意保留流程终点或特殊层叠。可达性分析只读取声明的链接，不模拟输入、遮挡或运行状态。重复 ID、悬空跳转、非法字段、外部资源和超限内容会阻止保存。

@@ -1,0 +1,525 @@
+{
+  "format": "forma/1",
+  "version": 3,
+  "status": "draft",
+  "title": "阅读清单 · 兴趣方向交互",
+  "kind": "app",
+  "design": {
+    "groups": [
+      {
+        "activeBg": "#194b40",
+        "activeColor": "#ffffff",
+        "id": "subjects",
+        "max": 5,
+        "min": 3,
+        "name": "兴趣方向",
+        "requireChange": true
+      }
+    ],
+    "pages": [
+      {
+        "device": "app",
+        "elements": [
+          {
+            "bg": "#d8f5ad",
+            "color": "#194b40",
+            "h": 32,
+            "icon": "Bookmark",
+            "id": "mark",
+            "radius": 10,
+            "size": 19,
+            "type": "icon",
+            "w": 32,
+            "x": 24,
+            "y": 64
+          },
+          {
+            "color": "#122e26",
+            "h": 32,
+            "id": "brand",
+            "size": 15,
+            "text": "阅读清单",
+            "type": "text",
+            "w": 177,
+            "weight": 640,
+            "x": 65,
+            "y": 64
+          },
+          {
+            "color": "#122e26",
+            "h": 48,
+            "id": "title",
+            "size": 30,
+            "text": "想读哪些方向？",
+            "type": "text",
+            "w": 342,
+            "weight": 720,
+            "x": 24,
+            "y": 122
+          },
+          {
+            "color": "#597069",
+            "h": 32,
+            "id": "detail",
+            "size": 15,
+            "text": "选择 3 至 5 个学科，明天起更新推荐。",
+            "type": "text",
+            "w": 342,
+            "weight": 500,
+            "x": 24,
+            "y": 174
+          },
+          {
+            "behavior": {
+              "group": "subjects",
+              "kind": "count"
+            },
+            "color": "#122e26",
+            "h": 32,
+            "id": "count",
+            "size": 16,
+            "text": "已选 {{count}} / {{max}}",
+            "type": "text",
+            "w": 180,
+            "weight": 640,
+            "x": 24,
+            "y": 235
+          },
+          {
+            "align": "right",
+            "behavior": {
+              "group": "subjects",
+              "kind": "clear"
+            },
+            "color": "#194b40",
+            "h": 44,
+            "id": "clear",
+            "size": 15,
+            "text": "清空",
+            "type": "text",
+            "visibleWhen": {
+              "condition": "filled",
+              "group": "subjects"
+            },
+            "w": 72,
+            "weight": 500,
+            "x": 294,
+            "y": 229
+          },
+          {
+            "align": "center",
+            "behavior": {
+              "group": "subjects",
+              "initial": true,
+              "kind": "option"
+            },
+            "bg": "#eef4f1",
+            "color": "#122e26",
+            "h": 58,
+            "id": "N",
+            "radius": 17,
+            "size": 16,
+            "text": "基础科学",
+            "type": "button",
+            "w": 164,
+            "weight": 620,
+            "x": 24,
+            "y": 288
+          },
+          {
+            "align": "center",
+            "behavior": {
+              "group": "subjects",
+              "initial": true,
+              "kind": "option"
+            },
+            "bg": "#eef4f1",
+            "color": "#122e26",
+            "h": 58,
+            "id": "R",
+            "radius": 17,
+            "size": 16,
+            "text": "医药卫生",
+            "type": "button",
+            "w": 164,
+            "weight": 620,
+            "x": 202,
+            "y": 288
+          },
+          {
+            "align": "center",
+            "behavior": {
+              "group": "subjects",
+              "initial": true,
+              "kind": "option"
+            },
+            "bg": "#eef4f1",
+            "color": "#122e26",
+            "h": 58,
+            "id": "T",
+            "radius": 17,
+            "size": 16,
+            "text": "工业技术",
+            "type": "button",
+            "w": 164,
+            "weight": 620,
+            "x": 24,
+            "y": 362
+          },
+          {
+            "align": "center",
+            "behavior": {
+              "group": "subjects",
+              "initial": false,
+              "kind": "option"
+            },
+            "bg": "#eef4f1",
+            "color": "#122e26",
+            "h": 58,
+            "id": "C",
+            "radius": 17,
+            "size": 16,
+            "text": "社会科学",
+            "type": "button",
+            "w": 164,
+            "weight": 620,
+            "x": 202,
+            "y": 362
+          },
+          {
+            "align": "center",
+            "behavior": {
+              "group": "subjects",
+              "initial": false,
+              "kind": "option"
+            },
+            "bg": "#eef4f1",
+            "color": "#122e26",
+            "h": 58,
+            "id": "G",
+            "radius": 17,
+            "size": 16,
+            "text": "教科文艺",
+            "type": "button",
+            "w": 164,
+            "weight": 620,
+            "x": 24,
+            "y": 436
+          },
+          {
+            "align": "center",
+            "behavior": {
+              "group": "subjects",
+              "initial": false,
+              "kind": "option"
+            },
+            "bg": "#eef4f1",
+            "color": "#122e26",
+            "h": 58,
+            "id": "F",
+            "radius": 17,
+            "size": 16,
+            "text": "经济财政",
+            "type": "button",
+            "w": 164,
+            "weight": 620,
+            "x": 202,
+            "y": 436
+          },
+          {
+            "align": "center",
+            "behavior": {
+              "group": "subjects",
+              "initial": false,
+              "kind": "option"
+            },
+            "bg": "#eef4f1",
+            "color": "#122e26",
+            "h": 58,
+            "id": "S",
+            "radius": 17,
+            "size": 16,
+            "text": "农业科学",
+            "type": "button",
+            "w": 164,
+            "weight": 620,
+            "x": 24,
+            "y": 510
+          },
+          {
+            "align": "center",
+            "behavior": {
+              "group": "subjects",
+              "initial": false,
+              "kind": "option"
+            },
+            "bg": "#eef4f1",
+            "color": "#122e26",
+            "h": 58,
+            "id": "B",
+            "radius": 17,
+            "size": 16,
+            "text": "哲学政法",
+            "type": "button",
+            "w": 164,
+            "weight": 620,
+            "x": 202,
+            "y": 510
+          },
+          {
+            "align": "center",
+            "behavior": {
+              "group": "subjects",
+              "kind": "hint"
+            },
+            "color": "#597069",
+            "h": 32,
+            "id": "hint",
+            "size": 15,
+            "text": "",
+            "type": "text",
+            "w": 342,
+            "weight": 500,
+            "x": 24,
+            "y": 574
+          },
+          {
+            "align": "center",
+            "color": "#597069",
+            "h": 32,
+            "id": "today",
+            "size": 14,
+            "text": "今天仍按基础科学、医药卫生、工业技术推荐",
+            "type": "text",
+            "w": 342,
+            "weight": 500,
+            "x": 24,
+            "y": 643
+          },
+          {
+            "align": "center",
+            "behavior": {
+              "group": "subjects",
+              "kind": "submit"
+            },
+            "bg": "#194b40",
+            "color": "#ffffff",
+            "h": 56,
+            "id": "submit",
+            "link": "plan",
+            "radius": 18,
+            "size": 17,
+            "text": "保存选择",
+            "type": "button",
+            "w": 342,
+            "weight": 620,
+            "x": 24,
+            "y": 694
+          },
+          {
+            "align": "center",
+            "behavior": {
+              "group": "subjects",
+              "kind": "discard"
+            },
+            "color": "#194b40",
+            "h": 44,
+            "id": "discard",
+            "size": 15,
+            "text": "放弃修改",
+            "type": "text",
+            "visibleWhen": {
+              "condition": "changed",
+              "group": "subjects"
+            },
+            "w": 342,
+            "weight": 500,
+            "x": 24,
+            "y": 757
+          }
+        ],
+        "height": 844,
+        "id": "edit",
+        "name": "选择兴趣方向",
+        "width": 390
+      },
+      {
+        "device": "app",
+        "elements": [
+          {
+            "bg": "#d8f5ad",
+            "color": "#194b40",
+            "h": 32,
+            "icon": "Bookmark",
+            "id": "mark",
+            "radius": 10,
+            "size": 19,
+            "type": "icon",
+            "w": 32,
+            "x": 24,
+            "y": 64
+          },
+          {
+            "color": "#122e26",
+            "h": 32,
+            "id": "brand",
+            "size": 15,
+            "text": "阅读清单",
+            "type": "text",
+            "w": 177,
+            "weight": 640,
+            "x": 65,
+            "y": 64
+          },
+          {
+            "bg": "#d8f5ad",
+            "color": "#194b40",
+            "h": 54,
+            "icon": "Check",
+            "id": "success",
+            "radius": 27,
+            "size": 29,
+            "type": "icon",
+            "w": 54,
+            "x": 24,
+            "y": 139
+          },
+          {
+            "color": "#122e26",
+            "h": 48,
+            "id": "title",
+            "size": 30,
+            "text": "兴趣方向已保存",
+            "type": "text",
+            "w": 342,
+            "weight": 720,
+            "x": 24,
+            "y": 208
+          },
+          {
+            "color": "#597069",
+            "h": 32,
+            "id": "detail",
+            "size": 15,
+            "text": "今天的推荐不变，随时可以再调整。",
+            "type": "text",
+            "w": 342,
+            "weight": 500,
+            "x": 24,
+            "y": 260
+          },
+          {
+            "bg": "#194b40",
+            "h": 152,
+            "id": "tomorrow-card",
+            "radius": 24,
+            "type": "rect",
+            "w": 342,
+            "x": 24,
+            "y": 327
+          },
+          {
+            "color": "#d8f5ad",
+            "h": 32,
+            "id": "tomorrow",
+            "size": 15,
+            "text": "明天起生效",
+            "type": "text",
+            "w": 298,
+            "weight": 610,
+            "x": 46,
+            "y": 348
+          },
+          {
+            "behavior": {
+              "group": "subjects",
+              "kind": "saved"
+            },
+            "color": "#ffffff",
+            "h": 68,
+            "id": "selection",
+            "size": 19,
+            "text": "",
+            "type": "text",
+            "w": 298,
+            "weight": 600,
+            "x": 46,
+            "y": 385
+          },
+          {
+            "bg": "#eef4f1",
+            "h": 120,
+            "id": "today-card",
+            "radius": 24,
+            "type": "rect",
+            "w": 342,
+            "x": 24,
+            "y": 492
+          },
+          {
+            "color": "#597069",
+            "h": 32,
+            "id": "today",
+            "size": 15,
+            "text": "今天的方向",
+            "type": "text",
+            "w": 298,
+            "weight": 500,
+            "x": 46,
+            "y": 511
+          },
+          {
+            "color": "#122e26",
+            "h": 32,
+            "id": "current",
+            "size": 18,
+            "text": "基础科学、医药卫生、工业技术",
+            "type": "text",
+            "w": 298,
+            "weight": 600,
+            "x": 46,
+            "y": 549
+          },
+          {
+            "align": "center",
+            "behavior": {
+              "group": "subjects",
+              "kind": "discard"
+            },
+            "bg": "#194b40",
+            "color": "#ffffff",
+            "h": 56,
+            "id": "again",
+            "link": "edit",
+            "radius": 18,
+            "size": 17,
+            "text": "再次修改",
+            "type": "button",
+            "w": 342,
+            "weight": 620,
+            "x": 24,
+            "y": 694
+          },
+          {
+            "align": "center",
+            "color": "#597069",
+            "h": 44,
+            "id": "tip",
+            "size": 14,
+            "text": "以最后一次保存的结果为准",
+            "type": "text",
+            "w": 342,
+            "weight": 500,
+            "x": 24,
+            "y": 757
+          }
+        ],
+        "height": 844,
+        "id": "plan",
+        "name": "推荐生效计划",
+        "width": 390
+      }
+    ]
+  },
+  "document": "# 兴趣方向与次日推荐\n\n绑定读者可以[修改学科](#page/edit)，提前看到[下一次生效的方向](#page/plan)。本例从当天有推荐、还没有新计划的情形开始。方向来自学科字典。\n\n## 试一试\n\n打开原型并点击「演示」。先取消工业技术，再选择社会科学。观察余量提示、计数和保存按钮。\n\n- 初始方向为基础科学、医药卫生和工业技术。选择范围为 3 至 5 个，同一方向只能选一次。\n- 再点选中项即可取消。选满后尝试第 6 个，必须保留原来的 5 个并提示原因。数量不够或与上次保存的集合相同，不能提交。\n- 保存后显示次日计划。返回修改时回填刚才的选择。清空后点「放弃修改」，恢复上次保存的结果。反复保存只覆盖次日计划，保留今天的推荐。\n\n## 研发和测试\n\n用学科编码比较集合，忽略点击顺序。提交完整编码集合和字典版本，服务端复核身份、数量和可选范围。以服务端返回的上海业务日期为准，业务日切换后重新读取。保存失败应保留试选并允许重试。\n\n演示只在当前窗口记住选择，不发起业务请求。点「从头演示」可回到初始状态。网络异常、过期字典和跨日刷新仍需在真实业务接口中验证。"
+}

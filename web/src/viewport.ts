@@ -1,0 +1,51 @@
+import type { Page } from './protoData'
+
+export type Viewport = { w: number; h: number }
+export function frame(view: Viewport, pages: Page[], review: boolean, zoom: number | null, play: boolean) {
+  if (play && view.w <= 520) {
+    const page = pages[0]
+    const scale = Math.max(0.04, Math.min((view.w - 16) / page.width, (view.h - 20) / page.height, 1.3))
+    return { gap: 0, pad: Math.max(8, (view.w - page.width * scale) / 2), scale }
+  }
+  const overview =
+    review && view.w >= 760 && pages.length >= 3 && pages.slice(0, 3).every((p) => p.height > p.width)
+  let gap = overview ? Math.min(84, Math.round(view.w * 0.083)) : view.w >= 600 ? 52 : 26
+  const maxHeight = Math.max(...pages.map((p) => p.height))
+  const heightFit = Math.max(100, view.h - (review ? (view.w >= 600 ? 214 : 156) : 124)) / maxHeight
+  let total = pages[0].width
+  let n = 1
+  if (review) {
+    for (const next of pages.slice(1, 3)) {
+      const fit = (view.w - 64 - gap * n) / (total + next.width)
+      if (view.w < 520 || fit < Math.min(overview ? 0.45 : 0.67, heightFit * 0.85)) break
+      total += next.width
+      n++
+    }
+  }
+  const widthFit = (view.w - (view.w < 500 ? 42 : 64) - gap * (n - 1)) / total
+  const scale = zoom ?? Math.max(0.04, Math.min(widthFit, heightFit, review ? 1.07 : 1.3))
+  // Leave full boards visible in the initial view, even on narrow displays.
+  if (!zoom && n < pages.length) gap = Math.max(gap, (view.w - total * scale + 30) / (n + 1))
+  const pad = Math.max(18, (view.w - total * scale - gap * (n - 1)) / 2)
+  return { gap, pad, scale }
+}
+
+// Keep the whole artboard visible where possible. For a zoomed-in board only
+// move the axes where the pin is offscreen or underneath the bottom toolbar.
+type Rect = { left: number; top: number; width: number; height: number }
+
+export function focusScroll(view: Rect, board: Rect, x: number, y: number, force = false) {
+  function shift(start: number, size: number, available: number, fraction: number) {
+    if (size <= available - 32) {
+      if (!force && start >= 8 && start + size <= available - 8) return 0
+      return start + (size - available) / 2
+    }
+    const point = start + fraction * size
+    if (!force && point >= 24 && point <= available - 24) return 0
+    return point - available / 2
+  }
+  return {
+    left: shift(board.left - view.left, board.width, view.width, x),
+    top: shift(board.top - view.top, board.height, Math.max(1, view.height - 72), y),
+  }
+}

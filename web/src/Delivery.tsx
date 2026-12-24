@@ -1,0 +1,540 @@
+import { collectFiles, downloadMarkdown } from './assets'
+import { Workflow } from './Workflow'
+import { useEffect, useState } from 'react'
+import { diffLines } from 'diff'
+import {
+  History,
+  ClipboardCheck,
+  Check,
+  GitCompare,
+  RotateCcw,
+  ArrowRight,
+  Download,
+  FileText,
+  CheckCircle2,
+  CircleDashed,
+  MessagesSquare,
+  Activity,
+  PackageCheck,
+  UsersRound,
+} from 'lucide-react'
+import {
+  api,
+  download,
+  time,
+  message,
+  statuses,
+  type Thread,
+  type Version,
+  type Log,
+  type Detail,
+  type Status,
+} from './core'
+import { Avatar, Modal, Notice } from './ui'
+import { Article } from './Document'
+import { mergeDraft, exportData } from './revisions'
+import { Prototype } from './Prototype'
+import './handoff.css'
+
+export async function exportProject(d: Detail, dirty = false) {
+  try {
+    const files = await collectFiles(d)
+    const data = JSON.stringify({ ...exportData(d, dirty), files })
+    if (
+      new Blob([data]).size > 8 * 1024 * 1024 &&
+      !confirm('导出文件超过 8 MiB。可以在本地保存，但无法整包导入。继续下载？')
+    )
+      return
+    download(d.title + (dirty ? '-draft' : '-v' + d.version) + '.json', data)
+  } catch (e) {
+    alert(message(e))
+  }
+}
+type SampleReview = { threads: Thread[]; inspect: (thread: Thread) => void }
+function ReviewPreview({ threads, inspect }: SampleReview) {
+  const roles = [
+    ['设计', '林予安', '邀请入口的可见范围'],
+    ['研发', '周远', '返回时保留已选权限'],
+    ['测试', '陈序', '重复邀请的处理'],
+  ]
+  return (
+    <section className="wf-panel" aria-label="示例评审讨论">
+      <div className="wf-line">
+        <h3>
+          <UsersRound size={17} />
+          角色评审
+        </h3>
+        <small>示例讨论</small>
+      </div>
+      <div className="wf-tasks">
+        {roles.map(([role, name, topic], index) => {
+          const thread = threads.find((t) => t.messages[0]?.author === name)
+          if (!thread) return null
+          return (
+            <div className="wf-task" key={role}>
+              <div className="wf-heading">
+                <h4>{role}</h4>
+                <span className="wf-index">0{index + 1}</span>
+              </div>
+              <b className="sample-topic">{topic}</b>
+              <p className="wf-note">{thread.messages[0].body}</p>
+              <div className="wf-footer">
+                <div className="wf-person">
+                  <Avatar name={name} illustrated />
+                  <b>{name}</b>
+                  {thread.messages[0].ai && <small className="ai-badge">AI</small>}
+                </div>
+                <div className="wf-buttons">
+                  <button className="plain" onClick={() => inspect(thread)}>
+                    {thread.resolved ? (
+                      <>
+                        <CheckCircle2 />
+                        已解决
+                      </>
+                    ) : (
+                      <>
+                        查看问题
+                        <ArrowRight />
+                      </>
+                    )}
+                  </button>
+                </div>
+              </div>
+            </div>
+          )
+        })}
+      </div>
+      <p className="wf-help">保存为私有项目后，可分配评审人。每次提交新版本，都需要他们重新确认。</p>
+    </section>
+  )
+}
+type Props = {
+  preview?: SampleReview
+  d: Detail
+  demo: boolean
+  shared: boolean
+  dirty: boolean
+  open: number
+  canEdit: boolean
+  discuss: () => void
+  transition: (status: Status) => Promise<void>
+  restore: (v: Detail) => void
+}
+export function Delivery({
+  preview,
+  d,
+  demo,
+  shared,
+  dirty,
+  open,
+  canEdit,
+  discuss,
+  transition,
+  restore,
+}: Props) {
+  const [blocked, setBlocked] = useState(!demo && !shared)
+  const [history, setHistory] = useState<Version[]>([])
+  const [logs, setLogs] = useState<Log[]>([])
+  const [events, showEvents] = useState(false)
+  const [error, setError] = useState('')
+  const [compare, setCompare] = useState<Detail>()
+  const [busy, set] = useState(false)
+  const path = '/projects/' + d.id
+  useEffect(() => {
+    if (shared) return
+    if (demo) {
+      setHistory([
+        { version: 1, author: d.author, summary: '邀请流程首版评审', title: d.title, createdAt: d.updatedAt },
+      ])
+      return
+    }
+    Promise.all([api<Version[]>(path + '/versions'), api<Log[]>(path + '/events')])
+      .then(([v, l]) => {
+        setHistory(v)
+        setLogs(l)
+      })
+      .catch((e) => setError(message(e)))
+  }, [d.version, d.status, open, events])
+  async function act(task: () => Promise<void>) {
+    setError('')
+    set(true)
+    try {
+      await task()
+    } catch (e) {
+      setError(message(e))
+    } finally {
+      set(false)
+    }
+  }
+  const allowed = canEdit && !dirty && !busy
+  const review = d.status === 'review'
+  const approved = d.status === 'approved'
+  const step = dirty ? 0 : approved ? 2 : review ? 1 : 0
+  return (
+    <section className="delivery handoff">
+      <div className="handoff-inner">
+        <header className="handoff-heading">
+          <div>
+            <p>{d.title}</p>
+            <h1>
+              {dirty ? '未保存草稿' : 'v' + d.version} {shared ? '交付概览' : '评审流转'}
+            </h1>
+          </div>
+          <div className="actions">
+            {!shared && !approved && canEdit && (
+              <>
+                {review && (
+                  <button className="soft" disabled={!allowed} onClick={() => act(() => transition('draft'))}>
+                    退回草稿
+                  </button>
+                )}
+                {(!review || d.role === 'owner') && (
+                  <button
+                    disabled={!allowed || (review && (open > 0 || blocked))}
+                    className="primary"
+                    onClick={() => {
+                      if (
+                        !review ||
+                        confirm('确认以 v' + d.version + ' 作为研发交付依据？确认后修改将生成新版本。')
+                      )
+                        act(() => transition(review ? 'approved' : 'review'))
+                    }}
+                  >
+                    {review ? (
+                      <>
+                        <PackageCheck />
+                        确认交付
+                      </>
+                    ) : (
+                      <>
+                        提交评审
+                        <ArrowRight />
+                      </>
+                    )}
+                  </button>
+                )}
+              </>
+            )}
+          </div>
+        </header>
+        <ol className="handoff-steps" aria-label="交付进度">
+          {['草稿', '角色评审', '已确认'].map((label, i) => (
+            <li
+              key={label}
+              aria-current={step === i ? 'step' : undefined}
+              className={i < step ? 'complete-step' : ''}
+            >
+              <span>{i < step || (i === 2 && step === 2) ? <Check size={15} /> : i + 1}</span>
+              {label}
+            </li>
+          ))}
+        </ol>
+        <Notice>{error}</Notice>
+        <div className={'handoff-body' + (shared || (demo && !preview) ? ' single' : '')}>
+          {!shared && demo && preview && <ReviewPreview {...preview} />}
+          {!shared && !demo && <Workflow d={d} dirty={dirty} onBlocked={setBlocked} />}
+          <aside className="handoff-aside">
+            <section className="handoff-box">
+              <h2>
+                <ClipboardCheck size={18} aria-hidden />
+                交付检查
+              </h2>
+              <div className="checks" role="list" aria-label="交付检查项">
+                {[
+                  [!!d.document.trim(), d.document.trim() ? '已附需求文档' : '缺少需求正文'],
+                  [
+                    d.design.pages.every((p) => p.elements.length > 0),
+                    d.design.pages.length +
+                      ' 个原型页面' +
+                      (d.design.pages.some((p) => !p.elements.length) ? '，有空白页' : ''),
+                  ],
+                  ...(shared ? [] : [[!open, open ? open + ' 条讨论待处理' : '没有待处理讨论']]),
+                ].map(([done, title], i) => (
+                  <div className="row" key={i} role="listitem">
+                    {done ? <CheckCircle2 className="success" /> : <CircleDashed className="warn" />}
+                    <span>{title}</span>
+                    {i === 2 && (
+                      <button className="plain" onClick={discuss}>
+                        <MessagesSquare />
+                        查看讨论
+                      </button>
+                    )}
+                  </div>
+                ))}
+              </div>
+              {!shared && (
+                <p className="muted">
+                  {dirty
+                    ? '请先保存当前更改，再提交评审或确认交付。'
+                    : approved
+                      ? '已确认的版本可以导出。新的修改将另存为草稿。'
+                      : review
+                        ? '完成指定评审并解决所有讨论后，负责人可确认这一版。'
+                        : '保存的文档和原型将作为同一版本提交评审。'}
+                </p>
+              )}
+              <div className="handoff-exports">
+                <button className="soft" onClick={() => exportProject(d, dirty)}>
+                  <Download />
+                  {dirty ? '导出草稿' : '导出项目'}
+                </button>
+                <button className="soft" onClick={() => act(() => downloadMarkdown(d))}>
+                  <FileText />
+                  Markdown
+                </button>
+              </div>
+            </section>
+            {shared ? (
+              <small>固定版本的只读副本，不包含项目讨论或历史版本。</small>
+            ) : (
+              <section className="handoff-box handoff-log">
+                <div className="row history-head" role="group" aria-label="历史记录">
+                  <button aria-pressed={!events} onClick={() => showEvents(false)}>
+                    <History />
+                    版本历史
+                  </button>
+                  <button aria-pressed={events} onClick={() => showEvents(true)}>
+                    <Activity />
+                    活动记录
+                  </button>
+                </div>
+                {events && (
+                  <div className="list">
+                    {logs.length ? (
+                      logs.map((log, i) => (
+                        <div className="row" key={i}>
+                          <b>
+                            {log.author}
+                            {log.ai ? ' (AI)' : ''}
+                          </b>
+                          <span className="fill">{log.action}</span>
+                          <small>{time(log.createdAt)}</small>
+                        </div>
+                      ))
+                    ) : (
+                      <small>暂无活动记录</small>
+                    )}
+                  </div>
+                )}
+                {!events && (
+                  <div className="list versions">
+                    {history.map((v) => (
+                      <div key={v.version} className="row">
+                        <b>v{v.version}</b>
+                        <div className="fill">
+                          <b>{v.summary}</b>
+                          <small>
+                            {v.author}
+                            {v.ai ? ' (AI)' : ''}　{time(v.createdAt)}
+                          </small>
+                        </div>
+                        {v.status === 'approved' && <span className="badge approved">已确认</span>}
+                        {v.version === d.version && !dirty ? (
+                          <span className="badge">当前</span>
+                        ) : (
+                          <button
+                            className="soft"
+                            disabled={busy}
+                            onClick={() =>
+                              act(async () =>
+                                setCompare(demo ? d : await api<Detail>(path + '/versions/' + v.version)),
+                              )
+                            }
+                          >
+                            <GitCompare />
+                            查看
+                          </button>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </section>
+            )}
+          </aside>
+        </div>
+        {compare && (
+          <ReviewModal
+            past={compare}
+            now={d}
+            close={() => setCompare(undefined)}
+            restore={
+              allowed
+                ? () => {
+                    restore(compare)
+                    setCompare(undefined)
+                  }
+                : undefined
+            }
+          />
+        )}
+      </div>
+    </section>
+  )
+}
+export function ReviewModal({
+  past,
+  now,
+  close,
+  restore,
+  thread,
+  number,
+}: {
+  past: Detail
+  now: Detail
+  close: () => void
+  restore?: () => void
+  thread?: Thread
+  number?: number
+}) {
+  const a = thread?.anchor
+  const pins =
+    a?.type === 'page' && thread
+      ? [{ id: thread.id, pageId: a.pageId!, x: a.x!, y: a.y!, number: number ?? 1 }]
+      : []
+  const [tab, switchTab] = useState(a?.type === 'page' ? 2 : a?.type === 'document' ? 1 : 0)
+  const pageIDs = new Set([...past.design.pages, ...now.design.pages].map((p) => p.id))
+  const changes = Array.from(pageIDs)
+    .map((id) => {
+      const a = past.design.pages.find((p) => p.id === id)
+      const b = now.design.pages.find((p) => p.id === id)
+      const type = !a ? '新增' : !b ? '移除' : JSON.stringify(a) === JSON.stringify(b) ? '' : '修改'
+      return type && type + '页面「' + (b ?? a)?.name + '」'
+    })
+    .filter(Boolean)
+  const diffs =
+    tab === 0 ? diffLines(past.document, now.document, { timeout: 200, maxEditLength: 3000 }) : undefined
+  return (
+    <Modal title={'v' + past.version + '　' + past.title} close={close} wide>
+      <div className="stack">
+        <div className="seg">
+          {['与当前比较', '查看文档', '体验原型'].map((t, i) => (
+            <button key={t} className={tab === i ? 'on' : ''} onClick={() => switchTab(i)}>
+              {t}
+            </button>
+          ))}
+        </div>
+        {thread && (
+          <div className="history-quote">
+            {a?.quote && <p>「{a.quote}」</p>}
+            {thread.messages[0].author} 提问　{thread.messages[0].body}
+          </div>
+        )}
+        {tab === 0 ? (
+          <>
+            <p className="muted">
+              {changes.join('，') || '原型页面内容相同'}
+              {past.title !== now.title ? '，已更改项目名称' : ''}
+            </p>
+            <div className="diff">
+              {diffs
+                ? diffs.map((part, i) => (
+                    <div key={i} className={part.added ? 'added' : part.removed ? 'removed' : ''}>
+                      {part.added ? '+ ' : part.removed ? '− ' : ''}
+                      {part.value}
+                    </div>
+                  ))
+                : '文档差异过大，请下载后比较。'}
+            </div>
+          </>
+        ) : tab === 1 ? (
+          <div className="preview">
+            <Article value={past.document} />
+          </div>
+        ) : (
+          <div className="history-prototype">
+            <Prototype
+              design={past.design}
+              onChange={() => {}}
+              canEdit={false}
+              canComment={false}
+              pins={pins}
+              activePin={thread?.id}
+              onPin={() => {}}
+              onAddPin={() => {}}
+              onImmersive={() => {}}
+            />
+          </div>
+        )}
+        <div className="actions">
+          <span className={'badge ' + past.status}>{statuses[past.status]}</span>
+          <button className="soft" onClick={() => exportProject(past)}>
+            <Download />
+            导出此版本
+          </button>
+          {restore && (
+            <button className="primary" onClick={restore}>
+              <RotateCcw />
+              恢复为新草稿
+            </button>
+          )}
+        </div>
+      </div>
+    </Modal>
+  )
+}
+
+const labels = { title: '项目名称', document: '需求文档', design: '原型设计' }
+export function Reconcile({
+  base,
+  local,
+  remote,
+  accept,
+  compare,
+}: {
+  base: Detail
+  local: Detail
+  remote: Detail
+  accept: (d: Detail) => void
+  compare: () => void
+}) {
+  const [choices, choose] = useState<Partial<Record<keyof typeof labels, 'local' | 'remote'>>>({})
+  const { conflicts } = mergeDraft(base, local, remote)
+  const merged = mergeDraft(base, local, remote, choices)
+  return (
+    <div className="stack">
+      <p className="muted">
+        服务器当前版本为 v{remote.version}。单方修改会自动保留。
+        {conflicts.length
+          ? '双方都改动的内容请逐项选择，未选中的改动会被舍弃。'
+          : '合并后可以检查草稿，再手动保存。'}
+      </p>
+      <div className="actions start">
+        <button className="soft" onClick={compare}>
+          查看差异
+        </button>
+        <button className="soft" onClick={() => exportProject(local, true)}>
+          <Download />
+          导出本地草稿
+        </button>
+      </div>
+      {conflicts.map((key) => (
+        <div className="row" key={key}>
+          <b>{labels[key]}</b>
+          <div className="seg">
+            {(['local', 'remote'] as const).map((c) => (
+              <button
+                key={c}
+                className={choices[key] === c ? 'on' : ''}
+                onClick={() => choose({ ...choices, [key]: c })}
+              >
+                {c === 'local' ? '保留本地' : '使用服务器'}
+              </button>
+            ))}
+          </div>
+        </div>
+      ))}
+      <button className="primary" disabled={!!merged.conflicts.length} onClick={() => accept(merged.result)}>
+        合并并检查草稿
+      </button>
+      <button
+        className="danger"
+        onClick={() => {
+          if (confirm('将放弃本地修改并载入服务器版本。确定继续？')) accept(remote)
+        }}
+      >
+        放弃本地修改
+      </button>
+    </div>
+  )
+}

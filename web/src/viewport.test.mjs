@@ -1,0 +1,46 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { frame, focusScroll } from './viewport.ts'
+
+const mobile = { left: 0, top: 106, width: 390, height: 738 }
+const board = { left: 420, top: 160, width: 274, height: 593 }
+
+test('a comment near the edge focuses the whole phone when it fits', () => {
+  const delta = focusScroll(mobile, board, 0.82, 0.89)
+  assert.equal(board.left - delta.left, 58)
+  assert.equal(delta.top, 0)
+})
+
+test('visible artboards stay still when a pin is selected', () => {
+  const view = { left: 220, top: 68, width: 880, height: 832 }
+  const second = { left: 700, top: 120, width: 320, height: 690 }
+  assert.deepEqual(focusScroll(view, second, 1, 1), { left: 0, top: 0 })
+})
+
+test('a pin hidden under the dock on a tall board is brought into view without moving horizontally', () => {
+  const zoomed = { left: -50, top: 106, width: 600, height: 1200 }
+  assert.deepEqual(focusScroll(mobile, zoomed, 0.4, 0.6), { left: 0, top: 387 })
+  assert.deepEqual(focusScroll(mobile, zoomed, 0.9, 0.4), { left: 295, top: 0 })
+})
+
+const phones = Array.from({ length: 3 }, () => ({ width: 390, height: 844 }))
+
+test('wide review fits three linked mobile boards and leaves room for labels and tools', () => {
+  for (const w of [760, 880, 1200]) {
+    const { pad, gap, scale } = frame({ w, h: 832 }, phones, true, null, false)
+    assert.ok(pad >= 18 && gap >= 50)
+    assert.ok(2 * pad + 2 * gap + scale * 390 * 3 <= w + 0.01)
+    assert.ok(scale * 844 <= 832 - 214)
+  }
+})
+
+test('mobile review displays one complete board and playback reserves no dock', () => {
+  for (const w of [320, 390, 430]) {
+    const { pad, gap, scale } = frame({ w, h: 738 }, phones, true, null, false)
+    assert.ok(pad + gap + 390 * scale > w)
+    assert.ok(Math.abs(pad * 2 + 390 * scale - w) < 0.01)
+    const play = frame({ w, h: 778 }, [phones[0]], false, null, true)
+    assert.equal(play.gap, 0)
+    assert.ok(play.scale > scale && play.scale * 844 <= 758)
+  }
+})
