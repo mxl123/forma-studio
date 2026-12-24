@@ -1,4 +1,4 @@
-import type { Design } from './Prototype'
+import type { Design } from './protoData'
 export type Role = 'owner' | 'editor' | 'commenter' | 'viewer'
 export type Status = 'draft' | 'review' | 'approved'
 export type Kind = 'app' | 'h5' | 'web'

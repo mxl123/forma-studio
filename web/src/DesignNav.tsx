@@ -15,6 +15,8 @@ import {
   Type,
   type LucideIcon,
 } from 'lucide-react'
+import { icons } from './protoArtboard'
+import { iconLabel, type IconName } from './iconCatalog'
 import { Thumbnail } from './Appearance'
 import { kinds, type Design, type Page, type Layer, type Kind } from './protoData'
 
@@ -28,14 +30,24 @@ export const symbols: Record<Kind, LucideIcon> = {
   hotspot: SquareDashedMousePointer,
 }
 
+function layerIcon(layer: Layer) {
+  return layer.type === 'icon' && layer.icon && Object.hasOwn(icons, layer.icon)
+    ? (layer.icon as IconName)
+    : undefined
+}
+
 type LayerProps = { page: Page; selected?: Layer; choose: (layer: Layer) => void }
 export function LayerList({ page, selected, choose }: LayerProps) {
   const [filter, search] = useState('')
   const active = useRef<HTMLButtonElement>(null)
   const key = filter.trim().toLowerCase()
-  const rows = [...page.elements]
-    .reverse()
-    .filter((l) => !key || [l.text, l.icon, l.id, kinds[l.type]].some((t) => t?.toLowerCase().includes(key)))
+  const rows = [...page.elements].reverse().filter((l) => {
+    if (!key) return true
+    const icon = layerIcon(l)
+    return [l.text, l.icon, l.id, kinds[l.type], icon && iconLabel(icon)].some((t) =>
+      t?.toLowerCase().includes(key),
+    )
+  })
   useEffect(() => {
     active.current?.scrollIntoView({ block: 'nearest' })
   }, [selected?.id, filter])
@@ -58,8 +70,9 @@ export function LayerList({ page, selected, choose }: LayerProps) {
       <div className="fp-tree-items">
         {!rows.length && <small>{key ? '未找到相关图层' : '在下方工具栏添加组件'}</small>}
         {rows.map((l) => {
-          const Glyph = symbols[l.type]
-          const name = l.text || l.icon || kinds[l.type]
+          const icon = layerIcon(l)
+          const Glyph = icon ? icons[icon] : symbols[l.type]
+          const name = l.text || (icon && iconLabel(icon)) || l.icon || kinds[l.type]
           return (
             <button
               key={l.id}

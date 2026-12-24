@@ -1,0 +1,95 @@
+.pc-cover {
+  display: flex;
+  width: 100%;
+  height: 100%;
+  container-type: size;
+  overflow: hidden;
+  align-items: center;
+  justify-content: center;
+  gap: 3%;
+  background: linear-gradient(
+    145deg,
+    color-mix(in srgb, var(--pc-tone) 12%, var(--paper)),
+    color-mix(in srgb, var(--pc-tone) 23%, var(--paper))
+  );
+  pointer-events: none;
+  user-select: none;
+}
+.pc-sheet {
+  display: block;
+  position: relative;
+  flex: none;
+  container-type: inline-size;
+  overflow: hidden;
+  border-radius: 4px;
+  background: #fff;
+  color: #15171c;
+  box-shadow:
+    0 0 0 0.65px #16192317,
+    0 1px 3px #1619230e,
+    0 6px 12px -5px #16192332;
+}
+.pc-sheet[data-device='app'] {
+  border-radius: 11% / 5.1%;
+}
+.pc-sheet[data-device='app']::before,
+.pc-sheet[data-device='app']::after {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #15171c;
+  border-radius: 8px;
+}
+.pc-sheet[data-device='app']::before {
+  width: 30%;
+  height: 8cqw;
+  top: 3cqw;
+}
+.pc-sheet[data-device='app']::after {
+  width: 34%;
+  height: 1.3cqw;
+  bottom: 2.4cqw;
+}
+.pc-layer {
+  position: absolute;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  line-height: 1.42;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  letter-spacing: normal;
+}
+.pc-layer img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.pc-shade {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to bottom, transparent 32%, #07141c0f 46%, #05131db0);
+}
+.pc-layer svg {
+  width: 1em;
+  height: 1em;
+  flex: none;
+}
+.pc-empty {
+  display: grid;
+  place-items: center;
+  width: min(22cqw, 68px);
+  aspect-ratio: 1;
+  border-radius: 27%;
+  border: 1px solid #ffffff38;
+  color: color-mix(in srgb, var(--pc-tone) 74%, var(--ink));
+  background: color-mix(in srgb, var(--paper) 60%, transparent);
+  box-shadow: 0 4px 10px -6px #25231f1a;
+}
+.pc-empty svg {
+  width: 52%;
+  height: 52%;
+  stroke-width: 1.5;
+}

@@ -69,6 +69,7 @@ func (s *store) api() http.Handler {
 	route("GET /api/projects", "", false, listProjects)
 	route("POST /api/projects", "", false, createProject)
 	route("GET /api/projects/{id}", "viewer", true, getProject)
+	route("GET /api/projects/{id}/cover", "viewer", false, projectCover)
 	route("PUT /api/projects/{id}", "editor", true, saveProject)
 	route("POST /api/projects/{id}/archive", "viewer", false, setArchived)
 	route("POST /api/projects/{id}/status", "editor", false, setStatus)

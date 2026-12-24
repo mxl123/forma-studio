@@ -1,0 +1,69 @@
+.fp-sheet .fp-place {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  touch-action: none;
+  cursor: crosshair;
+}
+.fp-root .fp-sheet .fp-place:focus-visible {
+  outline: 1px dashed var(--fp-blue);
+  outline-offset: 6px;
+  border-radius: inherit;
+}
+.fp-place[data-kind='text'] {
+  cursor: text;
+}
+.fp-place[data-kind='icon'] {
+  cursor: copy;
+}
+.fp-drop-hint {
+  position: absolute;
+  pointer-events: none;
+  border: 1px dashed var(--fp-blue);
+  background: color-mix(in srgb, var(--fp-blue) 8%, transparent);
+  color: var(--fp-deep);
+  display: grid;
+  place-items: center;
+  border-radius: 3px;
+}
+.fp-root textarea.fp-inline-text {
+  position: absolute;
+  z-index: 5;
+  margin: 0;
+  border: 0;
+  resize: none;
+  outline: 1.5px solid var(--fp-blue);
+  padding: 0;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  font-family: inherit;
+  line-height: 1.42;
+  background: #fff;
+  color: #282622;
+  border-radius: 2px;
+  user-select: text;
+  -webkit-user-select: text;
+  box-shadow: 0 2px 6px #0001;
+}
+.fp-mode-edit .fp-dock .fp-palette button {
+  height: 36px;
+  min-width: 36px;
+}
+.fp-mode-edit .fp-dock .fp-palette button.is-current {
+  background: var(--fp-deep);
+  color: var(--paper);
+}
+@container fp (max-width:400px) {
+  .fp-mode-edit .fp-dock .fp-palette button {
+    min-width: 32px;
+  }
+}
+@container fp (max-width:345px) {
+  .fp-mode-edit .fp-dock .fp-palette button {
+    min-width: 28px;
+  }
+}
+.app .topbar .tools :is(.save-btn, .share-btn) {
+  width: 36px;
+  padding: 0;
+}

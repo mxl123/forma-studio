@@ -1,0 +1,146 @@
+.fp-root .fp-icon-library {
+  position: absolute;
+  z-index: 12;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: min(366px, calc(100% - 16px));
+  padding: 11px;
+  border: 1px solid var(--fp-rule);
+  border-radius: 18px;
+  background: var(--paper);
+  box-shadow: var(--fp-float);
+  outline: none;
+}
+.fp-icon-library[data-dragging] {
+  opacity: 0;
+  pointer-events: none;
+}
+.fp-icon-search {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.fp-root .fp-icon-search label {
+  display: flex;
+  flex: 1;
+  flex-direction: row;
+  align-items: center;
+  min-width: 0;
+  padding-left: 10px;
+  border-radius: 10px;
+  background: var(--fp-surface);
+  color: var(--fp-muted);
+}
+.fp-icon-search label:focus-within {
+  box-shadow: inset 0 0 0 1px var(--fp-blue);
+}
+.fp-root .fp-icon-search input {
+  flex: 1;
+  min-width: 0;
+  height: 35px;
+  font-size: 13px;
+  color: var(--fp-ink);
+  border: none;
+  background: transparent;
+  padding: 0 8px;
+}
+.fp-root .fp-icon-search input:focus-visible {
+  outline: 0;
+}
+.fp-icon-search input::placeholder {
+  color: var(--fp-muted);
+}
+.fp-icon-grid {
+  display: grid;
+  gap: 2px;
+  grid-template-columns: repeat(auto-fill, minmax(40px, 1fr));
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+.fp-root .fp-icon-grid button,
+.fp-root .fp-icon-search > button {
+  height: 40px;
+  border-radius: 10px;
+  color: var(--fp-ink);
+  padding: 0;
+  -webkit-tap-highlight-color: transparent;
+}
+.fp-root .fp-icon-search > button {
+  width: 35px;
+  height: 35px;
+  color: var(--fp-muted);
+}
+.fp-icon-library .fp-icon-grid button {
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+.fp-icon-library .fp-icon-grid button:active {
+  cursor: grabbing;
+}
+.fp-root .fp-icon-grid button:focus-visible {
+  outline-offset: -2px;
+}
+.fp-root .fp-icon-grid button:hover,
+.fp-root .fp-icon-search > button:hover,
+.fp-root .fp-icon-grid button[aria-pressed='true'] {
+  background: var(--fp-tint);
+  color: var(--fp-deep);
+}
+.fp-root .fp-icon-grid small {
+  grid-column: 1 / -1;
+  padding: 15px;
+  text-align: center;
+  color: var(--fp-muted);
+}
+.fp-icon-ghost {
+  position: absolute;
+  z-index: 13;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+}
+.fp-icon-ghost svg {
+  display: block;
+  position: absolute;
+  top: -21px;
+  left: -21px;
+  width: 42px;
+  height: 42px;
+  padding: 9px;
+  border-radius: 12px;
+  color: var(--fp-deep);
+  background: var(--paper);
+  box-shadow:
+    0 0 0 1px var(--fp-rule),
+    var(--fp-float);
+}
+.fp-icon-field {
+  display: grid;
+  gap: 8px;
+}
+.fp-root .fp-icon-field .fp-icon-current {
+  padding: 0 10px;
+  gap: 10px;
+  min-height: 36px;
+  background: var(--fp-surface);
+}
+.fp-icon-current span {
+  flex: 1;
+  text-align: left;
+}
+.fp-icon-current[aria-expanded='true'] svg:last-child {
+  transform: rotate(180deg);
+}
+.fp-icon-field .fp-icon-grid {
+  max-height: 208px;
+}
+@media (pointer: coarse) {
+  .fp-root .fp-icon-search input {
+    font-size: 16px;
+  }
+}

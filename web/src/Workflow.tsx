@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useId, useRef, useState, type FormEvent } from 'react'
 import {
   CheckCircle2,
   ChevronDown,
@@ -88,6 +88,9 @@ export function ReviewInbox({
 }) {
   const [items, setItems] = useState<InboxTask[]>()
   const [expanded, expand] = useState(false)
+  const inboxRef = useRef<HTMLDivElement>(null)
+  const trigger = useRef<HTMLButtonElement>(null)
+  const panelId = useId()
   const [error, warn] = useState('')
   const serial = useRef(0)
   const refresh = useCallback(async () => {
@@ -96,6 +99,7 @@ export function ReviewInbox({
       const inbox = await api<InboxTask[]>('/reviews/inbox')
       if (n === serial.current) {
         setItems(inbox)
+        if (hideEmpty && !inbox.length) expand(false)
         warn('')
       }
     } catch (e) {
@@ -104,14 +108,41 @@ export function ReviewInbox({
         warn(message(e))
       }
     }
-  }, [])
+  }, [hideEmpty])
   useRefresh(refresh)
+  useEffect(() => {
+    if (!expanded) return
+    function outside(e: Event) {
+      if (inboxRef.current && !e.composedPath().includes(inboxRef.current)) expand(false)
+    }
+    function escape(e: KeyboardEvent) {
+      if (e.key !== 'Escape' || e.isComposing || e.defaultPrevented) return
+      // Only dismiss the inbox. Leave the sidebar and canvas mode unchanged.
+      e.preventDefault()
+      e.stopPropagation()
+      expand(false)
+      trigger.current?.focus({ preventScroll: true })
+    }
+    document.addEventListener('pointerdown', outside, true)
+    document.addEventListener('focusin', outside, true)
+    document.addEventListener('keydown', escape, true)
+    window.addEventListener('blur', outside)
+    return () => {
+      document.removeEventListener('pointerdown', outside, true)
+      document.removeEventListener('focusin', outside, true)
+      document.removeEventListener('keydown', escape, true)
+      window.removeEventListener('blur', outside)
+    }
+  }, [expanded])
   if (hideEmpty && !items?.length && !error) return null
   return (
-    <div className="wf-inbox">
+    <div className="wf-inbox" ref={inboxRef}>
       <button
+        type="button"
+        ref={trigger}
         className="wf-inbox-trigger"
         aria-expanded={expanded}
+        aria-controls={expanded ? panelId : undefined}
         onClick={() => {
           expand(!expanded)
           if (!expanded) void refresh()
@@ -123,7 +154,7 @@ export function ReviewInbox({
         <ChevronDown />
       </button>
       {expanded && (
-        <div className="wf-inbox-items">
+        <div className="wf-inbox-items" id={panelId}>
           {error ? (
             <button className="plain" onClick={refresh}>
               重新加载
@@ -134,7 +165,15 @@ export function ReviewInbox({
             <small>暂无待处理的评审</small>
           ) : (
             items.map((i) => (
-              <button key={i.id} onClick={() => open(i.projectId)} title={i.title}>
+              <button
+                type="button"
+                key={i.id}
+                onClick={() => {
+                  expand(false)
+                  open(i.projectId)
+                }}
+                title={i.title}
+              >
                 <strong>{i.title}</strong>
                 <small>
                   v{i.version}　{disciplines[i.role]}

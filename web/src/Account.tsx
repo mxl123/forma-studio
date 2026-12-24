@@ -12,7 +12,7 @@ import {
   Upload,
 } from 'lucide-react'
 import { api, kinds, initialDoc, message, sampleDoc, type Kind, type Detail, type User } from './core'
-import { makePrototype } from './Prototype'
+import { makePrototype } from './protoData'
 import { interestDesign, interestDoc, interestTitle } from './interest'
 import { Notice } from './ui'
 

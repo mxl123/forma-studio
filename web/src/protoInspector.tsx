@@ -2,7 +2,7 @@ import { BehaviorInspector, JumpControl } from './BehaviorInspector'
 import { PreviewControl, type PreviewProps } from './LogicEditor'
 import { LayerList } from './DesignNav'
 import { useEffect, useRef, useState } from 'react'
-import { ArrowDown, ArrowUp, Check, Copy, Plus, Trash2, Upload, X } from 'lucide-react'
+import { ArrowDown, ArrowUp, Check, Copy, Fingerprint, Plus, Trash2, Upload, X } from 'lucide-react'
 import {
   bound,
   clamp,
@@ -19,7 +19,7 @@ import {
   type Layer,
   type Page,
 } from './protoData'
-import { icons } from './protoArtboard'
+import { IconField } from './IconPalette'
 
 type PanelProps = PreviewProps & {
   page: Page
@@ -294,7 +294,7 @@ function PageControl({ design, wide, page, save, changePage, go }: PanelProps) {
             set={(height) => changeSize({ ...page, height })}
           />
         </div>
-        <small>更改尺寸时，越界的图层会移回页面内。</small>
+
         <div className="fp-row">
           <button title="页面前移" disabled={!index} onClick={() => shift(-1)}>
             <ArrowUp size={16} />
@@ -309,10 +309,12 @@ function PageControl({ design, wide, page, save, changePage, go }: PanelProps) {
             <Trash2 size={16} />
           </button>
         </div>
-        <button className="fp-add" disabled={pages.length >= 50} onClick={() => add(false)}>
-          <Plus size={15} />
-          新建页面
-        </button>
+        {!wide && (
+          <button className="fp-add" disabled={pages.length >= 50} onClick={() => add(false)}>
+            <Plus size={15} />
+            新建页面
+          </button>
+        )}
       </div>
       {!wide && (
         <div className="fp-block">
@@ -338,6 +340,7 @@ function LayerControl({ model, props }: { model: Layer; props: PanelProps }) {
   const { page, changePage, changeLayer, copy, remove } = props
   const l = { ...defaults[model.type], ...model }
   const text = ['text', 'button', 'input'].includes(l.type)
+  const [showId, reference] = useState(false)
   const index = page.elements.indexOf(model)
   function shift(dir: number) {
     const elements = page.elements.filter((v) => v !== model)
@@ -350,10 +353,10 @@ function LayerControl({ model, props }: { model: Layer; props: PanelProps }) {
   return (
     <>
       <div className="fp-block">
-        <div className="layer-reference">
-          图层 ID <code title={model.id}>{model.id}</code>
-        </div>
         <div className="fp-row">
+          <button title="图层 ID" aria-expanded={showId} onClick={() => reference(!showId)}>
+            <Fingerprint size={16} />
+          </button>
           <button title="上移一层" disabled={index === page.elements.length - 1} onClick={() => shift(1)}>
             <ArrowUp size={16} />
           </button>
@@ -367,6 +370,12 @@ function LayerControl({ model, props }: { model: Layer; props: PanelProps }) {
             <Trash2 size={16} />
           </button>
         </div>
+        {showId && (
+          <div className="layer-reference">
+            <code title={model.id}>{model.id}</code>
+          </div>
+        )}
+        {l.type === 'icon' && <IconField icon={l.icon} change={(icon) => set({ icon })} />}
         <div className="fp-pair">
           <NumberField name="X" value={l.x} max={page.width - l.w} set={(x) => set({ x })} />
           <NumberField name="Y" value={l.y} max={page.height - l.h} set={(y) => set({ y })} />
@@ -389,16 +398,6 @@ function LayerControl({ model, props }: { model: Layer; props: PanelProps }) {
       {l.type === 'image' && <ImageControl model={model} set={changeLayer} />}
       {l.type !== 'hotspot' && (
         <div className="fp-block">
-          {l.type === 'icon' && (
-            <label>
-              图标
-              <select value={l.icon} onChange={(e) => set({ icon: e.target.value })}>
-                {Object.keys(icons).map((key) => (
-                  <option key={key}>{key}</option>
-                ))}
-              </select>
-            </label>
-          )}
           <div className="fp-pair">
             {(text || l.type === 'icon') && (
               <NumberField

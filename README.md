@@ -48,7 +48,13 @@ Visit [http://127.0.0.1:7821](http://127.0.0.1:7821). The Go executable embeds t
 
 ## Try an interaction
 
-**No account needed.** Open the sample and click **演示** (Play). On the members screen, choose **邀请成员** (Invite member), select **可评论** (Can comment), then open **预览邀请** (Preview). Go back and change the permission. The preview updates without sending an invitation. Sample edits last until you reload.
+**Start in My Projects (我的项目).** Sign in to browse your own and shared projects in grid or list view. Press `/` to search the current filter. Click the Forma logo in a project to return here. Direct links still open the requested project or shared version.
+
+**No account needed for the demo.** Open the sample card and click the play triangle. On the members screen, choose **邀请成员** (Invite member), select **可评论** (Can comment), then open **预览邀请** (Preview). Go back and change the permission. The preview updates without sending an invitation. Sample edits last until you reload.
+
+**Place a layer.** Open Design with the pencil. Press `T`, then click on the artboard and type. Press Enter to finish or Escape to cancel. Press `O` to preview the icons and drag one into place. On touchscreens, tap an icon and then tap the artboard. Right-click a layer for its actions or choose **画板操作** for the artboard menu.
+
+![The icon picker next to a study room booking screen](docs/rooms-icons.png)
 
 For a more involved example, sign in and choose **新建项目 → 交互示例** (New project → Interactive example). You can also [download the example JSON](docs/examples/interest-interactive.json) and import it as a private draft.
 

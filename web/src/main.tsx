@@ -1,5 +1,5 @@
 import { CanvasConflict } from './CanvasConflict'
-import { useEffect, useRef, useState, Activity, lazy, Suspense } from 'react'
+import { useEffect, useRef, useState, Activity, lazy, Suspense, Component, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
 import {
   PanelLeft,
@@ -43,7 +43,6 @@ import {
   type Tab,
   type Status,
 } from './core'
-import { Prototype } from './Prototype'
 import { LayerList } from './DesignNav'
 import { ProjectSpace, DeviceIcon } from './ProjectSpace'
 import { invitationDesign, invitationDoc, invitationThreads } from './invitation'
@@ -60,7 +59,9 @@ import { equalDesign } from './canvasMerge'
 import { Appearance, Thumbnail } from './Appearance'
 import './style.css'
 import './studio.css'
+import ProjectHome from './ProjectHome'
 
+const Prototype = lazy(async () => ({ default: (await import('./Prototype')).Prototype }))
 const Delivery = lazy(async () => ({ default: (await import('./Delivery')).Delivery }))
 const Reconcile = lazy(async () => ({ default: (await import('./Delivery')).Reconcile }))
 const ReviewModal = lazy(async () => ({ default: (await import('./Delivery')).ReviewModal }))
@@ -85,6 +86,28 @@ const tabs: [Tab, string, typeof FileText][] = [
 const j = (p: string) => encodeURIComponent(p)
 const mobile = () => matchMedia('(max-width: 960px)').matches
 
+// A tab left open over a deployment may request an old asset. Keep the
+// workspace and its pending saves mounted, and let the user decide when to reload.
+class WorkspaceSection extends Component<{ children: ReactNode }> {
+  state = { failed: false }
+  static getDerivedStateFromError() {
+    return { failed: true }
+  }
+  render() {
+    if (this.state.failed)
+      return (
+        <div className="loading" role="alert" style={{ minHeight: '100%', padding: 16, flexWrap: 'wrap' }}>
+          <span>此区域加载失败，请确认修改已同步后刷新。</span>
+          <button className="soft" onClick={() => location.reload()}>
+            <RefreshCw />
+            刷新页面
+          </button>
+        </div>
+      )
+    return <Suspense fallback={<Loading />}>{this.props.children}</Suspense>
+  }
+}
+
 function App() {
   const [landing, land] = useState<Tab>('design')
   const [hash, setHash] = useState(location.hash)
@@ -93,6 +116,9 @@ function App() {
   const [projects, setProjects] = useState<Project[]>([])
   const [d, setDetail] = useState<Detail | null>(null)
   const [error, setError] = useState('')
+  const leaveCheck = useRef<(() => boolean) | undefined>(undefined)
+  const afterLogin = useRef(false)
+  const refreshID = useRef(0)
   const [auth, setAuth] = useState<'signup' | 'login'>()
   const [creating, setCreating] = useState(false)
   const [copy, setCopy] = useState<Detail>()
@@ -116,6 +142,10 @@ function App() {
     }
     try {
       if (d) await api('/projects/' + d.id + '/versions')
+      else {
+        refreshID.current++
+        setProjects(await api<Project[]>('/projects'))
+      }
       lock(false)
       renewWarn('')
     } catch (e) {
@@ -128,14 +158,28 @@ function App() {
   const [retry, setRetry] = useState(0)
   const shared = route === 'share'
   useEffect(() => {
-    const go = () => setHash(location.hash)
+    const go = () => {
+      if (hash === location.hash) return
+      // Activity disconnects workspace effects while re-authenticating.
+      // Keep its draft mounted until the user signs back in or explicitly discards it.
+      if (locked || (leaveCheck.current && !leaveCheck.current())) {
+        history.pushState(null, '', hash || '/')
+        return
+      }
+      land('design')
+      setAuth(undefined)
+      afterLogin.current = false
+      setCreating(false)
+      setCopy(undefined)
+      setHash(location.hash)
+    }
     window.addEventListener('hashchange', go)
     return () => window.removeEventListener('hashchange', go)
-  }, [])
+  }, [hash, locked])
   function visit(id?: string, target: Tab = 'design') {
     land(target)
-    const next = id ? '#project/' + id : ''
-    history.replaceState(null, '', next || '/')
+    const next = id === 'sample' ? '#sample' : id ? '#project/' + id : ''
+    if (next !== location.hash) history.pushState(null, '', next || '/')
     setHash(next)
     setRetry((n) => n + 1)
   }
@@ -165,19 +209,15 @@ function App() {
           setAuth('login')
           return
         }
-        setDetail(example)
+        if (hash === '#sample') setDetail(example)
         return
       }
       const list = await api<Project[]>('/projects')
       if (!live) return
       setProjects(list)
-      const id = route === 'project' ? code : list[0]?.id
-      if (!id) return
-      const item = await api<Detail>('/projects/' + j(id))
-      if (live) {
-        setDetail(item)
-        history.replaceState(null, '', '#project/' + item.id)
-      }
+      if (route !== 'project') return
+      const item = await api<Detail>('/projects/' + j(code))
+      if (live) setDetail(item)
     }
     load()
       .catch((e) => {
@@ -217,10 +257,11 @@ function App() {
     let stop = false
     const refresh = async () => {
       if (document.hidden) return
-      const list = await api<Project[]>('/projects').catch(() => [])
-      if (!stop && list.length) visit(list[0].id)
+      const seq = ++refreshID.current
+      const list = await api<Project[]>('/projects').catch(() => undefined)
+      if (!stop && list && refreshID.current === seq) setProjects(list)
     }
-    const timer = setInterval(refresh, 6000)
+    const timer = setInterval(refresh, 15000)
     document.addEventListener('visibilitychange', refresh)
     return () => {
       stop = true
@@ -242,13 +283,24 @@ function App() {
     setAuth(undefined)
     setMe(u)
     setRetry((n) => n + 1)
-    if (copy) setCreating(true)
+    if (hash === '#sample') {
+      history.replaceState(null, '', '/')
+      setHash('')
+    }
+    if (copy || afterLogin.current) setCreating(true)
+    afterLogin.current = false
   }
   function openAuth(item?: Detail, signup = false) {
     setCopy(item)
     setAuth(signup ? 'signup' : 'login')
   }
-  const create = () => (me ? setCreating(true) : openAuth(undefined, true))
+  function create() {
+    if (me) setCreating(true)
+    else {
+      afterLogin.current = true
+      openAuth(undefined, true)
+    }
+  }
   const privateError = (e: unknown) => {
     if (e instanceof ApiError && e.status === 404) {
       setError(message(e))
@@ -258,7 +310,23 @@ function App() {
   if (!ready) return <Loading />
   return (
     <>
-      {error || !d ? (
+      {!error && !d && !route ? (
+        <Activity mode={locked ? 'hidden' : 'visible'}>
+          <ProjectHome
+            projects={projects}
+            me={me ?? null}
+            example={example}
+            visit={visit}
+            create={create}
+            login={() => openAuth()}
+            logout={logout}
+            archive={(id, archived) => {
+              refreshID.current++
+              setProjects((prev) => prev.map((p) => (p.id === id ? { ...p, archived } : p)))
+            }}
+          />
+        </Activity>
+      ) : error || !d ? (
         <main className="welcome">
           <section>
             <Logo />
@@ -274,7 +342,7 @@ function App() {
                   返回工作空间
                 </button>
               </>
-            ) : !me ? (
+            ) : (
               <>
                 <h1>请先登录</h1>
                 <p>仅受邀的成员可以打开这个项目。</p>
@@ -282,19 +350,7 @@ function App() {
                   登录
                 </button>{' '}
                 <button className="soft" onClick={() => visit()}>
-                  查看示例
-                </button>
-              </>
-            ) : (
-              <>
-                <h1>你好，{me.name}</h1>
-                <p>创建第一个项目，从空白画布、旅行模板或已有的交付文件开始。</p>
-                <button className="primary large" onClick={create}>
-                  <Plus />
-                  新建项目
-                </button>{' '}
-                <button className="soft large" onClick={logout}>
-                  退出账号
+                  返回首页
                 </button>
               </>
             )}
@@ -305,6 +361,7 @@ function App() {
           <Workspace
             key={d.id}
             {...{ me, projects, setProjects, visit, logout, openAuth, create, shared, privateError }}
+            leaveCheck={leaveCheck}
             initial={d}
             landing={landing}
           />
@@ -336,6 +393,7 @@ function App() {
           title="欢迎使用 Forma"
           close={() => {
             setAuth(undefined)
+            afterLogin.current = false
             setCopy(undefined)
           }}
         >
@@ -357,6 +415,7 @@ function App() {
   )
 }
 type WorkspaceProps = {
+  leaveCheck: { current: (() => boolean) | undefined }
   landing: Tab
   initial: Detail
   me?: User | null
@@ -371,6 +430,7 @@ type WorkspaceProps = {
 }
 type Dialog = 'projects' | 'keys' | 'password' | 'share' | 'mcp' | 'save' | 'rename' | 'conflict' | 'account'
 function Workspace({
+  leaveCheck,
   landing,
   initial,
   me,
@@ -569,8 +629,11 @@ function Workspace({
     pendingVersion.current = ''
     setProjects([{ ...next, archived: currentArchived }, ...projects.filter((p) => p.id !== next.id)])
   }
+  function pendingEdits() {
+    return (demo ? dirty : unsynced) || !!document.querySelector('.fp-inline-text')
+  }
   function leave() {
-    return !(demo ? dirty : unsynced) || confirm('本页仍有未同步的修改。确定离开？')
+    return !pendingEdits() || confirm('本页仍有未同步的修改。确定离开？')
   }
   async function reloadThreads() {
     const items = await api<Thread[]>(path + '/threads')
@@ -788,7 +851,7 @@ function Workspace({
   }, [path])
   useEffect(() => {
     const before = (event: BeforeUnloadEvent) => {
-      if (demo ? dirty : unsynced) {
+      if (pendingEdits()) {
         event.preventDefault()
         event.returnValue = true
       }
@@ -803,9 +866,11 @@ function Workspace({
         if (mobile()) showRight(false)
       }
     }
+    leaveCheck.current = leave
     window.addEventListener('keydown', key)
     window.addEventListener('beforeunload', before)
     return () => {
+      leaveCheck.current = undefined
       window.removeEventListener('keydown', key)
       window.removeEventListener('beforeunload', before)
     }
@@ -835,10 +900,10 @@ function Workspace({
             <button
               className="bare"
               onClick={() => {
-                if (shared) visit()
-                else toggleLeft()
+                if (shared || leave()) visit()
               }}
-              aria-label={shared ? '进入 Forma' : '展开或收起侧边栏'}
+              title="返回我的项目"
+              aria-label="返回我的项目"
             >
               <Logo />
             </button>
@@ -897,9 +962,14 @@ function Workspace({
           ) : (
             <>
               {dirty ? (
-                <button className="save-btn" onClick={openSave} disabled={!allowed} title="保存版本 (⌘S)">
+                <button
+                  className="save-btn"
+                  aria-label="保存版本"
+                  onClick={openSave}
+                  disabled={!allowed}
+                  title="保存版本 (⌘S)"
+                >
                   <Save />
-                  保存
                 </button>
               ) : (
                 <button
@@ -910,7 +980,12 @@ function Workspace({
                   {demo ? '示例' : <CloudCheck />} v{d.version}
                 </button>
               )}
-              <button className="ai-button" title="连接 AI 客户端" onClick={() => requireAccount('mcp')}>
+              <button
+                className="ai-button"
+                aria-label="连接 AI"
+                title="连接 AI 客户端"
+                onClick={() => requireAccount('mcp')}
+              >
                 <Sparkles />
                 <span>连接 AI</span>
               </button>
@@ -934,9 +1009,13 @@ function Workspace({
                   {members.length > 3 && <span>+{members.length - 3}</span>}
                 </button>
               )}
-              <button className="primary share-btn" title="分享项目" onClick={() => requireAccount('share')}>
+              <button
+                className="primary share-btn"
+                aria-label="分享项目"
+                title="分享项目"
+                onClick={() => requireAccount('share')}
+              >
                 <Share />
-                <span>分享</span>
               </button>
               {!immersive && (
                 <button
@@ -1132,27 +1211,29 @@ function Workspace({
         )}
         <div className="center">
           {tab === 'design' ? (
-            <Prototype
-              projectId={editing && !demo ? d.id : undefined}
-              design={d.design}
-              onChange={canvas.edit}
-              canEdit={allowed}
-              canComment={comment}
-              pins={pins}
-              activePin={active}
-              onPin={(id) => {
-                if (id === 'pending') {
-                  select(undefined)
-                  focus(id)
-                } else choose(threads.find((t) => t.id === id))
-                discussion()
-              }}
-              onAddPin={(point) => mark({ type: 'page', ...point })}
-              onImmersive={full}
-              focusPage={page}
-              onPage={setSelectedPage}
-              onLayer={pick}
-            />
+            <WorkspaceSection key="design">
+              <Prototype
+                projectId={editing && !demo ? d.id : undefined}
+                design={d.design}
+                onChange={canvas.edit}
+                canEdit={allowed}
+                canComment={comment}
+                pins={pins}
+                activePin={active}
+                onPin={(id) => {
+                  if (id === 'pending') {
+                    select(undefined)
+                    focus(id)
+                  } else choose(threads.find((t) => t.id === id))
+                  discussion()
+                }}
+                onAddPin={(point) => mark({ type: 'page', ...point })}
+                onImmersive={full}
+                focusPage={page}
+                onPage={setSelectedPage}
+                onLayer={pick}
+              />
+            </WorkspaceSection>
           ) : tab === 'doc' ? (
             <DocumentView
               onPreview={setReadingView}
@@ -1166,7 +1247,7 @@ function Workspace({
               openPage={openPage}
             />
           ) : (
-            <Suspense fallback={<Loading />}>
+            <WorkspaceSection key="delivery">
               <Delivery
                 preview={
                   demo
@@ -1197,7 +1278,7 @@ function Workspace({
                   show('save')
                 }}
               />
-            </Suspense>
+            </WorkspaceSection>
           )}
         </div>
         {!shared && (
@@ -1262,10 +1343,15 @@ function Workspace({
             {[
               ['保存版本', '⌘ S'],
               ['发送讨论', '⌘ Enter'],
-              ['退出演示或设计', 'Esc'],
+              ['选择工具', 'V'],
+              ['文本、矩形、图片、图标', 'T / R / I / O'],
+              ['按钮、输入框、热区', 'B / U / H'],
+              ['取消工具或退出当前模式', 'Esc'],
+              ['画板快捷菜单', 'Shift F10'],
               ['设计时撤销', '⌘ Z'],
               ['设计时重做', '⌘ Shift Z'],
-              ['复制所选图层', '⌘ D'],
+              ['创建副本', '⌘ D'],
+              ['复制、粘贴图层', '⌘ C / ⌘ V'],
               ['移动图层 1 像素', '方向键'],
               ['移动图层 10 像素', 'Shift 方向键'],
               ['删除图层', 'Delete'],
@@ -1366,7 +1452,7 @@ function Workspace({
       )}
       {modal === 'conflict' && remote && (
         <Modal title="项目已有更新" close={modalClose}>
-          <Suspense fallback={<Loading />}>
+          <WorkspaceSection key="reconcile">
             <Reconcile
               key={remote.version}
               base={baseline}
@@ -1383,11 +1469,11 @@ function Workspace({
                 modalClose()
               }}
             />
-          </Suspense>
+          </WorkspaceSection>
         </Modal>
       )}
       {old && (
-        <Suspense fallback={<Loading />}>
+        <WorkspaceSection key="review">
           <ReviewModal
             past={old}
             now={d}
@@ -1398,7 +1484,7 @@ function Workspace({
               pointTo(undefined)
             }}
           />
-        </Suspense>
+        </WorkspaceSection>
       )}
       {modal === 'password' && (
         <Modal title="修改密码" close={modalClose}>

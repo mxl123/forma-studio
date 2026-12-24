@@ -1,0 +1,74 @@
+.fp-canvas-menu {
+  position: fixed;
+  inset: auto;
+  z-index: 30;
+  margin: 0;
+  padding: 5px;
+  width: 228px;
+  height: fit-content;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  color: var(--fp-ink);
+  background: var(--paper);
+  background: color-mix(in srgb, var(--paper) 94%, transparent);
+  -webkit-backdrop-filter: blur(22px) saturate(145%);
+  backdrop-filter: blur(22px) saturate(145%);
+  border: 1px solid var(--fp-rule);
+  border-radius: 14px;
+  box-shadow: var(--fp-float);
+  user-select: none;
+  -webkit-user-select: none;
+}
+.fp-canvas-menu [role='separator'] {
+  height: 1px;
+  margin: 5px 6px;
+  background: var(--fp-rule);
+}
+.fp-root .fp-canvas-menu button {
+  display: flex;
+  justify-content: flex-start;
+  gap: 10px;
+  width: 100%;
+  min-height: 34px;
+  padding: 5px 10px;
+  border-radius: 9px;
+  font-size: 13px;
+  font-weight: 500;
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  transition: none;
+}
+.fp-canvas-menu kbd {
+  margin-left: auto;
+  color: var(--fp-muted);
+  font: inherit;
+  font-size: 12px;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.fp-root .fp-canvas-menu button[data-danger] {
+  color: var(--fp-red);
+}
+.fp-root .fp-canvas-menu button:focus-visible {
+  outline: 1px solid var(--fp-deep);
+  outline-offset: -1px;
+}
+.fp-root .fp-canvas-menu button:enabled:is(:focus-visible, :active) {
+  background-color: var(--fp-tint);
+}
+@media (hover: hover) {
+  .fp-root .fp-canvas-menu:not(:has(button:focus-visible)) button:enabled:hover {
+    background-color: var(--fp-tint);
+  }
+}
+@media (pointer: coarse) {
+  .fp-root .fp-canvas-menu button {
+    min-height: 44px;
+    font-size: 14px;
+  }
+  .fp-canvas-menu kbd {
+    display: none;
+  }
+}

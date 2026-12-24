@@ -108,6 +108,7 @@ export type Tool = 'select' | 'pan' | 'pin'
 export type Point = { pageId: string; x: number; y: number }
 export type Pin = Point & { id: string; number: number }
 type BoardProps = {
+  overlay?: React.ReactNode
   page: Page
   scale: number
   mode: Mode
@@ -239,7 +240,7 @@ export function Artboard(props: BoardProps) {
   const [drawing, setDrawing] = useState<Layer>()
   const sel = drawing || page.elements.find((l) => l.id === selected)
   function start(e: PointerEvent, l: Layer, resize = false) {
-    if (!edit || tool === 'pan' || e.button !== 0) return
+    if (!edit || tool === 'pan' || e.button !== 0 || e.ctrlKey) return
     e.stopPropagation()
     e.currentTarget.setPointerCapture(e.pointerId)
     choose(l.id)
@@ -379,6 +380,7 @@ export function Artboard(props: BoardProps) {
           {page.device === 'app' && <StatusBar dark={statusLight} />}
         </div>
       </div>
+      {props.overlay}
       {sel && !play && tool === 'select' && (
         <div
           className="fp-outline"
