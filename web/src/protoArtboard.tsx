@@ -1,7 +1,8 @@
 import { display, inputValue, invalidInput, type Logic } from './logic'
 import { present, visible, type Playback } from './behavior'
 import { assetURL } from './assets'
-import { memo, useRef, useState, type CSSProperties, type PointerEvent } from 'react'
+import { memo, type CSSProperties } from 'react'
+import { bounds, members, type Box } from './layerActions'
 import {
   House,
   Compass,
@@ -53,7 +54,7 @@ import {
   BatteryFull,
   Signal,
 } from 'lucide-react'
-import { bound, clamp, defaults, kinds, type Layer, type Page } from './protoData'
+import { defaults, kinds, type Layer, type Page } from './protoData'
 
 export const icons = {
   House,
@@ -104,7 +105,7 @@ export const icons = {
   Play,
 }
 export type Mode = 'review' | 'play' | 'edit'
-export type Tool = 'select' | 'pan' | 'pin'
+export type Tool = 'select' | 'pan' | 'pin' | 'marquee'
 export type Point = { pageId: string; x: number; y: number }
 export type Pin = Point & { id: string; number: number }
 type BoardProps = {
@@ -118,7 +119,8 @@ type BoardProps = {
   selected?: string
   showLinks: boolean
   choose: (layerId?: string) => void
-  change: (layer: Layer) => void
+  selection?: string[]
+  marquee?: Box
   playback: Playback
   busy: boolean
   logic: Logic
@@ -210,7 +212,6 @@ const Visual = memo(function Visual({
   )
 })
 
-type Drag = { pointer: number; startX: number; startY: number; base: Layer; resize: boolean }
 export function Artboard(props: BoardProps) {
   const {
     page,
@@ -219,7 +220,6 @@ export function Artboard(props: BoardProps) {
     tool,
     selected,
     choose,
-    change,
     playback,
     logic,
     busy,
@@ -236,37 +236,12 @@ export function Artboard(props: BoardProps) {
   const edit = mode === 'edit',
     play = mode === 'play',
     placing = tool === 'pin' && mode === 'review'
-  const drag = useRef<Drag | null>(null)
-  const [drawing, setDrawing] = useState<Layer>()
-  const sel = drawing || page.elements.find((l) => l.id === selected)
-  function start(e: PointerEvent, l: Layer, resize = false) {
-    if (!edit || tool === 'pan' || e.button !== 0 || e.ctrlKey) return
-    e.stopPropagation()
-    e.currentTarget.setPointerCapture(e.pointerId)
-    choose(l.id)
-    drag.current = { pointer: e.pointerId, startX: e.clientX, startY: e.clientY, base: l, resize }
-  }
-  function move(e: PointerEvent, finish = false) {
-    const d = drag.current
-    if (!d || d.pointer !== e.pointerId) return
-    const dx = Math.round((e.clientX - d.startX) / scale)
-    const dy = Math.round((e.clientY - d.startY) / scale)
-    const { base: b, resize } = d
-    const result = bound(
-      resize
-        ? {
-            ...b,
-            w: clamp(b.w + dx, 1, page.width - b.x),
-            h: clamp(b.h + dy, 1, page.height - b.y),
-          }
-        : { ...b, x: b.x + dx, y: b.y + dy },
-      page,
-    )
-    if (finish) {
-      drag.current = null
-      setDrawing(undefined)
-      if (b.x !== result.x || b.y !== result.y || b.w !== result.w || b.h !== result.h) change(result)
-    } else setDrawing(result)
+  const selectedItems = members(page, props.selection ?? []).filter((l) => !l.hidden)
+  const sel = selectedItems.length ? bounds(selectedItems) : undefined
+  const multi = selectedItems.length > 1
+  const locked = selectedItems.some((l) => l.locked)
+  function boxStyle(b: Box) {
+    return { left: b.x * scale, top: b.y * scale, width: b.w * scale, height: b.h * scale }
   }
   const statusLight = page.elements.some(
     (l) => visible(playback, l) && l.type === 'image' && l.y < 10 && l.w >= page.width * 0.95,
@@ -276,12 +251,6 @@ export function Artboard(props: BoardProps) {
       className={'fp-sheet' + (page.device === 'app' ? ' fp-phone' : '')}
       data-page={page.id}
       style={{ width: page.width * scale, height: page.height * scale, '--fp-zoom': scale } as CSSProperties}
-      onPointerMove={(moveEvent) => move(moveEvent)}
-      onPointerUp={(e) => move(e, true)}
-      onPointerCancel={() => {
-        drag.current = null
-        setDrawing(undefined)
-      }}
       onClick={(e) => {
         if (placing) {
           const rect = e.currentTarget.getBoundingClientRect()
@@ -291,7 +260,7 @@ export function Artboard(props: BoardProps) {
             x: fraction((e.clientX - rect.left) / rect.width),
             y: fraction((e.clientY - rect.top) / rect.height),
           })
-        } else if (!play && tool === 'select') choose()
+        } else if (!play && !edit && tool === 'select') choose()
       }}
     >
       <div className="fp-mask">
@@ -299,8 +268,8 @@ export function Artboard(props: BoardProps) {
           className="fp-art"
           style={{ width: page.width, height: page.height, transform: 'scale(' + scale + ')' }}
         >
-          {page.elements.map((layer) => {
-            const l = drawing?.id === layer.id ? drawing : layer
+          {page.elements.map((l) => {
+            if (l.hidden) return null
             const behavior = display(logic, l)
             const hidden = !visible(playback, l) || !behavior.show
             if (!behavior.show && selected !== l.id) return null
@@ -347,7 +316,7 @@ export function Artboard(props: BoardProps) {
                 aria-pressed={wiring ? l.id === selected : actionable ? view.pressed : undefined}
                 aria-disabled={actionable ? disabled : undefined}
                 aria-live={play && l.behavior?.kind === 'hint' ? 'polite' : undefined}
-                onPointerDown={(e) => start(e, l)}
+                data-locked={l.locked || undefined}
                 onKeyDown={(e) => {
                   if (focusable && (e.key === 'Enter' || e.key === ' ')) {
                     e.preventDefault()
@@ -358,7 +327,7 @@ export function Artboard(props: BoardProps) {
                   if (actionable && !busy && behavior.enabled) trigger(l)
                   else if (tool === 'select' && !play) {
                     e.stopPropagation()
-                    choose(l.id)
+                    if (!edit) choose(l.id)
                   }
                 }}
               >
@@ -382,26 +351,21 @@ export function Artboard(props: BoardProps) {
       </div>
       {props.overlay}
       {sel && !play && tool === 'select' && (
-        <div
-          className="fp-outline"
-          style={{
-            left: sel.x * scale,
-            top: sel.y * scale,
-            width: sel.w * scale,
-            height: sel.h * scale,
-          }}
-        >
-          {edit && (
-            <button
-              className="fp-resize"
-              aria-label="拖动调整大小"
-              title="拖动调整大小"
-              onClick={(e) => e.stopPropagation()}
-              onPointerDown={(e) => start(e, sel, true)}
-            />
-          )}
-        </div>
+        <>
+          {multi && selectedItems.map((l) => <div key={l.id} className="fp-part" style={boxStyle(l)} />)}
+          <div className="fp-outline" data-locked={locked || undefined} style={boxStyle(sel)}>
+            {edit && props.selection?.length === 1 && !locked && (
+              <button
+                className="fp-resize"
+                aria-label="拖动调整大小"
+                title="拖动调整大小"
+                onClick={(e) => e.stopPropagation()}
+              />
+            )}
+          </div>
+        </>
       )}
+      {props.marquee && <div className="fp-marquee" style={boxStyle(props.marquee)} />}
       {mode === 'review' &&
         !wiring &&
         pins.map((p) => (

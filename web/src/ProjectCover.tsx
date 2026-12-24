@@ -36,6 +36,7 @@ function preview(design: Design, projectId?: string) {
       const unit = (n: number) => (n * 100) / page.width + 'cqw'
       const layers = page.elements.map((layer) => {
         if (
+          layer.hidden ||
           layer.type === 'hotspot' ||
           layer.x >= page.width ||
           layer.y >= page.height ||

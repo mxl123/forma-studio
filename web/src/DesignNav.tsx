@@ -1,8 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import {
-  ArrowUpRight,
-  Eye,
-  Zap,
+  ListChecks,
   CirclePlay,
   Image,
   Layers,
@@ -17,6 +15,8 @@ import {
 } from 'lucide-react'
 import { icons } from './protoArtboard'
 import { iconLabel, type IconName } from './iconCatalog'
+import { LayerRow } from './LayerRow'
+import type { LayerControls } from './layerActions'
 import { PageRow } from './PageRow'
 import type { RunPage } from './pageActions'
 import { Thumbnail } from './Appearance'
@@ -38,26 +38,50 @@ function layerIcon(layer: Layer) {
     : undefined
 }
 
-type LayerProps = { page: Page; selected?: Layer; choose: (layer: Layer) => void }
-export function LayerList({ page, selected, choose }: LayerProps) {
+type LayerProps = { page: Page; selected?: Layer; choose: (layer: Layer) => void; controls?: LayerControls }
+export function LayerList({ page, selected, choose, controls }: LayerProps) {
+  const [multi, toggle] = useState(false)
+  const selection = new Set(controls?.ids ?? (selected ? [selected.id] : []))
+  const lockedGroups = new Set(page.elements.filter((l) => l.locked && l.groupId).map((l) => l.groupId))
+  function fixed(layer: Layer) {
+    return !!layer.locked || lockedGroups.has(layer.groupId)
+  }
+  const fixedSelection = page.elements.some((l) => selection.has(l.id) && fixed(l))
   const [filter, search] = useState('')
   const active = useRef<HTMLButtonElement>(null)
+  const activeId = selected?.id ?? controls?.ids.at(-1)
   const key = filter.trim().toLowerCase()
   const rows = [...page.elements].reverse().filter((l) => {
     if (!key) return true
     const icon = layerIcon(l)
-    return [l.text, l.icon, l.id, kinds[l.type], icon && iconLabel(icon)].some((t) =>
+    return [l.name, l.text, l.icon, l.id, kinds[l.type], icon && iconLabel(icon)].some((t) =>
       t?.toLowerCase().includes(key),
     )
   })
+  const order = rows.map((l) => l.id)
   useEffect(() => {
     active.current?.scrollIntoView({ block: 'nearest' })
-  }, [selected?.id, filter])
+  }, [activeId, filter])
   return (
     <section className="fp-tree" aria-label="图层列表">
       <div className="fp-nav-heading">
         <Layers size={16} />
-        图层<small>{page.elements.length}</small>
+        图层
+        <small>
+          {selection.size > 1 ? selection.size + ' / ' + page.elements.length : page.elements.length}
+        </small>
+        {controls && (
+          <button
+            type="button"
+            className="layer-multi"
+            aria-label="多选图层"
+            aria-pressed={multi}
+            title={multi ? '退出多选' : '多选图层'}
+            onClick={() => toggle(!multi)}
+          >
+            <ListChecks size={16} />
+          </button>
+        )}
       </div>
       <label className="fp-search">
         <Search size={15} />
@@ -71,25 +95,32 @@ export function LayerList({ page, selected, choose }: LayerProps) {
       </label>
       <div className="fp-tree-items">
         {!rows.length && <small>{key ? '未找到相关图层' : '在下方工具栏添加组件'}</small>}
-        {rows.map((l) => {
+        {rows.map((l, i) => {
           const icon = layerIcon(l)
-          const Glyph = icon ? icons[icon] : symbols[l.type]
-          const name = l.text || (icon && iconLabel(icon)) || l.icon || kinds[l.type]
+          const name =
+            l.name ||
+            l.text?.trim().replace(/\s+/gu, ' ') ||
+            (icon && iconLabel(icon)) ||
+            l.icon ||
+            kinds[l.type]
+          const current = selection.has(l.id)
           return (
-            <button
+            <LayerRow
               key={l.id}
-              type="button"
-              ref={selected === l ? active : undefined}
-              aria-current={selected === l ? 'true' : undefined}
-              title={name + ' · ' + l.id}
-              onClick={() => choose(l)}
-            >
-              <Glyph size={15} />
-              <span>{name}</span>
-              {l.visibleWhen && <Eye aria-label="有显示条件" size={13} />}
-              {l.behavior && <Zap aria-label="已绑定交互" size={13} />}
-              {l.link && <ArrowUpRight aria-label="页面跳转" size={13} />}
-            </button>
+              page={page}
+              layer={l}
+              name={name}
+              glyph={icon ? icons[icon] : symbols[l.type]}
+              active={activeId === l.id ? active : undefined}
+              selected={current}
+              multi={multi}
+              blockDrag={current ? fixedSelection : fixed(l)}
+              controls={controls}
+              order={order}
+              choose={choose}
+              groupStart={!!l.groupId && rows[i - 1]?.groupId !== l.groupId}
+              groupEnd={!!l.groupId && rows[i + 1]?.groupId !== l.groupId}
+            />
           )
         })}
       </div>
@@ -98,7 +129,7 @@ export function LayerList({ page, selected, choose }: LayerProps) {
 }
 
 type Props = LayerProps & { design: Design; run: RunPage; create: () => void }
-export function DesignNav({ design, page, selected, run, create, choose }: Props) {
+export function DesignNav({ design, page, selected, run, create, choose, controls }: Props) {
   const active = useRef<HTMLButtonElement>(null)
   useEffect(() => {
     active.current?.scrollIntoView({ block: 'nearest' })
@@ -132,7 +163,7 @@ export function DesignNav({ design, page, selected, run, create, choose }: Props
           </PageRow>
         ))}
       </div>
-      <LayerList page={page} key={page.id} selected={selected} choose={choose} />
+      <LayerList page={page} key={page.id} selected={selected} choose={choose} controls={controls} />
     </aside>
   )
 }

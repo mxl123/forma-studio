@@ -42,6 +42,7 @@ import {
   type Tab,
   type Status,
 } from './core'
+import type { LayerControls } from './layerActions'
 import { PageRow } from './PageRow'
 import type { RunPage } from './pageActions'
 import { useCanvasEdits } from './useCanvasEdits'
@@ -487,7 +488,8 @@ function Workspace({
   const currentArchived = !!projects.find((p) => p.id === d.id)?.archived
   const [page, select] = useState<{ id: string; tick: number; layer?: string; mode?: 'edit' | 'play' }>()
   const [tree, showTree] = useState(false)
-  const [picked, pick] = useState<string>()
+  const [picked, pick] = useState<string[]>([])
+  const layerControls = useRef<LayerControls>(null)
   const [selectedPage, setSelectedPage] = useState(d.design.pages[0].id)
   const reviewPage = d.design.pages.find((p) => p.id === selectedPage) ?? d.design.pages[0]
   const browsingLayers = tree && tab === 'design'
@@ -1188,7 +1190,16 @@ function Workspace({
               <LayerList
                 key={reviewPage.id}
                 page={reviewPage}
-                selected={reviewPage.elements.find((l) => l.id === picked)}
+                selected={reviewPage.elements.find((l) => l.id === picked.at(-1))}
+                controls={
+                  allowed
+                    ? {
+                        ids: picked,
+                        select: (...args) => layerControls.current?.select(...args),
+                        run: (...args) => layerControls.current?.run(...args),
+                      }
+                    : undefined
+                }
                 choose={(layer) => {
                   focus(undefined)
                   select({ id: reviewPage.id, tick: Date.now(), layer: layer.id })
@@ -1250,6 +1261,7 @@ function Workspace({
                 onImmersive={full}
                 focusPage={page}
                 onPage={setSelectedPage}
+                layerControls={layerControls}
                 onLayer={pick}
               />
             </WorkspaceSection>
@@ -1362,7 +1374,11 @@ function Workspace({
             {[
               ['保存版本', '⌘ S'],
               ['发送讨论', '⌘ Enter'],
-              ['选择工具', 'V'],
+              ['选择工具 / 框选', 'V / M'],
+              ['多选 / 单独选中组内图层', 'Shift / Alt + 单击'],
+              ['全选图层', '⌘ A'],
+              ['组合 / 取消组合', '⌘ G / ⌘ Shift G'],
+              ['列表重命名', 'F2'],
               ['文本、矩形、图片、图标', 'T / R / I / O'],
               ['按钮、输入框、热区', 'B / U / H'],
               ['取消工具或退出当前模式', 'Esc'],

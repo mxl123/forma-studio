@@ -26,6 +26,9 @@ const conditionNames: Record<Visibility['condition'], string> = {
 }
 const labels: Record<string, string> = {
   name: '页面名称',
+  hidden: '隐藏',
+  locked: '锁定',
+  groupId: '图层组合',
   text: '文字',
   link: '跳转',
   src: '图片',
@@ -92,14 +95,14 @@ export function conflictLabel(path: string, ...designs: Design[]) {
   const title = page?.name || id
   if (layer === '顺序') return title + ' · 图层顺序'
   const item = layer && pages.map((p) => p?.elements.find((l) => l.id === layer)).find(Boolean)
-  const text = item && item.text?.trim().replace(/\s+/g, ' ')
+  const text = item && (item.name || item.text)?.trim().replace(/\s+/g, ' ')
   const short = text && text.length > 32 ? [...text].slice(0, 30).join('') + '…' : text
   const layerName = layer && named(layer, short || (item && item.icon) || undefined)
   const name = field || key
   return [
     title,
     layerName,
-    name === 'elements' ? '图层' : labels[name] || name,
+    name === 'elements' ? '图层' : name === 'name' && layer ? '图层名称' : labels[name] || name,
     child === 'text' ? '动态文字' : labels[child] || child,
     labels[attr] || attr,
   ]

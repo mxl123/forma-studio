@@ -53,7 +53,7 @@ export function useCanvasEdits(
     if (!allowed) return
     const target = design.pages.find((p) => p.id === id)
     if (!target) return
-    if (typeof action === 'object' && action.previous !== target.name) {
+    if (typeof action === 'object' && 'previous' in action && action.previous !== target.name) {
       notify('协作者刚刚修改了页面名称，请核对后重新命名。')
       return
     }

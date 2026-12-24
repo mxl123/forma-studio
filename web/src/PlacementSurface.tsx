@@ -99,12 +99,14 @@ export function InlineText({
   page,
   scale,
   existing,
+  draft,
   finish,
 }: {
   layer: Layer
   page: Page
   scale: number
   existing: boolean
+  draft: (value: string) => void
   finish: (value?: Layer) => void
 }) {
   const field = useRef<HTMLTextAreaElement>(null)
@@ -140,7 +142,10 @@ export function InlineText({
       ref={field}
       maxLength={5000}
       value={value}
-      onChange={(e) => set(e.target.value)}
+      onChange={(e) => {
+        set(e.target.value)
+        draft(e.target.value)
+      }}
       onBlur={() => save()}
       style={{
         left: layer.x * scale,

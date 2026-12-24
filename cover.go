@@ -51,12 +51,16 @@ func compactCover(raw []byte) (any, error) {
 			return nil, err
 		}
 		layers, _ := p["elements"].([]any)
-		if len(layers) == 0 {
-			continue
-		}
-		layers = layers[:min(72, len(layers))]
+		visible := layers[:0]
 		for _, item := range layers {
 			layer := item.(object)
+			if layer["hidden"] == true {
+				continue
+			}
+			delete(layer, "name")
+			delete(layer, "groupId")
+			delete(layer, "locked")
+			delete(layer, "hidden")
 			delete(layer, "link")
 			if strings.HasPrefix(str(layer["src"]), "data:") {
 				delete(layer, "src")
@@ -69,8 +73,15 @@ func compactCover(raw []byte) (any, error) {
 					}
 				}
 			}
+			visible = append(visible, layer)
+			if len(visible) == 72 {
+				break
+			}
 		}
-		p["elements"] = layers
+		if len(visible) == 0 {
+			continue
+		}
+		p["elements"] = visible
 		previews = append(previews, p)
 		if len(previews) == 3 {
 			break

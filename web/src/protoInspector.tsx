@@ -2,6 +2,9 @@ import { BehaviorInspector, JumpControl } from './BehaviorInspector'
 import { PreviewControl, type PreviewProps } from './LogicEditor'
 import { PageRow } from './PageRow'
 import type { RunPage } from './pageActions'
+import { shiftLayer } from './layerOrder'
+import { LayerTools } from './LayerTools'
+import { members, type LayerControls } from './layerActions'
 import { LayerList } from './DesignNav'
 import { useEffect, useRef, useState } from 'react'
 import { ArrowDown, ArrowUp, Check, Copy, Fingerprint, Plus, Trash2, Upload, X } from 'lucide-react'
@@ -26,6 +29,7 @@ type PanelProps = PreviewProps & {
   design: Design
   connectors: Connector[]
   selected?: Layer
+  controls: LayerControls
   close: () => void
   save: (d: Design, key?: string) => void
   changePage: (p: Page, key?: string) => void
@@ -322,12 +326,8 @@ function LayerControl({ model, props }: { model: Layer; props: PanelProps }) {
   const l = { ...defaults[model.type], ...model }
   const text = ['text', 'button', 'input'].includes(l.type)
   const [showId, reference] = useState(false)
-  const index = page.elements.indexOf(model)
-  function shift(dir: number) {
-    const elements = page.elements.filter((v) => v !== model)
-    elements.splice(index + dir, 0, model)
-    changePage({ ...page, elements })
-  }
+  const raised = shiftLayer(page, model.id, 1)
+  const lowered = shiftLayer(page, model.id, -1)
   function set(patch: Partial<Layer>, group?: string) {
     changeLayer({ ...model, ...patch }, group)
   }
@@ -338,10 +338,10 @@ function LayerControl({ model, props }: { model: Layer; props: PanelProps }) {
           <button title="图层 ID" aria-expanded={showId} onClick={() => reference(!showId)}>
             <Fingerprint size={16} />
           </button>
-          <button title="上移一层" disabled={index === page.elements.length - 1} onClick={() => shift(1)}>
+          <button title="上移一层" disabled={raised === page} onClick={() => changePage(raised)}>
             <ArrowUp size={16} />
           </button>
-          <button title="下移一层" disabled={index === 0} onClick={() => shift(-1)}>
+          <button title="下移一层" disabled={lowered === page} onClick={() => changePage(lowered)}>
             <ArrowDown size={16} />
           </button>
           <button title="复制图层" disabled={page.elements.length >= 300} onClick={copy}>
@@ -425,7 +425,10 @@ function LayerControl({ model, props }: { model: Layer; props: PanelProps }) {
 }
 export function Inspector(props: PanelProps) {
   const { page, selected, select, layers, setLayers, close } = props
-  const { interactions, setInteractions } = props
+  const { controls, setInteractions } = props
+  const items = members(page, controls.ids)
+  const special = items.length > 1 || !!selected?.hidden || !!selected?.locked
+  const interactions = props.interactions && !special
   function showInteractions(enabled: boolean) {
     setInteractions(enabled)
     setLayers(false)
@@ -434,14 +437,15 @@ export function Inspector(props: PanelProps) {
     <aside className="fp-inspector" aria-label="设计属性">
       <div className="fp-tabs">
         <button
-          className={!interactions && !layers && selected ? 'is-current' : ''}
+          className={!interactions && !layers && (special || selected) ? 'is-current' : ''}
           onClick={() => showInteractions(false)}
-          disabled={!selected}
+          disabled={!selected && !special}
         >
-          {selected ? kinds[selected.type] : '属性'}
+          {special ? '选区' : selected ? kinds[selected.type] : '属性'}
         </button>
         <button
           className={interactions && !layers ? 'is-current' : ''}
+          disabled={special}
           aria-pressed={interactions && !layers}
           onClick={() => showInteractions(true)}
         >
@@ -456,7 +460,7 @@ export function Inspector(props: PanelProps) {
           </button>
         )}
         <button
-          className={!interactions && !layers && !selected ? 'is-current' : ''}
+          className={!interactions && !layers && !special && !selected ? 'is-current' : ''}
           onClick={() => {
             showInteractions(false)
             select()
@@ -469,9 +473,11 @@ export function Inspector(props: PanelProps) {
         </button>
       </div>
       {interactions && !layers && !!props.design.machines?.length && <PreviewControl {...props} />}
-      <div className="fp-inside" key={[page.id, selected?.id, layers, interactions].join(':')}>
+      <div className="fp-inside" key={[page.id, layers ? '' : selected?.id, layers, interactions].join(':')}>
         {layers ? (
-          <LayerList page={page} selected={selected} choose={props.reveal} />
+          <LayerList page={page} selected={selected} controls={controls} choose={props.reveal} />
+        ) : special ? (
+          <LayerTools items={items} controls={controls} close={() => select()} />
         ) : interactions ? (
           <BehaviorInspector {...props} />
         ) : selected ? (

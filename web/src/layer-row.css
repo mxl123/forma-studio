@@ -1,0 +1,136 @@
+.fp-tree .fp-nav-heading .layer-multi {
+  margin-left: auto;
+  width: 28px;
+  min-height: 28px;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--dim);
+}
+.fp-tree .fp-nav-heading .layer-multi:hover {
+  background: var(--hover);
+}
+.fp-tree .fp-nav-heading .layer-multi[aria-pressed='true'] {
+  background: var(--tint);
+  color: var(--blue);
+}
+.layer-row {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  border-radius: 8px;
+  color: var(--secondary);
+}
+.layer-row:hover {
+  background: var(--hover);
+}
+.layer-row[data-selected] {
+  background: var(--tint);
+  color: var(--blue);
+}
+.layer-row[data-menu] {
+  box-shadow: inset 0 0 0 1px var(--blue2);
+}
+.fp-tree-items .layer-row > .layer-pick {
+  flex: 1;
+  min-width: 0;
+  width: auto;
+  background: transparent;
+  color: inherit;
+  padding-right: 5px;
+}
+.layer-row[data-hidden] > .layer-pick {
+  opacity: 0.55;
+}
+.layer-row[data-sort-group]::before {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 5px;
+  width: 4px;
+  border-left: 1px solid var(--dim);
+  opacity: 0.65;
+  pointer-events: none;
+}
+.layer-row[data-group-start]::before {
+  top: 12px;
+  border-top: 1px solid var(--dim);
+  border-top-left-radius: 4px;
+}
+.layer-row[data-group-end]::before {
+  bottom: 12px;
+  border-bottom: 1px solid var(--dim);
+  border-bottom-left-radius: 4px;
+}
+.layer-row[data-sort-group] > .layer-pick {
+  padding-left: 14px;
+}
+.layer-status,
+.layer-shortcuts {
+  display: flex;
+  align-items: center;
+  flex: none;
+  gap: 4px;
+  color: var(--dim);
+}
+.layer-status:empty {
+  display: none;
+}
+.layer-shortcuts {
+  gap: 0;
+  margin-right: 3px;
+}
+.layer-row .layer-shortcuts button {
+  display: none;
+  min-height: 0;
+  width: 24px;
+  height: 26px;
+  padding: 0;
+  justify-content: center;
+  color: var(--secondary);
+}
+.layer-row .layer-shortcuts button[aria-pressed='true'],
+.layer-row:is(:hover, :focus-within, [data-menu]) .layer-shortcuts button {
+  display: grid;
+  place-items: center;
+}
+.layer-row .layer-shortcuts button:hover {
+  color: var(--blue);
+  background: var(--paper);
+}
+.layer-row:has(.layer-rename) > .layer-pick {
+  visibility: hidden;
+}
+.layer-row > input.layer-rename {
+  position: absolute;
+  inset: 50% 3px auto;
+  transform: translateY(-50%);
+  height: 30px;
+  width: calc(100% - 6px);
+  min-width: 0;
+  padding: 0 8px;
+  color: var(--ink);
+  background: var(--paper);
+  border: 1px solid var(--blue);
+  border-radius: 7px;
+  font-size: 13px;
+}
+@media (hover: hover) and (pointer: fine) {
+  .layer-row:has(.layer-shortcuts):is(:hover, :focus-within, [data-menu]) .layer-status {
+    display: none;
+  }
+}
+@media (hover: none), (pointer: coarse) {
+  .fp-tree-items .layer-row > .layer-pick {
+    min-height: 42px;
+  }
+  .layer-row .layer-shortcuts button {
+    width: 32px;
+    height: 38px;
+  }
+  .layer-row .layer-shortcuts button.layer-more {
+    display: grid;
+    place-items: center;
+  }
+  .layer-row .layer-shortcuts button[aria-pressed='false'] {
+    display: none;
+  }
+}

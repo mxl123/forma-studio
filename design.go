@@ -95,6 +95,10 @@ func validateDesign(raw json.RawMessage) error {
 				switch key {
 				case "id", "type", "x", "y", "w", "h":
 					continue
+				case "name":
+					ok = validText(str(v), 80)
+				case "groupId":
+					ok = idPattern.MatchString(str(v))
 				case "color", "bg":
 					ok = hexColor.MatchString(str(v))
 				case "text":
@@ -108,7 +112,7 @@ func validateDesign(raw json.RawMessage) error {
 					ok = inRange(v, 0, 1500)
 				case "align":
 					ok = oneOf(v, "left center right")
-				case "shade":
+				case "shade", "locked", "hidden":
 					_, ok = v.(bool)
 				case "link":
 					ok = ids[str(v)] || v == ""

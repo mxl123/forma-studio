@@ -56,6 +56,8 @@ Visit [http://127.0.0.1:7821](http://127.0.0.1:7821). The Go executable embeds t
 
 ![The icon picker next to a study room booking screen](docs/rooms-icons.png)
 
+**Organize the artboard.** Drag page or layer rows to reorder them. On touchscreens, hold a row before dragging. Right-click a layer to rename, lock, hide, duplicate or delete it. Drag across empty space to select several layers, or press `M` to start a selection over an object. Use the alignment controls, drag the selection together, or press `⌘/Ctrl+G` to group it. Add Shift to ungroup. Hold Alt or Option to select one member.
+
 For a more involved example, sign in and choose **新建项目 → 交互示例** (New project → Interactive example). You can also [download the example JSON](docs/examples/interest-interactive.json) and import it as a private draft.
 
 | Design a rule | Try it in Play |

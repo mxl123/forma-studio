@@ -1,0 +1,115 @@
+.fp-mode-edit.fp-tool-select .fp-world,
+.fp-mode-edit.fp-tool-marquee .fp-world {
+  touch-action: none;
+}
+.fp-mode-edit .fp-layer[data-locked],
+.fp-tool-marquee .fp-layer {
+  pointer-events: none;
+}
+.fp-tool-marquee .fp-stage {
+  cursor: crosshair;
+}
+.fp-part,
+.fp-marquee {
+  position: absolute;
+  pointer-events: none;
+  outline: 1px solid var(--fp-blue);
+}
+.fp-part {
+  opacity: 0.72;
+  outline-offset: -0.5px;
+}
+.fp-marquee {
+  background: color-mix(in srgb, var(--fp-blue) 11%, transparent);
+  z-index: 3;
+}
+.fp-outline[data-locked] {
+  outline: 1px dashed var(--fp-muted);
+}
+.fp-batch {
+  display: grid;
+  gap: 14px;
+  padding: 16px;
+}
+.fp-batch-title,
+.fp-batch-ops {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.fp-batch-title {
+  justify-content: space-between;
+  font-variant-numeric: tabular-nums;
+}
+.fp-batch-title b {
+  font-size: 13px;
+  font-weight: 600;
+}
+.fp-batch-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 3px;
+}
+.fp-batch-grid button:nth-child(7) {
+  grid-column: 4;
+  grid-row: 1;
+}
+.fp-batch-grid button:nth-child(8) {
+  grid-column: 4;
+  grid-row: 2;
+}
+.fp-root .fp-batch button {
+  min-height: 32px;
+  min-width: 26px;
+  padding: 0;
+  border-radius: 8px;
+  background: var(--solid);
+}
+.fp-root .fp-batch button:enabled:hover {
+  background: var(--tint);
+  color: var(--blue);
+}
+.fp-root .fp-batch button[aria-label='删除图层']:enabled:hover {
+  color: var(--red);
+}
+.fp-batch.fp-quick {
+  position: absolute;
+  top: 62px;
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: calc(100% - 16px);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--paper);
+  box-shadow: var(--float);
+  display: flex;
+  align-items: center;
+  white-space: nowrap;
+  padding: 6px;
+  gap: 8px;
+  overflow: auto;
+  scrollbar-width: thin;
+}
+.fp-quick .fp-batch-grid {
+  display: flex;
+  gap: 2px;
+}
+.fp-quick .fp-batch-title {
+  padding: 0 4px;
+}
+.fp-root .fp-quick button {
+  width: 32px;
+  flex: none;
+  background: transparent;
+}
+@container fp (max-width:620px) {
+  .fp-batch.fp-quick {
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 1px;
+    width: max-content;
+  }
+  .fp-quick .fp-batch-title {
+    display: none;
+  }
+}

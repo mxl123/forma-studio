@@ -58,3 +58,26 @@ func TestCoverBudget(t *testing.T) {
 		t.Fatal("oversized preview")
 	}
 }
+
+func TestCoverSkipsHiddenLayersBeforeApplyingLimits(t *testing.T) {
+	hidden := obj{"hidden": true, "text": "inactive"}
+	skipped := obj{"elements": []obj{hidden}}
+	layers := make([]obj, 72)
+	for i := range layers {
+		layers[i] = hidden
+	}
+	layers = append(layers, obj{"name": "internal", "text": "visible", "groupId": "card", "locked": true})
+	raw, _ := json.Marshal(obj{"pages": []obj{skipped, skipped, skipped, {"elements": layers}}})
+	result, err := compactCover(raw)
+	if err != nil {
+		t.Fatal(err)
+	}
+	pages := result.(obj)["pages"].([]obj)
+	if len(pages) != 1 {
+		t.Fatal("all-hidden pages should not consume the page budget", pages)
+	}
+	found := pages[0]["elements"].([]any)
+	if len(found) != 1 || found[0].(obj)["text"] != "visible" || len(found[0].(obj)) != 1 {
+		t.Fatal("expected only the visible layer without editor metadata", found)
+	}
+}

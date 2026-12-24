@@ -53,12 +53,14 @@ Cookie 有效 7 天，使用 HttpOnly 和 SameSite=Lax。配置 HTTPS 来源后 
 | `GET /projects` | 无 | 每条 `Project` 额外包含 `{archived:boolean,cursor:string}`，已归档排在最后，各组内最近更新优先 |
 | `POST /projects` | `{title,kind,document,design,files?}` | `Detail`，初始版本为 1，仅创建者可见 |
 | `GET /projects/{id}` | 无 | 当前 `Detail` |
-| `GET /projects/{id}/cover` | 无 | 仅限已登录的 Web 项目成员。返回最近保存版本的 `{pages,groups?,variables?,machines?}` 预览数据，最多取 3 张非空画板，每张前 72 层。省略正文、内嵌图片、请求及状态机规则，不适合用来还原项目 |
+| `GET /projects/{id}/cover` | 无 | 仅限已登录的 Web 项目成员。返回最近保存版本的 `{pages,groups?,variables?,machines?}` 预览数据，跳过 hidden 为 true 的图层，最多取 3 张非空画板，每张前 72 层。省略图层名、锁定和组合信息、正文、内嵌图片、请求及状态机规则，不适合用来还原项目 |
 | `PUT /projects/{id}` | `{baseVersion,title,document,design,summary?,liveRevision?,canvasRevision?}` | 新版本 `Detail`，说明最多 500 字 |
 | `POST /projects/{id}/archive` | `{archived:boolean}` | 归档或恢复当前用户列表中的该项目 |
 | `POST /projects/{id}/status` | `{baseVersion,status}` | 更新状态后的 `Detail` |
 | `GET /projects/{id}/versions` | 无 | `{version,title,author,summary,createdAt,status,ai}[]`，版本倒序 |
 | `GET /projects/{id}/versions/{number}` | 无 | 指定版本 `Detail`，时间为该版本创建时间 |
+
+画板层叠顺序由 `design.pages[].elements` 数组决定，末尾是顶层。数组中的 `name`、`locked`、`hidden` 与 `groupId` 连同图层 ID 一起参与草稿同步和版本保存。锁定和隐藏只影响编辑与显示，获取完整版本的成员和该版本的只读链接接收者仍可读取图层数据。
 
 只有列表含有 `cursor` 和 `archived`。个人归档只影响本人列表的展示顺序，不会改变访问权限、分享、项目状态或其他成员的列表，也不会生成公开活动。重新加入项目后，个人归档状态默认为未归档。
 

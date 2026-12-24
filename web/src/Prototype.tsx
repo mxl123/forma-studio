@@ -3,6 +3,8 @@ import {
   Suspense,
   useEffect,
   useLayoutEffect,
+  useImperativeHandle,
+  type Ref,
   useMemo,
   useRef,
   useState,
@@ -12,6 +14,11 @@ import {
 import {
   ChevronLeft,
   BringToFront,
+  Group,
+  Ungroup,
+  Lock,
+  EyeOff,
+  BoxSelect,
   SendToBack,
   Trash2,
   MousePointerClick,
@@ -47,7 +54,23 @@ import { CanvasMenu, type CanvasMenuItem } from './CanvasMenu'
 import type { CanvasEdits } from './useCanvasEdits'
 import type { RunPage } from './pageActions'
 import { InlineText, PlacementSurface } from './PlacementSurface'
-import { positioned, onPage, reorder, toolKeys, type Placement, type XY } from './placement'
+import { useBoardGesture } from './useBoardGesture'
+import { Modal, CopyButton } from './ui'
+import { LayerTools } from './LayerTools'
+import {
+  layerChange,
+  enclosed,
+  layerRange,
+  members,
+  translate,
+  pickedIds,
+  duplicateLayers,
+  units,
+  type LayerAction,
+  type LayerControls,
+} from './layerActions'
+import { expanded } from './layerOrder'
+import { positioned, onPage, toolKeys, type Placement, type XY } from './placement'
 import { Artboard, icons, type Mode, type Pin, type Point, type Tool } from './protoArtboard'
 import { DesignNav, symbols } from './DesignNav'
 import {
@@ -56,7 +79,6 @@ import {
   insert,
   kinds,
   makePage,
-  uid,
   type Design,
   type Kind,
   type Layer,
@@ -89,7 +111,8 @@ export type PrototypeProps = {
   onImmersive: (yes: boolean) => void
   onPage?: (id: string) => void
   focusPage?: { id: string; tick: number; layer?: string; mode?: 'edit' | 'play' }
-  onLayer?: (id?: string) => void
+  onLayer?: (ids: string[]) => void
+  layerControls?: Ref<LayerControls>
 }
 type ButtonProps = {
   title: string
@@ -181,7 +204,12 @@ export function Prototype(props: PrototypeProps) {
   const [viewport, measure] = useState<Viewport>({ w: 0, h: 0 })
   const [zoom, setZoom] = useState<number | null>(null)
   const [pageId, selectPage] = useState(focusPage?.id ?? design.pages[0].id)
-  const [layerId, selectLayer] = useState<string>()
+  const [selection, setSelection] = useState<string[]>([])
+  const anchor = useRef<string | undefined>(undefined)
+  function selectLayer(id?: string) {
+    anchor.current = id
+    setSelection(id ? [id] : [])
+  }
   const [wide, setWide] = useState(() => window.innerWidth >= 1110)
   useEffect(() => {
     const desktop = matchMedia('(min-width:1110px)')
@@ -198,10 +226,12 @@ export function Prototype(props: PrototypeProps) {
   const [layers, setLayers] = useState(false)
   const [links, setLinks] = useState(false)
   const [placement, prepare] = useState<Placement>()
-  const [inline, writeInline] = useState<{ model: Layer; existing: boolean }>()
+  const [inline, writeInline] = useState<{ pageId: string; model: Layer; existing: boolean }>()
+  const textDraft = useRef('')
+  const [recovered, recover] = useState<string>()
   const [library, showIcons] = useState<HTMLElement>()
   const [menu, showMenu] = useState<{ x: number; y: number; at: XY; inside: boolean }>()
-  const [clip, copyLayer] = useState<Layer>()
+  const [clip, copyLayer] = useState<Layer[]>()
   const workspace = useRef<HTMLDivElement>(null)
   const [zoomMenu, setZoomMenu] = useState(false)
   const [trail, record] = useState<string[]>([])
@@ -210,7 +240,7 @@ export function Prototype(props: PrototypeProps) {
   const [connecting, setConnecting] = useState(false)
   const defaults = useMemo(() => createPlayback(design), [design])
   const priorEdit = useRef<
-    { id: string; layer?: string; zoom: number | null; x: number; y: number; inspector: boolean } | undefined
+    { id: string; ids: string[]; zoom: number | null; x: number; y: number; inspector: boolean } | undefined
   >(undefined)
   const [feedbackGroup, setFeedbackGroup] = useState<string>()
   const [trial, setTrial] = useState<Playback>()
@@ -232,8 +262,32 @@ export function Prototype(props: PrototypeProps) {
   useEffect(() => {
     props.onPage?.(page.id)
   }, [page.id, props.onPage])
-  const selected = page.elements.find((l) => l.id === layerId)
-  useEffect(() => props.onLayer?.(selected?.id), [selected?.id, props.onLayer])
+  const items = useMemo(() => (page.id === pageId ? members(page, selection) : []), [page, pageId, selection])
+  const ids = useMemo(() => items.map((l) => l.id), [items])
+  const selected = items.length === 1 ? items[0] : undefined
+  const multi = items.length > 1
+  const locked = items.some((l) => l.locked)
+  const special = multi || locked || !!selected?.hidden
+  useEffect(() => props.onLayer?.(ids), [ids, props.onLayer])
+  const controls: LayerControls = { ids, select: selectFromList, run: runLayers }
+  useImperativeHandle(props.layerControls, () => controls)
+  const gesture = useBoardGesture({
+    page,
+    ids,
+    enabled: edit && canEdit && !placement && !inline && (tool === 'select' || tool === 'marquee'),
+    marquee: tool === 'marquee',
+    choose: (next) => {
+      setSelection(next)
+      anchor.current = next.at(-1)
+      setLayers(false)
+      if (next.length > 1) setInteractions(false)
+    },
+    commit: (next) => changePage(next),
+    selectable: (l) => display(canvasLogic, l).show,
+    finish: () => {
+      if (tool === 'marquee') setTool('select')
+    },
+  })
   function previewChange(next: StatePreview) {
     if (!edit) return
     const choices = validPreview(design.machines, next)
@@ -270,7 +324,7 @@ export function Prototype(props: PrototypeProps) {
   }, [])
   useEffect(() => {
     if (edits?.external) {
-      if (!selected) selectLayer(undefined)
+      if (selection.length !== ids.length) setSelection(ids)
       if (trial || program.active) {
         program.reset()
         setTrial(undefined)
@@ -286,6 +340,14 @@ export function Prototype(props: PrototypeProps) {
     const id = setTimeout(() => notify(''), 3700)
     return () => clearTimeout(id)
   }, [message])
+  useLayoutEffect(() => {
+    // Layer IDs can be repeated on copied pages. Never apply a pending edit to a fallback page.
+    if (inline && (inline.pageId !== page.id || !canEdit)) {
+      if (textDraft.current && textDraft.current !== inline.model.text) recover(textDraft.current)
+      writeInline(undefined)
+    }
+    if (page.id !== pageId) go(page.id)
+  }, [page.id, pageId, canEdit, inline])
   useLayoutEffect(() => {
     if (!canEdit) setConnecting(false)
     if (!canEdit && edit) switchMode('review')
@@ -374,7 +436,7 @@ export function Prototype(props: PrototypeProps) {
       return
     }
     switchMode('edit', origin.id)
-    selectLayer(origin.layer)
+    setSelection(origin.ids)
     setZoom(origin.zoom)
     setInspector(origin.inspector)
     requestAnimationFrame(() => stage.current?.scrollTo(origin.x, origin.y))
@@ -384,7 +446,7 @@ export function Prototype(props: PrototypeProps) {
       edit && next === 'play'
         ? {
             id: page.id,
-            layer: selected?.id,
+            ids,
             zoom,
             x: stage.current?.scrollLeft ?? 0,
             y: stage.current?.scrollTop ?? 0,
@@ -431,7 +493,8 @@ export function Prototype(props: PrototypeProps) {
     notify('')
   }
   function connect(link?: string) {
-    if (!selected || !canEdit || !review || link === selected.link) return
+    if (!selected || selected.hidden || selected.locked || !canEdit || !review || link === selected.link)
+      return
     if (selected.effect?.bind) {
       notify('此输入框已绑定变量，请选择按钮或热区连线')
       return
@@ -467,6 +530,7 @@ export function Prototype(props: PrototypeProps) {
     return save({ ...design, pages: design.pages.map((a) => (a.id === p.id ? p : a)) }, key)
   }
   function changeLayer(l: Layer, key?: string) {
+    if (page.elements.find((item) => item.id === l.id)?.locked) return
     changePage(
       { ...page, elements: page.elements.map((v) => (v.id === l.id ? bound(l, page) : v)) },
       key ? page.id + '/' + l.id + '/' + key : undefined,
@@ -511,27 +575,70 @@ export function Prototype(props: PrototypeProps) {
       center(page.id, (layer.x + layer.w / 2) / page.width, (layer.y + layer.h / 2) / page.height),
     )
   }
-  function duplicate(source: Layer, at?: XY) {
-    const b = source.behavior
-    const value = bound(
-      {
-        ...source,
-        ...(b?.kind === 'option' ? { behavior: { kind: 'option' as const, group: b.group } } : {}),
-        id: uid(),
-        x: at?.x ?? source.x + 16,
-        y: at?.y ?? source.y + 16,
-      },
-      page,
+  function selectFromList(id: string, additive: boolean, range: boolean, single = false, order?: string[]) {
+    const target = page.elements.find((l) => l.id === id)
+    if (!target) return
+    disarm()
+    setTool('select')
+    let next = pickedIds(page, ids, id, additive, single)
+    if (range) {
+      next = expanded(page, layerRange(order ?? page.elements.map((l) => l.id), anchor.current, id))
+      if (additive) next = [...new Set([...ids, ...next])]
+    } else anchor.current = id
+    setSelection(next)
+    if (next.length > 1) setInteractions(false)
+    if (!target.hidden)
+      requestAnimationFrame(() =>
+        center(page.id, (target.x + target.w / 2) / page.width, (target.y + target.h / 2) / page.height),
+      )
+  }
+  function runLayers(targets: string[], action: LayerAction) {
+    if (!canEdit || play || !edits) return
+    const sources = members(page, targets)
+    if (!sources.length) return
+    if (action === 'duplicate') {
+      if (!sources.some((l) => l.locked)) duplicate(sources)
+      return
+    }
+    if (typeof action === 'object' && 'name' in action && sources[0].name !== action.previous) {
+      notify('协作者已更改图层名，请核对后重试')
+      return
+    }
+    const next = layerChange(page, targets, action)
+    if (next === page) return
+    if (!edits.save({ ...design, pages: design.pages.map((p) => (p === page ? next : p)) })) return
+    disarm()
+    setTool('select')
+    if (action === 'delete' || action === 'hide') setSelection(ids.filter((id) => !targets.includes(id)))
+    else if (
+      action === 'group' ||
+      action === 'ungroup' ||
+      action === 'front' ||
+      action === 'back' ||
+      (typeof action === 'object' && 'target' in action)
     )
-    if (value.link && !design.pages.some((p) => p.id === value.link)) delete value.link
-    add(value)
+      setSelection(targets)
+  }
+  function duplicate(sources: Layer[], at?: XY) {
+    if (!canEdit || play || !edits) return
+    const result = duplicateLayers(design, page, sources, at)
+    if (!result) {
+      notify(
+        page.elements.length + sources.length > 300 ? '每页最多支持 300 个图层。' : '选区超出当前画板尺寸。',
+      )
+      return
+    }
+    if (!edits.save({ ...design, pages: design.pages.map((p) => (p === page ? result.page : p)) })) return
+    disarm()
+    setSelection(result.ids)
+    setTool('select')
+    setInteractions(false)
   }
   function copy() {
-    if (selected) duplicate(selected)
+    runLayers(ids, 'duplicate')
   }
   function remove() {
-    changePage({ ...page, elements: page.elements.filter((l) => l !== selected) })
-    selectLayer(undefined)
+    runLayers(ids, 'delete')
   }
   function arm(type: Kind, anchor?: HTMLElement) {
     disarm()
@@ -554,26 +661,41 @@ export function Prototype(props: PrototypeProps) {
     disarm()
     selectLayer(undefined)
     setTool('select')
-    writeInline({ model: layer, existing: false })
+    textDraft.current = ''
+    writeInline({ pageId: page.id, model: layer, existing: false })
   }
   function editText(layer: Layer) {
-    if (!edit || !canEdit || layer.type !== 'text' || layer.effect?.text) return
+    if (!edit || !canEdit || layer.locked || layer.hidden || layer.type !== 'text' || layer.effect?.text)
+      return
     disarm()
     setTool('select')
     selectLayer(layer.id)
-    writeInline({ model: layer, existing: true })
+    textDraft.current = ''
+    writeInline({ pageId: page.id, model: layer, existing: true })
   }
   function acceptText(layer?: Layer) {
     writeInline(undefined)
     if (!layer || !inline) return
+    if (inline.pageId !== page.id || !canEdit) {
+      recover(layer.text)
+      return
+    }
     if (!inline.existing) {
-      add(layer)
+      if (!add(layer)) recover(layer.text)
       return
     }
     const current = page.elements.find((l) => l.id === layer.id)
-    if (!current || current.text !== inline.model.text) {
-      notify('原图层已变化，已将文字另存为新图层')
-      add({ ...layer, id: uid() })
+    if (
+      !current ||
+      current.locked ||
+      current.hidden ||
+      current.type !== 'text' ||
+      current.effect?.text ||
+      current.text !== inline.model.text
+    ) {
+      if (add({ ...insert('text', page), x: layer.x, y: layer.y, w: layer.w, h: layer.h, text: layer.text }))
+        notify('原图层已变化，已将文字另存为新图层')
+      else recover(layer.text)
       return
     }
     changeLayer({ ...current, text: layer.text, h: layer.h })
@@ -615,10 +737,14 @@ export function Prototype(props: PrototypeProps) {
         return
       const mod = e.metaKey || e.ctrlKey
       if (e.key === 'Escape') {
-        if (menu || library || placement || tool === 'pan' || tool === 'pin') {
+        if (menu || library || placement || tool !== 'select') {
           disarm()
           setTool('select')
           e.preventDefault()
+          return
+        }
+        if (edit && multi) {
+          selectLayer()
           return
         }
         if (screen.active) {
@@ -649,6 +775,11 @@ export function Prototype(props: PrototypeProps) {
           arm(kind)
           return
         }
+        if (key === 'M') {
+          e.preventDefault()
+          selectTool('marquee')
+          return
+        }
         if (key === 'V') {
           e.preventDefault()
           selectTool('select')
@@ -660,14 +791,28 @@ export function Prototype(props: PrototypeProps) {
         duplicate(clip)
         return
       }
-      if (!selected) return
+      if (edit && mod && e.key.toLowerCase() === 'a') {
+        e.preventDefault()
+        disarm()
+        setTool('select')
+        setSelection(
+          enclosed(page, { x: 0, y: 0, w: page.width, h: page.height }, (l) => display(canvasLogic, l).show),
+        )
+        return
+      }
+      if (!items.length) return
+      if (edit && mod && e.key.toLowerCase() === 'g') {
+        e.preventDefault()
+        runLayers(ids, e.shiftKey ? 'ungroup' : 'group')
+        return
+      }
       if (edit && mod && e.key.toLowerCase() === 'c') {
         e.preventDefault()
-        copyLayer(selected)
+        copyLayer(items)
         return
       }
       if (wiring) {
-        if (selected.link && (e.key === 'Delete' || e.key === 'Backspace')) {
+        if (selected?.link && (e.key === 'Delete' || e.key === 'Backspace')) {
           e.preventDefault()
           connect()
         }
@@ -693,7 +838,8 @@ export function Prototype(props: PrototypeProps) {
       const delta = shift[e.key]
       if (delta) {
         e.preventDefault()
-        changeLayer({ ...selected, x: selected.x + delta[0], y: selected.y + delta[1] }, 'move')
+        const next = translate(page, items, delta[0], delta[1])
+        if (next !== page) changePage(next, page.id + '/move/' + ids.join(','))
       }
     }
     window.addEventListener('keydown', key)
@@ -744,7 +890,8 @@ export function Prototype(props: PrototypeProps) {
     setZoomMenu(false)
     setTool('select')
     selectPage(target.id)
-    selectLayer(id)
+    if (!edit || !id) selectLayer(id)
+    else if (!ids.includes(id)) setSelection(expanded(target, [id]))
     showMenu({ x, y, at, inside: !!sheet })
   }
   function actions(ctx: NonNullable<typeof menu>) {
@@ -761,7 +908,7 @@ export function Prototype(props: PrototypeProps) {
           icon: Pencil,
           action: () => {
             switchMode('edit')
-            selectLayer(selected?.id)
+            setSelection(expanded(page, ids))
           },
         })
       if (canComment && ctx.inside && !wiring)
@@ -770,33 +917,53 @@ export function Prototype(props: PrototypeProps) {
           icon: MessageCirclePlus,
           action: () => onAddPin({ pageId: page.id, x: at.x / page.width, y: at.y / page.height }),
         })
-      if (canEdit && selected && !selected.effect?.bind)
+      if (canEdit && selected && !selected.locked && !selected.hidden && !selected.effect?.bind)
         options.push({ label: wiring ? '结束连线' : '画板连线', icon: Spline, action: wires })
       options.push(null, focus)
       return options
     }
-    if (selected) {
-      if (selected.type === 'text' && !selected.effect?.text)
-        options.push({ label: '编辑文本', icon: Type, action: () => editText(selected) })
-      options.push({
-        label: '设置交互',
-        icon: MousePointerClick,
-        action: () => {
-          setInspector(true)
-          setLayers(false)
-          setInteractions(true)
-        },
-      })
-      if (!selected.effect?.bind) options.push({ label: '画板连线', icon: Spline, action: wires })
+    if (items.length) {
+      const block = expanded(page, ids)
+      const orderLocked = members(page, block).some((l) => l.locked)
+      if (selected && !locked) {
+        if (selected.type === 'text' && !selected.effect?.text)
+          options.push({ label: '编辑文本', icon: Type, action: () => editText(selected) })
+        options.push({
+          label: '设置交互',
+          icon: MousePointerClick,
+          action: () => {
+            setInspector(true)
+            setLayers(false)
+            setInteractions(true)
+          },
+        })
+        if (!selected.effect?.bind) options.push({ label: '画板连线', icon: Spline, action: wires })
+      }
+      if (multi && units(items).length > 1)
+        options.push({
+          label: '组合',
+          icon: Group,
+          action: () => runLayers(ids, 'group'),
+          disabled: locked,
+          shortcut: mod + 'G',
+        })
+      if (items.some((l) => l.groupId))
+        options.push({
+          label: '取消组合',
+          icon: Ungroup,
+          action: () => runLayers(ids, 'ungroup'),
+          disabled: orderLocked,
+          shortcut: mod + '⇧G',
+        })
       options.push(
         null,
-        { label: '复制', icon: ClipboardCopy, action: () => copyLayer(selected), shortcut: mod + 'C' },
+        { label: '复制', icon: ClipboardCopy, action: () => copyLayer(items), shortcut: mod + 'C' },
         {
           label: '创建副本',
           icon: Copy,
           action: copy,
           shortcut: mod + 'D',
-          disabled: page.elements.length >= 300,
+          disabled: locked || page.elements.length + items.length > 300,
         },
       )
       if (clip)
@@ -811,17 +978,23 @@ export function Prototype(props: PrototypeProps) {
         {
           label: '置于顶层',
           icon: BringToFront,
-          disabled: page.elements.at(-1) === selected,
-          action: () => changePage(reorder(page, selected.id, 'front')),
+          disabled: orderLocked || page.elements.slice(-block.length).every((l) => block.includes(l.id)),
+          action: () => runLayers(block, 'front'),
         },
         {
           label: '置于底层',
           icon: SendToBack,
-          disabled: page.elements[0] === selected,
-          action: () => changePage(reorder(page, selected.id, 'back')),
+          disabled: orderLocked || page.elements.slice(0, block.length).every((l) => block.includes(l.id)),
+          action: () => runLayers(block, 'back'),
         },
         null,
-        { label: '删除图层', icon: Trash2, action: remove, danger: true, shortcut: '⌫' },
+        {
+          label: locked ? '解锁' : '锁定',
+          icon: Lock,
+          action: () => runLayers(ids, locked ? 'unlock' : 'lock'),
+        },
+        { label: '隐藏', icon: EyeOff, action: () => runLayers(ids, 'hide') },
+        { label: '删除图层', icon: Trash2, action: remove, disabled: locked, danger: true, shortcut: '⌫' },
         null,
         {
           label: '画板操作',
@@ -934,6 +1107,15 @@ export function Prototype(props: PrototypeProps) {
         active={tool === 'select' && !wiring && !placement && !library}
         action={() => selectTool('select')}
       />
+      {edit && (
+        <Action
+          title="框选图层"
+          icon={BoxSelect}
+          shortcut="M"
+          active={tool === 'marquee'}
+          action={() => selectTool('marquee')}
+        />
+      )}
       <Action title="拖动画布" icon={Hand} active={tool === 'pan'} action={() => selectTool('pan')} />
       {review && wireButton}
       {review && canComment && (
@@ -958,12 +1140,22 @@ export function Prototype(props: PrototypeProps) {
         (wiring ? ' fp-wiring' : '')
       }
     >
+      {recovered && (
+        <Modal title="保留未写入的文字" close={() => recover(undefined)}>
+          <div className="stack">
+            <p>画板已变化或无法保存。请复制这段文字后再关闭。</p>
+            <textarea aria-label="未写入的文字" value={recovered} readOnly rows={5} />
+            <CopyButton value={recovered} label="复制文字" />
+          </div>
+        </Modal>
+      )}
       {edit && wide && (
         <DesignNav
           design={design}
           page={page}
           selected={selected}
           run={runPage}
+          controls={controls}
           choose={reveal}
           create={newPage}
         />
@@ -1117,8 +1309,8 @@ export function Prototype(props: PrototypeProps) {
             const active = e.currentTarget.querySelector<HTMLElement>('.fp-frame[data-active] .fp-sheet')
             if (!active) return
             const node =
-              (selected &&
-                active.querySelector<HTMLElement>('[data-layer="' + CSS.escape(selected.id) + '"]')) ||
+              (items.length > 0 &&
+                active.querySelector<HTMLElement>('[data-layer="' + CSS.escape(items[0].id) + '"]')) ||
               active
             const box = node.getBoundingClientRect()
             openMenu(box.left + box.width / 2, box.top + box.height / 2, node)
@@ -1129,15 +1321,24 @@ export function Prototype(props: PrototypeProps) {
             const layer = page.elements.find((l) => l.id === id)
             if (layer) editText(layer)
           }}
-          onPointerDown={startPan}
-          onPointerUp={stopPan}
-          onPointerCancel={stopPan}
+          onPointerDown={(e) => {
+            if (!gesture.start(e)) startPan(e)
+          }}
+          onPointerUp={(e) => {
+            gesture.move(e, true)
+            stopPan(e)
+          }}
+          onPointerCancel={(e) => {
+            gesture.cancel()
+            stopPan(e)
+          }}
           onPointerMove={(e) => {
+            gesture.move(e)
             if (pan.current?.id === e.pointerId)
               e.currentTarget.scrollTo(pan.current.x - e.clientX, pan.current.y - e.clientY)
           }}
           onClick={(e) => {
-            if (!(e.target as HTMLElement).closest('.fp-sheet,button') && tool === 'select')
+            if (!edit && !(e.target as HTMLElement).closest('.fp-sheet,button') && tool === 'select')
               selectLayer(undefined)
           }}
         >
@@ -1174,7 +1375,9 @@ export function Prototype(props: PrototypeProps) {
                   </div>
                 )}
                 <Artboard
-                  page={p}
+                  page={edit && gesture.preview?.id === p.id ? gesture.preview : p}
+                  selection={page === p ? ids : undefined}
+                  marquee={edit ? gesture.box : undefined}
                   scale={scale}
                   mode={mode}
                   overlay={
@@ -1187,6 +1390,9 @@ export function Prototype(props: PrototypeProps) {
                         scale={scale}
                         layer={inline.model}
                         existing={inline.existing}
+                        draft={(text) => {
+                          textDraft.current = text
+                        }}
                         finish={acceptText}
                       />
                     ) : placement ? (
@@ -1203,7 +1409,6 @@ export function Prototype(props: PrototypeProps) {
                     selectLayer(id)
                     setLayers(false)
                   }}
-                  change={changeLayer}
                   trigger={trigger}
                   playback={playback}
                   logic={canvasLogic}
@@ -1224,6 +1429,8 @@ export function Prototype(props: PrototypeProps) {
               tool === 'select' &&
               pages.length > 1 &&
               selected &&
+              !selected.locked &&
+              !selected.hidden &&
               !selected.effect?.bind && (
                 <Wiring
                   key={page.id + '/' + selected.id}
@@ -1283,6 +1490,9 @@ export function Prototype(props: PrototypeProps) {
             close={() => selectLayer(undefined)}
           />
         )}
+        {edit && special && !inspector && (
+          <LayerTools compact controls={controls} items={items} close={() => selectLayer()} />
+        )}
         <div className="fp-dock" role="toolbar" aria-label="原型工具">
           {review && tools}
           {!edit && zoomControls}
@@ -1296,7 +1506,7 @@ export function Prototype(props: PrototypeProps) {
                   className="fp-primary"
                   action={() => {
                     switchMode('edit')
-                    selectLayer(selected?.id)
+                    setSelection(expanded(page, ids))
                   }}
                 />
               )}
@@ -1335,6 +1545,7 @@ export function Prototype(props: PrototypeProps) {
             design={design}
             page={page}
             selected={selected}
+            controls={controls}
             save={save}
             runPage={runPage}
             close={() => setInspector(false)}

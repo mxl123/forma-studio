@@ -51,6 +51,10 @@
 
 | 字段 | 约束与含义 |
 | --- | --- |
+| name | 图层列表中的自定义名称，1–80 字符，不能全为空白。改名保留图层 ID 和画面文字 |
+| locked | 布尔值，默认 false。编辑器锁定防止误操作，演示中的点击和跳转照常生效 |
+| hidden | 布尔值，默认 false。为 true 时图层不显示、不响应点击，优先于 visibleWhen 和 effect.show |
+| groupId | 同一页面内用相同 ID 标记一组图层，限 1–64 位英文字母、数字、下划线或连字符。每层最多属于一个组合，允许只剩一层 |
 | text | 最多 5,000 字符的纯文本，建议短句。用于带跳转的图标、图片和热区时作为无障碍标签 |
 | color、bg | 字色和底色，使用 #rrggbb 或 #rrggbbaa |
 | size、weight | 字号或图标大小 8–120，字重 100–900，整数 |
@@ -63,6 +67,28 @@
 | visibleWhen | 仅在条件成立时显示图层，可独立使用，也可与 behavior、link 同时使用 |
 | effect | 绑定变量、计算文案和条件、触发状态机、调用已配置的接口或设置转场 |
 | icon | House Compass Search Map MapPin Heart Bookmark User CircleUser Clock Calendar CalendarDays Sun Cloud Camera Image Star Plane Coffee ShoppingBag ShoppingCart Gift Bike Car Building2 Globe Bell Mail MessageCircle Settings Menu ChevronLeft ChevronRight ArrowLeft ArrowRight ArrowUpRight X Plus Check Share SquarePen Ellipsis Sparkles Eye Lock Play |
+
+## 组织图层
+
+图层组合 `groupId` 用于编辑器中的整体选择和移动。同名组合在不同页面各自独立。成员的坐标始终相对画板。通过 MCP 设置 `groupId` 时不会自动重排。编辑器使用「组合」时会把所选图层集中到原选区最上层所在的位置，保留成员之间的层叠顺序。顶层 `groups` 及 `behavior.group` 控制演示时的单选和多选，两种分组互不影响。
+
+锁定和隐藏都不会限制数据读取。有项目读取权限的人仍能在原型数据中查看隐藏层及其配置。MCP 编辑权限可修改锁定图层，应先核对用户意图。请勿将秘密放在隐藏层中。
+
+下面的 `apply_design` 示例把上方最小原型的背景图和标题组成一组，改标题的图层名并将其移到最上层。给每个成员设置 `groupId: null` 可解组。整体移动时，在同一批里用多条 `move_layer` 为成员分别指定新的绝对坐标，保持相同的位移量。
+
+```json
+{
+  "baseVersion": 1,
+  "summary": "将封面和标题组合，并把标题置顶",
+  "dryRun": true,
+  "aliases": {"cover":"hero_block"},
+  "operations": [
+    {"op":"update_layer","pageId":"home","layerId":"hero","set":{"groupId":"$cover"}},
+    {"op":"update_layer","pageId":"home","layerId":"title","set":{"groupId":"$cover","name":"封面标题"}},
+    {"op":"move_layer","pageId":"home","layerId":"title","index":2}
+  ]
+}
+```
 
 ## 在一张画板上选择和提交
 
@@ -217,11 +243,11 @@ params 和 map 各最多 32 项。发起前，先计算参数，恢复响应变�
 | `delete_page` | 移除整页。请在同一批内清除或改写所有入站跳转，最终至少保留一页 |
 | `create_layer` | `set` 必填 type、x、y、w、h，可加上表的可选字段。可选 index |
 | `update_layer` | `set` 只传改动字段，behavior、visibleWhen、effect 各自整体替换。传 `{"effect":null}` 清除该层 effect，保留 link、behavior 和 visibleWhen。其他可选属性同理。不能更换 ID |
-| `move_layer` | 至少提供 x、y、index、toPageId 之一。坐标为绝对像素，跨页仍保留 ID。目标页有同名图层则失败。只移动坐标时保留原顺序 |
+| `move_layer` | 至少提供 x、y、index、toPageId 之一。坐标为绝对像素，同页仅移动坐标时保留顺序。跨页保留图层 ID，移除 groupId。目标页已有相同图层 ID 则失败 |
 | `delete_layer` | 移除指定图层 |
 | `set_link` | target 为目标页面 ID，空字符串取消跳转。目标可在稍后同批创建 |
 
-可选的 `aliases` 只在本次调用内生效。示例中的 `"$start"` 等价于 `"home"`。适用于 pageId、sourcePageId、layerId、toPageId、target、set.link、groups 中的 id、behavior 和 visibleWhen 中的 group 与 value，以及整页创建时图层的 id、link。别名直接映射到稳定 ID，不递归。图片可原样沿用内嵌引用 `forma-image:页面ID:图层ID`，也可以在 `set.src` 写 `asset:图片ID` 引用本项目已保存的图片。两种图片引用都不能指向其他项目。
+可选的 `aliases` 只在本次调用内生效。示例中的 `"$start"` 等价于 `"home"`。适用于 pageId、sourcePageId、layerId、toPageId、target、set.link、set.groupId、groups 中的 id、behavior 和 visibleWhen 中的 group 与 value，以及整页创建时图层的 id、link、groupId。别名直接映射到稳定 ID，不递归。图片可原样沿用内嵌引用 `forma-image:页面ID:图层ID`，也可以在 `set.src` 写 `asset:图片ID` 引用本项目已保存的图片。两种图片引用都不能指向其他项目。
 
 需要独立布局时可用 `duplicate_page`。副本取自该操作执行时的页面，保留图层 ID、顺序、图片、行为与跨页跳转。原来指向自身的跳转随副本指向新页。后续设计修改互不影响，批注仍属于原版本。演示时同组同值的选项仍会联动。复制时总页数不超过 50，来源页最多 300 个图层。单批累计复制的页面 JSON 最多 6 MiB，删除副本也计入限额。已有内嵌图片复制时先按引用计量，还原后整份原型仍须满足 6 MiB 上限。
 
@@ -250,7 +276,9 @@ params 和 map 各最多 32 项。发起前，先计算参数，恢复响应变�
 
 `inspect_design` 可传 `pageId`，或同时传 `pageId`、`layerId` 获取单层属性与索引。可达性始终从原型第一页计算。返回原型总页数、总图层数、入口、页面去向、可达性和检查结果。每次保留前 100 条问题，`issueCount` 为匹配的总数，`truncated` 表示是否截断。问题较多时请按页或图层查询。
 
-有选择组时，`groups` 返回完整定义，`groupStats` 按组 ID 返回跨页去重的 `optionCount` 和 `initialCount`。当前查询范围内，`bindings` 按图层列出 pageId、layerId 和已绑定的 behavior、visibleWhen、effect 及关联 link，最多 300 条。`bindingCount` 为总数，`bindingsTruncated` 为 true 时请按页读取。组问题带 `groupId`，按页或图层查询时只提示所绑定组的问题。
+各页的 `layerCount` 包含隐藏层，`hiddenLayerCount` 和 `lockedLayerCount` 分别统计隐藏层和锁定层。查询指定页面时，`layerGroups` 按该页的图层组合 ID 列出由底到顶的成员 ID。隐藏层仍保留属性和交互配置，但不计入可点击区域和可达路径。全页隐藏会提示 `empty_page`。
+
+有选择组时，`groups` 返回完整定义，`groupStats` 按组 ID 返回跨页去重的 `optionCount` 和 `initialCount`。当前查询范围内，`bindings` 按图层列出 pageId、layerId 和已绑定的 behavior、visibleWhen、effect 及关联 link，最多 300 条。`bindingCount` 为总数，`bindingsTruncated` 为 true 时请按页读取。选择组问题的 `issues[].groupId` 指向选择组，图层属性的 `groupId` 指向图层组合。按页或图层查询时只提示所绑定选择组的问题。
 
 `variableTypes` 按变量 ID 返回类型，`machineStats` 按状态机 ID 列出初始状态、状态数、规则数和静态可达状态。检查所有声明的事件，不求值 guard。变量、机器及规则的完整定义可用 `read_project` 读取。表达式及 effect 中的引用要使用真实 ID，不展开 aliases。`apiIds` 列出查询范围内声明的接口，编辑权限下还会对照当前接口清单检查。
 

@@ -53,6 +53,10 @@ export type Connector = {
 }
 export interface Layer {
   id: string
+  name?: string
+  hidden?: boolean
+  locked?: boolean
+  groupId?: string
   type: Kind
   x: number
   y: number

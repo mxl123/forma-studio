@@ -12,6 +12,7 @@ import {
   Trash2,
 } from 'lucide-react'
 import { CanvasMenu, type CanvasMenuItem } from './CanvasMenu'
+import { useRowSort } from './useRowSort'
 import { pageChangeAllowed, type PageChange, type RunPage } from './pageActions'
 import type { Page } from './protoData'
 import './page-row.css'
@@ -30,6 +31,12 @@ export function PageRow({ page, index, count, editable, designing, run, children
   const [original, rename] = useState<string>()
   const cancelled = useRef(false)
   const editing = editable && original !== undefined
+  const sortable = useRowSort({
+    id: page.id,
+    label: page.name,
+    disabled: !editable || editing || count < 2,
+    onDrop: (target, edge) => run(page.id, { target, edge }),
+  })
   function startRename() {
     cancelled.current = false
     rename(page.name)
@@ -66,6 +73,7 @@ export function PageRow({ page, index, count, editable, designing, run, children
   }
   return (
     <div
+      {...sortable.row}
       className="page-row"
       data-menu={menu ? '' : undefined}
       onContextMenu={(e) => {
@@ -87,6 +95,7 @@ export function PageRow({ page, index, count, editable, designing, run, children
       <button
         type="button"
         {...button}
+        {...sortable.handle}
         aria-keyshortcuts={editable ? 'Shift+F10 F2' : 'Shift+F10'}
         tabIndex={editing ? -1 : undefined}
       >

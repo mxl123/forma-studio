@@ -44,7 +44,7 @@ Forma 提供令牌限定单项目的 [Streamable HTTP](https://modelcontextproto
 | read | `read_image` | 经项目权限核对，按需获取一张已保存图片的 MCP 图片内容块 |
 | comment | `add_comment` | 对当前版本的项目、文档或页面发起讨论 |
 | comment | `reply_comment` | 按 `threadId` 回复未解决的讨论 |
-| edit | `apply_design` | 用稳定 ID 批量增删和移动页面、图层，配置行为与跳转，预检后保存同一版说明与原型 |
+| edit | `apply_design` | 用稳定 ID 批量增删、移动和排序页面及图层，管理图层组合，配置行为与跳转，预检后保存同一版说明与原型 |
 | edit | `update_project` | 保存新草稿版本，支持同步修改说明与原型 |
 
 - `read_project` 和 `read_version` 可传 `view`。默认 `all` 同时读取说明和原型。`outline` 包含基本信息、页面目录、图层数量和全局定义，适合大项目。`document` 只取说明与项目基本信息。`design` 只取原型与项目基本信息。`all` 和 `design` 可加 `pageId`，此时返回 `page` 字段，现有 `groups`、`variables`、`machines` 从 design 内移至与 page 并列。
@@ -65,6 +65,14 @@ Forma 提供令牌限定单项目的 [Streamable HTTP](https://modelcontextproto
 2. 调用 `apply_design`，提供 `baseVersion`、`summary` 和 `operations`。默认仅预检。检查 `changes` 操作清单、`proposedVersion` 预期版本和 `inspection.issues` 提示。预检实际校验权限、版本、图片归属、协作草稿和最终结构，事务结束时回滚，不占用版本号，也不预留写入权。
 3. 复核后把同一请求的 `dryRun` 改为 `false`。全部改动一次保存，返回 `version` 与 `status`。新版本为草稿。任一操作或最终校验失败时整批不保存。覆盖完整项目的 `update_project` 则直接提交，没有预检开关。
 4. 通过 `inspect_design` 复核，例如 `{"version":2,"pageId":"detail","layerId":"save"}`。工具读取已保存的内容，不读取他人正在输入的文档和未保存画布。若协作区尚未保存，会阻止 AI 保存和预检。请先让协作者完成处理，再重读最新版本。
+
+## 管理图层和排序
+
+通过 `read_project` 的 `view: "design"` 和 `pageId` 查看页面。图层列表从上到下对应 `elements` 数组从后到前。`move_layer` 的 `index` 从 0 开始，代表移动完成后的数组位置。最上层是 `elements.length - 1`。移动页面使用 `move_page`，移到 0 会改变演示起点。
+
+用 `update_layer` 的 `set.name` 修改图层名，保留画面上的 `text`。传 `locked: true` 防止误操作，传 `hidden: true` 隐藏图层。两项都能用 false 取消，传 null 可移除字段。隐藏仍允许有权限的客户端读取原始图层。批量编辑前查看锁定状态，并与用户确认改动。
+
+将多个图层的 `groupId` 设置为相同 ID 可在本页组合，传 null 解除成员关系。操作不会修改控制选项交互的 `groups`。通过 `inspect_design` 指定 `pageId`，在 `layerGroups` 核对组合成员及顺序。参阅[组合和移动示例](design.md#组织图层)。
 
 ## 用 AI 配置可操作的选项
 

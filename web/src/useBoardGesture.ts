@@ -1,0 +1,170 @@
+import { useEffect, useRef, useState, type PointerEvent } from 'react'
+import { bounds, enclosed, members, pickedIds, translate, type Box } from './layerActions'
+import { clamp, type Page, type Layer } from './protoData'
+import { onPage, type XY } from './placement'
+
+type Drag = {
+  pointer: number
+  page: Page
+  initial: string[]
+  ids: string[]
+  start: XY
+  at: XY
+  sheet: HTMLElement
+  kind: 'move' | 'resize' | 'marquee'
+  add: boolean
+  scale: number
+}
+type Options = {
+  page: Page
+  ids: string[]
+  enabled: boolean
+  marquee: boolean
+  choose: (ids: string[]) => void
+  commit: (page: Page) => void
+  selectable: (layer: Layer) => boolean
+  finish: () => void
+}
+export function useBoardGesture({
+  page,
+  ids,
+  enabled,
+  marquee,
+  choose,
+  commit,
+  selectable,
+  finish,
+}: Options) {
+  const drag = useRef<Drag | undefined>(undefined)
+  const [preview, draw] = useState<Page>()
+  const [box, outline] = useState<Box>()
+  function cancel() {
+    drag.current = undefined
+    draw(undefined)
+    outline(undefined)
+  }
+  useEffect(() => {
+    const escape = (e: KeyboardEvent) => {
+      if (!drag.current || e.key !== 'Escape') return
+      e.preventDefault()
+      choose(drag.current.initial)
+      cancel()
+    }
+    window.addEventListener('keydown', escape, true)
+    window.addEventListener('blur', cancel)
+    return () => {
+      window.removeEventListener('keydown', escape, true)
+      window.removeEventListener('blur', cancel)
+    }
+  })
+  // A remote revision, mode switch or page change cancels the preview.
+  useEffect(() => {
+    if (!enabled || drag.current?.page !== page) cancel()
+  }, [page, enabled])
+  function start(e: PointerEvent<HTMLDivElement>) {
+    if (
+      !enabled ||
+      !e.isPrimary ||
+      e.button !== 0 ||
+      (e.ctrlKey && /Mac|iPhone|iPad/.test(navigator.platform))
+    )
+      return false
+    const target = e.target as HTMLElement
+    const resize = !!target.closest('.fp-resize')
+    if (!resize && target.closest('button,input,textarea,select,.fp-place')) return false
+    const sheet = e.currentTarget.querySelector<HTMLElement>('.fp-sheet')
+    if (!sheet) return false
+    const rect = sheet.getBoundingClientRect()
+    const start = { x: e.clientX, y: e.clientY }
+    const at = onPage(page, rect, start)
+    const add = e.shiftKey || e.metaKey || e.ctrlKey
+    const layer = target.closest<HTMLElement>('[data-layer]')
+    const id = layer?.dataset.layer
+    const hit = id && page.elements.find((l) => l.id === id)
+    // Full-bleed backgrounds would otherwise consume every empty-space drag.
+    const background =
+      hit &&
+      (hit.type === 'rect' || hit.type === 'image') &&
+      !hit.x &&
+      !hit.y &&
+      hit.w >= page.width &&
+      hit.h >= page.height &&
+      !e.altKey &&
+      !ids.includes(hit.id)
+    let next = ids
+    let kind: Drag['kind'] = 'marquee'
+    if (resize && ids.length === 1) kind = 'resize'
+    else if (!marquee && id && !background) {
+      if (add || !ids.includes(id) || e.altKey) next = pickedIds(page, ids, id, add, e.altKey)
+      choose(next)
+      if (add && !next.includes(id)) return true
+      kind = 'move'
+    } else if (!marquee && !add && ids.length > 1 && sheet.contains(target)) {
+      const b = bounds(members(page, ids))
+      if (at.x >= b.x && at.x <= b.x + b.w && at.y >= b.y && at.y <= b.y + b.h) kind = 'move'
+    }
+    if (kind === 'marquee') {
+      if (!add) choose([])
+    } else if (members(page, next).some((l) => l.locked)) return true
+    const handle = resize ? target : (layer ?? e.currentTarget)
+    handle.setPointerCapture(e.pointerId)
+    drag.current = {
+      pointer: e.pointerId,
+      initial: ids,
+      page,
+      ids: next,
+      kind,
+      at,
+      start,
+      sheet,
+      add,
+      scale: rect.width / page.width,
+    }
+    return true
+  }
+  function move(e: PointerEvent<HTMLDivElement>, done = false) {
+    const d = drag.current
+    if (!d || d.pointer !== e.pointerId) return
+    if (!enabled || d.page !== page || !d.sheet.isConnected) {
+      cancel()
+      return
+    }
+    const dx = e.clientX - d.start.x,
+      dy = e.clientY - d.start.y
+    if (d.kind === 'marquee') {
+      const at = onPage(page, d.sheet.getBoundingClientRect(), { x: e.clientX, y: e.clientY })
+      const box = {
+        x: Math.min(d.at.x, at.x),
+        y: Math.min(d.at.y, at.y),
+        w: Math.abs(at.x - d.at.x),
+        h: Math.abs(at.y - d.at.y),
+      }
+      const hits = box.w && box.h ? enclosed(page, box, selectable) : []
+      choose(d.add ? [...new Set([...d.initial, ...hits])] : hits)
+      if (done) {
+        cancel()
+        finish()
+      } else outline(box)
+      return
+    }
+    const items = members(page, d.ids)
+    let next = page
+    if (Math.hypot(dx, dy) >= 2) {
+      if (d.kind === 'resize' && items.length === 1) {
+        const l = items[0]
+        const resized = {
+          ...l,
+          w: clamp(l.w + dx / d.scale, 1, page.width - l.x),
+          h: clamp(l.h + dy / d.scale, 1, page.height - l.y),
+        }
+        if (resized.w !== l.w || resized.h !== l.h)
+          next = { ...page, elements: page.elements.map((item) => (item === l ? resized : item)) }
+      } else next = translate(page, items, dx / d.scale, dy / d.scale)
+    }
+    if (done) {
+      cancel()
+      if (next !== page) commit(next)
+    } else draw(next)
+  }
+  return { start, move, cancel, box, preview }
+}

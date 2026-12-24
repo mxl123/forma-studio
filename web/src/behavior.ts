@@ -81,6 +81,7 @@ function blocked({ group, current, changed }: GroupState) {
 }
 
 export function visible(playback: Playback, layer: Layer): boolean {
+  if (layer.hidden) return false
   const rule = layer.visibleWhen
   if (!rule) return true
   const state = playback.get(rule.group)

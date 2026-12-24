@@ -110,7 +110,7 @@ func (c mcpCall) inspectPrototype(ctx context.Context, raw json.RawMessage, page
 			total++
 			layer := rawLayer.(mcpObject)
 			target := str(layer["link"])
-			if target != "" && !seen[target] {
+			if layer["hidden"] != true && target != "" && !seen[target] {
 				routes[id] = append(routes[id], target)
 				seen[target] = true
 			}
@@ -152,7 +152,7 @@ func (c mcpCall) inspectPrototype(ctx context.Context, raw json.RawMessage, page
 				continue
 			}
 			binding := mcpObject{"pageId": id, "layerId": lid}
-			for _, key := range []string{"behavior", "visibleWhen", "effect", "link"} {
+			for _, key := range []string{"behavior", "visibleWhen", "effect", "link", "name", "groupId", "locked", "hidden"} {
 				if value, ok := layer[key]; ok && value != "" {
 					binding[key] = value
 				}
@@ -233,8 +233,28 @@ func (c mcpCall) inspectPrototype(ctx context.Context, raw json.RawMessage, page
 			continue
 		}
 		elements := p["elements"].([]any)
-		list = append(list, mcpObject{"pageId": id, "name": p["name"], "device": p["device"], "reachable": reached[id], "targets": routes[id], "layerCount": len(elements)})
-		if len(elements) == 0 {
+		hidden, locked := 0, 0
+		layerGroups := map[string][]string{}
+		for _, el := range elements {
+			layer := el.(mcpObject)
+			if layer["hidden"] == true {
+				hidden++
+			}
+			if layer["locked"] == true {
+				locked++
+			}
+			if group := str(layer["groupId"]); pageID != "" && group != "" {
+				layerGroups[group] = append(layerGroups[group], str(layer["id"]))
+			}
+		}
+		if pageID != "" {
+			report["layerGroups"] = layerGroups
+		}
+		list = append(list, mcpObject{
+			"pageId": id, "name": p["name"], "device": p["device"], "reachable": reached[id], "targets": routes[id],
+			"layerCount": len(elements), "hiddenLayerCount": hidden, "lockedLayerCount": locked,
+		})
+		if len(elements) == hidden {
 			add("empty_page", id, "", "", "该页没有可见内容")
 		}
 		if !reached[id] {
@@ -278,6 +298,11 @@ func (c mcpCall) inspectPrototype(ctx context.Context, raw json.RawMessage, page
 				} else if !matchesConnectorParams(declared, spec.Params) {
 					add("connector_params", id, lid, "", fmt.Sprintf("接口 %s 的参数名必须与 design_schema 的清单完全一致", api))
 				}
+			}
+			// A hidden layer still has inspectable metadata and bindings, but
+			// never participates in the player's hit testing or navigation.
+			if layer["hidden"] == true {
+				continue
 			}
 			active := link != "" || behaviorAction(behavior["kind"]) || request != nil || effect["machine"] != nil || len(set) > 0
 			if !active && layer["type"] == "hotspot" {

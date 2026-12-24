@@ -217,7 +217,7 @@ func mcpServer(role string) *mcp.Server {
 			return receipt, nil
 		})
 	if role == "editor" {
-		mcpTool(s, "apply_design", "Edit pages, layers, links, groups, variables, state machines and effects in one revision. Read design_schema and inspect_design first. Previews do not run API requests. After user review set dryRun=false to save a draft.", false, mcpApplyDesign)
+		mcpTool(s, "apply_design", "Edit and reorder pages and layers, name, lock, hide or group layers, and configure links, choices, variables, state machines and effects in one revision. Read design_schema and inspect_design first. Previews do not run API requests. After user review set dryRun=false to save a draft.", false, mcpApplyDesign)
 		mcpTool(s, "update_project", "Save a NEW draft revision. Omitted fields are preserved. For design changes consult design_schema first. On a version conflict, re-read and merge before retrying.", false, mcpSave)
 	}
 	return s

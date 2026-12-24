@@ -70,3 +70,32 @@ test('page limits apply equally to disabled menus and dispatched commands', () =
   }
   assert.equal(changePages({ pages: [edit] }, 'edit', 'delete'), undefined)
 })
+
+test('dragging pages addresses the drop edge by ID and leaves unseen pages and their links intact', () => {
+  const drop = (source, target, edge) => changePages(original, source, { target, edge })
+  // During search only start and end might be visible.
+  const moved = drop('start', 'end', 'before')
+  assert.deepEqual(ids(moved.design), ['edit', 'start', 'end'])
+  assert.equal(moved.focus, 'start')
+  assert.equal(moved.design.pages[1], start)
+  assert.equal(moved.design.pages[1].elements[0].link, 'edit')
+  assert.deepEqual(ids(drop('start', 'end', 'after').design), ['edit', 'end', 'start'])
+  assert.deepEqual(ids(drop('end', 'start', 'before').design), ['end', 'start', 'edit'])
+  assert.deepEqual(ids(drop('end', 'start', 'after').design), ['start', 'end', 'edit'])
+  assert.deepEqual(ids(original), ['start', 'edit', 'end'])
+})
+
+test('drops after collaborator changes never recreate missing pages or append no-op undo entries', () => {
+  const drop = (source, target, edge) => changePages(original, source, { target, edge })
+  assert.equal(drop('removed', 'end', 'before'), undefined)
+  assert.equal(drop('start', 'removed', 'after'), undefined)
+  assert.equal(drop('edit', 'edit', 'before'), undefined)
+  assert.equal(drop('edit', 'start', 'after'), undefined)
+  assert.equal(drop('edit', 'end', 'before'), undefined)
+  const reordered = changePages(original, 'end', 'up').design
+  assert.deepEqual(ids(changePages(reordered, 'start', { target: 'end', edge: 'after' }).design), [
+    'end',
+    'start',
+    'edit',
+  ])
+})

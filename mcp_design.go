@@ -18,11 +18,11 @@ type designOperation struct {
 	PageID       string    `json:"pageId" jsonschema:"Page ID (or $alias), new for create_page and duplicate_page"`
 	SourcePageID string    `json:"sourcePageId,omitempty" jsonschema:"Required only for duplicate_page. Copy this page (ID or $alias) at this point in the batch. Layer IDs are preserved and self-links follow the copy."`
 	LayerID      string    `json:"layerId,omitempty" jsonschema:"Layer ID (or $alias), new for create_layer"`
-	Set          mcpObject `json:"set,omitempty" jsonschema:"Fields for create or update, excluding id. For duplicate_page only name is optional. For page creation elements defaults to []. For layer updates null removes an optional property, including effect."`
+	Set          mcpObject `json:"set,omitempty" jsonschema:"Fields for create or update, excluding id. For duplicate_page only name is optional. For page creation elements defaults to []. Layer fields include name, locked, hidden and page-local groupId. For update_layer use null to remove an optional property, e.g. groupId to ungroup."`
 	Index        *int      `json:"index,omitempty" jsonschema:"Zero-based final order for create, duplicate and move operations. Last layer is on top."`
 	X            *int      `json:"x,omitempty" jsonschema:"Absolute left position in pixels for move_layer"`
 	Y            *int      `json:"y,omitempty" jsonschema:"Absolute top position in pixels for move_layer"`
-	ToPageID     string    `json:"toPageId,omitempty" jsonschema:"Destination page for move_layer, defaults to the source page"`
+	ToPageID     string    `json:"toPageId,omitempty" jsonschema:"Destination page for move_layer, defaults to the source page. Moving to a different page removes groupId."`
 	Target       *string   `json:"target,omitempty" jsonschema:"Destination page ID for set_link. Use an empty string to remove the link."`
 }
 
@@ -98,6 +98,13 @@ func place(items []any, value mcpObject, index *int) ([]any, error) {
 }
 
 func (e *designEditor) layerFields(layer mcpObject) error {
+	if value, present := layer["groupId"]; present {
+		id, err := e.id(str(value))
+		if err != nil {
+			return fmt.Errorf("groupId: %w", err)
+		}
+		layer["groupId"] = id
+	}
 	for _, prop := range []string{"behavior", "visibleWhen"} {
 		b, _ := layer[prop].(mcpObject)
 		for _, field := range []string{"group", "value"} {
@@ -286,7 +293,7 @@ func (e *designEditor) apply(op designOperation) (string, error) {
 	case "update_layer":
 		for key, value := range op.Set {
 			if value == nil {
-				if !oneOf(key, "text color bg size weight radius align src shade link icon behavior visibleWhen effect") {
+				if !oneOf(key, "name locked hidden groupId text color bg size weight radius align src shade link icon behavior visibleWhen effect") {
 					return "", fmt.Errorf("不允许删除属性 %.64s", key)
 				}
 				delete(layer, key)
@@ -327,6 +334,8 @@ func (e *designEditor) apply(op designOperation) (string, error) {
 				if _, found := findObject(dest["elements"].([]any), layerID); found != nil {
 					return "", fmt.Errorf("目标页已有图层 %s", layerID)
 				}
+				// A matching group ID on a different page is an unrelated group.
+				delete(layer, "groupId")
 				ref += " → " + id
 			}
 		}

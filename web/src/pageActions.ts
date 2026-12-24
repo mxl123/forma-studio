@@ -1,7 +1,8 @@
+import type { Drop } from './rowSort.ts'
 import { makePage, uid, type Design, type Page } from './protoData.ts'
 
 export type PageChange =
-  'insert' | 'duplicate' | 'up' | 'down' | 'delete' | { name: string; previous: string }
+  'insert' | 'duplicate' | 'up' | 'down' | 'delete' | Drop | { name: string; previous: string }
 export type PageAction = PageChange | 'open' | 'play' | 'edit'
 export type RunPage = (id: string, action: PageAction) => void
 
@@ -71,6 +72,16 @@ export function changePages(design: Design, id: string, action: PageChange) {
       break
     }
     default: {
+      if ('target' in action) {
+        if (id === action.target) return
+        pages.splice(index, 1)
+        const target = pages.findIndex((p) => p.id === action.target)
+        if (target < 0) return
+        const destination = target + (action.edge === 'after' ? 1 : 0)
+        if (destination === index) return
+        pages.splice(destination, 0, page)
+        break
+      }
       const name = action.name.trim()
       if (!name || name === page.name || page.name !== action.previous || Array.from(name).length > 80) return
       pages[index] = { ...page, name }

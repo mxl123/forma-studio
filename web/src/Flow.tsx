@@ -6,7 +6,7 @@ export function FlowMenu({ pages, page, focus }: { pages: Page[]; page: Page; fo
   const menu = useRef<HTMLDetailsElement>(null)
   const destinations = new Map(pages.map((p, i) => [p.id, { page: p, index: i }]))
   const links = page.elements.flatMap((l) => {
-    const target = l.link && destinations.get(l.link)
+    const target = !l.hidden && l.link && destinations.get(l.link)
     return target ? [{ layer: l, ...target }] : []
   })
   useEffect(() => {
@@ -69,7 +69,7 @@ export function Bridge({
   gap: number
   focus: (p: Page) => void
 }) {
-  const layer = page.elements.find((l) => l.link === next.id)
+  const layer = page.elements.find((l) => !l.hidden && l.link === next.id)
   if (!layer) return null
   const start = (layer.y + layer.h / 2 - page.height / 2) * scale
   const label = layer.type === 'button' && layer.text ? layer.text : '跳转'
