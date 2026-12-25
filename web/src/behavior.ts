@@ -37,6 +37,7 @@ function selection(labels: ReadonlyMap<string, Label>, values: ReadonlySet<strin
 }
 
 export function createPlayback(design: Design): Playback {
+  if (!design.groups?.length) return new Map()
   const index = new Map(
     design.groups?.map((group) => [
       group.id,

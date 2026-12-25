@@ -16,6 +16,7 @@ export function mergeDraft(base: Detail, local: Detail, remote: Detail, choice: 
   if (base.id !== local.id || base.id !== remote.id) throw Error('项目不一致')
   const conflicts: Field[] = []
   const value = <K extends Field>(key: K): Detail[K] => {
+    if (base[key] === local[key] || local[key] === remote[key]) return remote[key]
     const a = JSON.stringify(base[key])
     const b = JSON.stringify(local[key])
     const c = JSON.stringify(remote[key])

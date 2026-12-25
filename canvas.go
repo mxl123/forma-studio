@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bytes"
 	"database/sql"
 	"encoding/json"
 	"errors"
@@ -28,6 +29,11 @@ const canvasSchema = `
 var staleCanvas = &problem{409, "共享画布有新改动，请先核对同步后的设计再保存版本"}
 
 func sameCanvas(a, b []byte) bool {
+	// Both inputs are validated designs. An unchanged snapshot is usually
+	// byte-identical. Keep structural equality for different JSON encodings.
+	if len(a) != 0 && bytes.Equal(a, b) {
+		return true
+	}
 	var x, y any
 	return json.Unmarshal(a, &x) == nil && json.Unmarshal(b, &y) == nil && reflect.DeepEqual(x, y)
 }
