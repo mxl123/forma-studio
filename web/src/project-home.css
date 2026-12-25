@@ -251,8 +251,8 @@
   border-radius: 30px;
 }
 .ph-status.approved {
-  color: var(--green);
-  background: color-mix(in srgb, var(--green) 10%, var(--paper));
+  background: transparent;
+  padding-inline: 0;
 }
 .ph-status.review {
   color: var(--blue);

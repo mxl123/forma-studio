@@ -292,6 +292,24 @@ label :where(input, textarea) {
   flex-shrink: 0;
   margin-top: 2px;
 }
+.loading-shell {
+  display: grid;
+  width: 100%;
+  min-height: 100dvh;
+  grid-template-columns: min(20vw, 210px) minmax(0, 1fr);
+  grid-template-rows: 64px 1fr;
+  gap: 1px;
+  background: var(--line);
+  opacity: 0;
+  animation: shell-appear 150ms ease 160ms forwards;
+}
+.loading-shell > div { background: var(--paper); }
+.loading-shell > div:first-child { grid-column: 1 / -1; }
+.loading-shell > div:last-child { background: var(--canvas); }
+@keyframes shell-appear { to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .loading-shell { animation: none; opacity: 1; }
+}
 .loading,
 .welcome {
   display: flex;

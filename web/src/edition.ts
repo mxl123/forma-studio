@@ -11,12 +11,15 @@ export type EditionRouteContext = {
   navigate: (nextHash: string) => void
   visit: (id?: string, tab?: Tab) => void
   openAuth: () => void
+  openSignup?: () => void
   logout: () => void
 }
 
 export type EditionRoute = {
   match: (hash: string) => boolean
   title?: string
+  // Static route groups can opt out of the project library and its background refresh.
+  needsProjects?: boolean
   render: (ctx: EditionRouteContext) => ReactNode
 }
 

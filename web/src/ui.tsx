@@ -1,21 +1,22 @@
 import { Portrait } from './Portrait'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { X, Copy, Check, LoaderCircle } from 'lucide-react'
+import { X, Copy, Check } from 'lucide-react'
 import { edition } from '@edition'
 
 export function Logo() {
   return (
     <span className="brand">
-      <img src="/mark.svg" alt="" />
+      <img src="/mark.svg" alt="" width={32} height={32} />
       {edition.name}
     </span>
   )
 }
 export function Loading() {
   return (
-    <div className="loading" role="status">
-      <LoaderCircle size={24} className="spin" />
-      正在载入…
+    <div className="loading" role="status" aria-label="正在载入" aria-busy="true">
+      <div className="loading-shell" aria-hidden="true">
+        <div /><div /><div />
+      </div>
     </div>
   )
 }

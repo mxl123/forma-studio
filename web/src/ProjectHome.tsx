@@ -127,7 +127,7 @@ export default function ProjectHome({
         e.key === '/' &&
         input.current &&
         !document.querySelector('dialog[open]') &&
-        !(e.target instanceof HTMLInputElement)
+        !(e.target instanceof HTMLElement && (e.target.matches('input, textarea, select') || e.target.isContentEditable))
       ) {
         e.preventDefault()
         input.current.focus()
@@ -214,7 +214,7 @@ export default function ProjectHome({
       </header>
       <main className="ph-limit ph-body">
         <div className="ph-title">
-          <h1>我的项目</h1>
+          <h1>{me ? '我的项目' : '示例项目'}</h1>
           <div className="row">
             {HomeHeaderExtra && (
               <HomeHeaderExtra me={me} projects={projects} config={config} navigate={navigate} visit={visit} />
@@ -285,7 +285,7 @@ export default function ProjectHome({
                       <DeviceIcon kind={p.kind} />
                     </span>
                     <strong className="truncate">{p.title}</strong>
-                    <span className={'ph-status ' + p.status}>{me ? statuses[p.status] : '示例'}</span>
+                    {me && <span className={'ph-status ' + p.status}>{statuses[p.status]}</span>}
                     <small className="ph-meta">
                       {me ? (
                         <>
@@ -295,7 +295,7 @@ export default function ProjectHome({
                           {relative(p.updatedAt)}
                         </>
                       ) : (
-                        '点击体验'
+                        sampleDetail?.design.pages.length + ' 个画板'
                       )}
                     </small>
                   </span>

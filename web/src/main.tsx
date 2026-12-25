@@ -133,6 +133,10 @@ function App() {
   const [landing, land] = useState<Tab>('design')
   const [hash, setHash] = useState(location.hash)
   const [, route, code] = /^#(share|project)\/([a-zA-Z0-9_-]+)$/.exec(hash) ?? []
+  const matchedRoute = !route ? edition.routes.find((item) => item.match(hash)) : undefined
+  const skipLibrary = matchedRoute?.needsProjects === false
+  // Retain the shell when moving between sections of a self-contained route.
+  const loadKey = skipLibrary ? matchedRoute : hash
   const [me, setMe] = useState<User | null>()
   const [config, setConfig] = useState<AppConfig | null>(null)
   const [projects, setProjects] = useState<Project[]>([])
@@ -250,12 +254,17 @@ function App() {
         else if (hash === '#sample/travel') setDetail(travelExample)
         return
       }
-      const list = await api<Project[]>('/projects')
+      if (skipLibrary) {
+        setProjects([])
+        return
+      }
+      const [list, item] = await Promise.all([
+        api<Project[]>('/projects'),
+        route === 'project' ? api<Detail>('/projects/' + j(code)) : null,
+      ])
       if (!live) return
       setProjects(list)
-      if (route !== 'project') return
-      const item = await api<Detail>('/projects/' + j(code))
-      if (live) setDetail(item)
+      setDetail(item)
     }
     load()
       .catch((e) => {
@@ -267,7 +276,7 @@ function App() {
     return () => {
       live = false
     }
-  }, [hash, retry])
+  }, [loadKey, retry])
   useEffect(() => {
     if (!shared || !d) return
     let live = true
@@ -291,7 +300,7 @@ function App() {
     }
   }, [shared, d])
   useEffect(() => {
-    if (!me || !ready || d || error || shared || creating || locked) return
+    if (!me || !ready || d || error || shared || creating || locked || skipLibrary) return
     let stop = false
     const refresh = async () => {
       if (document.hidden) return
@@ -306,7 +315,7 @@ function App() {
       clearInterval(timer)
       document.removeEventListener('visibilitychange', refresh)
     }
-  }, [me, ready, d, error, shared, creating, locked])
+  }, [me, ready, d, error, shared, creating, locked, skipLibrary])
   async function logout() {
     try {
       await api('/logout', {})
@@ -345,14 +354,12 @@ function App() {
       setDetail(null)
     }
   }
-  const pageRoute = !error && !route ? edition.routes.find((item) => item.match(hash)) : undefined
-  const pageTitle =
-    pageRoute?.title ?? (d && (route || hash.startsWith('#sample')) ? d.title : '')
+  const extraRoute = error ? undefined : matchedRoute
+  const pageTitle = extraRoute?.title ?? (d && (route || hash.startsWith('#sample')) ? d.title : '')
   useEffect(() => {
     document.title = pageTitle ? `${pageTitle} · ${edition.name}` : `${edition.name} 原型协作`
   }, [pageTitle])
   if (!ready) return <Loading />
-  const extraRoute = pageRoute
   const HomeView = edition.overrides.ProjectHome ?? ProjectHome
   const AuthView = edition.overrides.Auth ?? Auth
   return (
@@ -367,6 +374,7 @@ function App() {
             navigate,
             visit,
             openAuth: () => openAuth(),
+            openSignup: () => openAuth(undefined, true),
             logout,
           })}
         </Activity>
