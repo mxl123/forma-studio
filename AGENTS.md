@@ -8,7 +8,7 @@
 
 - `name`：品牌显示名称（默认 `'Forma'`）。
 - `routes`：自定义 hash 路由列表（`EditionRoute`）。
-- `slots`：页面插槽（`authMethods`、`homeTopBarExtra`、`homeHeaderExtra`、`workspaceTopBarExtra`、`accessMemberExtra`、`accessShareExtra`）。
+- `slots`：页面插槽（`authMethods`、`homeTopBarExtra`、`homeHeaderExtra`、`workspaceTopBarExtra`、`designTools`、`accessMemberExtra`、`accessShareExtra`）。
 - `overrides`：整页组件覆写（`ProjectHome`、`Auth`）。
 
 提交 PR 维护前端时请遵守：

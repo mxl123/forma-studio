@@ -1,5 +1,6 @@
 import type { ComponentType, ReactNode } from 'react'
 import type { AppConfig, Detail, Project, Tab, User } from './core'
+import type { Layer, Page } from './protoData'
 import type { AuthProps } from './Account'
 import type { ProjectHomeProps } from './ProjectHome'
 
@@ -47,6 +48,24 @@ export type WorkspaceTopBarSlotProps = {
   navigate: (nextHash: string) => void
 }
 
+// Tools operate on the active page. The workspace retains ownership of
+// permissions, selection, identifiers, undo, size limits and synchronization.
+export type DesignSession = {
+  projectId?: string
+  version: number
+  dirty: boolean
+  config: AppConfig | null
+  connect: () => void
+  saveVersion?: () => void
+}
+export type DesignToolsProps = DesignSession & {
+  page: Page
+  selected: Layer[]
+  reveal: (layer: Layer) => void
+  insert: (layers: Layer[], at: { x: number; y: number }) => boolean
+  update: (layers: Layer[]) => boolean
+}
+
 export type AccessSlotProps = {
   detail: Detail
   mcp: boolean
@@ -62,6 +81,7 @@ export type EditionConfig = {
     homeTopBarExtra?: ComponentType<HomeSlotProps>
     homeHeaderExtra?: ComponentType<HomeSlotProps>
     workspaceTopBarExtra?: ComponentType<WorkspaceTopBarSlotProps>
+    designTools?: ComponentType<DesignToolsProps>
     accessMemberExtra?: ComponentType<AccessSlotProps>
     accessShareExtra?: ComponentType<AccessSlotProps>
   }

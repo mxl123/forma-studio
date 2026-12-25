@@ -1,3 +1,5 @@
+import { edition } from '@edition'
+import type { DesignSession } from './edition'
 import {
   lazy,
   Suspense,
@@ -99,6 +101,7 @@ const IconPalette = lazy(async () => ({ default: (await import('./IconPalette'))
 const Inspector = lazy(async () => ({ default: (await import('./protoInspector')).Inspector }))
 export { makePrototype, type Design } from './protoData'
 export type PrototypeProps = {
+  designSession?: DesignSession
   projectId?: string
   design: Design
   edits?: CanvasEdits
@@ -199,6 +202,7 @@ function Inspect({ model, above, close }: { model: Layer; above: boolean; close:
 export function Prototype(props: PrototypeProps) {
   const { design, edits, onImmersive, onAddPin, onPin, canEdit, canComment, pins, activePin, focusPage } =
     props
+  const DesignTools = edition.slots.designTools
   const [mode, setMode] = useState<Mode>('review')
   const [tool, setTool] = useState<Tool>('select')
   const [viewport, measure] = useState<Viewport>({ w: 0, h: 0 })
@@ -620,19 +624,21 @@ export function Prototype(props: PrototypeProps) {
       setSelection(targets)
   }
   function duplicate(sources: Layer[], at?: XY) {
-    if (!canEdit || play || !edits) return
+    if (!canEdit || play || !edits) return false
     const result = duplicateLayers(design, page, sources, at)
     if (!result) {
       notify(
         page.elements.length + sources.length > 300 ? '每页最多支持 300 个图层。' : '选区超出当前画板尺寸。',
       )
-      return
+      return false
     }
-    if (!edits.save({ ...design, pages: design.pages.map((p) => (p === page ? result.page : p)) })) return
+    if (!edits.save({ ...design, pages: design.pages.map((p) => (p === page ? result.page : p)) }))
+      return false
     disarm()
     setSelection(result.ids)
     setTool('select')
     setInteractions(false)
+    return true
   }
   function copy() {
     runLayers(ids, 'duplicate')
@@ -1539,6 +1545,29 @@ export function Prototype(props: PrototypeProps) {
       {edit && inspector && (
         <Suspense fallback={<aside className="fp-inspector" aria-busy="true" />}>
           <Inspector
+            extra={
+              DesignTools &&
+              canEdit &&
+              props.designSession && (
+                <DesignTools
+                  {...props.designSession}
+                  page={page}
+                  selected={items}
+                  reveal={reveal}
+                  insert={duplicate}
+                  update={(layers) => {
+                    if (!canEdit || !edit || !layers.length) return false
+                    const changed = new Map(layers.map((l) => [l.id, l]))
+                    if (layers.some((l) => !page.elements.some((old) => old.id === l.id && !old.locked)))
+                      return false
+                    return !!changePage({
+                      ...page,
+                      elements: page.elements.map((l) => changed.get(l.id) ?? l),
+                    })
+                  }}
+                />
+              )
+            }
             connectors={program.connectors}
             preview={preview}
             previewChange={previewChange}

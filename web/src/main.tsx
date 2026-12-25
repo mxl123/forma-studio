@@ -1,5 +1,15 @@
 import { CanvasConflict } from './CanvasConflict'
-import { useEffect, useRef, useState, Activity, lazy, Suspense, Component, type ReactNode } from 'react'
+import {
+  useEffect,
+  useRef,
+  useState,
+  Activity,
+  Fragment,
+  lazy,
+  Suspense,
+  Component,
+  type ReactNode,
+} from 'react'
 import { createRoot } from 'react-dom/client'
 import {
   PanelLeft,
@@ -1040,15 +1050,22 @@ function Workspace({
         </div>
         <nav className="seg top-tabs" aria-label="项目视图">
           {tabs.map(([key, label, Icon]) => (
-            <button
-              key={key}
-              aria-current={key === tab ? 'page' : undefined}
-              className={key === tab ? 'on' : ''}
-              onClick={() => go(key)}
-            >
-              <Icon />
-              {label}
-            </button>
+            <Fragment key={key}>
+              <button
+                aria-current={key === tab ? 'page' : undefined}
+                className={key === tab ? 'on' : ''}
+                onClick={() => go(key)}
+              >
+                <Icon />
+                {label}
+              </button>
+              {key === 'design' && allowed && !immersive && edition.slots.designTools && (
+                <button type="button" className="design-entry" onClick={() => runPage(reviewPage.id, 'edit')}>
+                  <PencilLine />
+                  UI 设计
+                </button>
+              )}
+            </Fragment>
           ))}
         </nav>
         <div className="tools">
@@ -1334,6 +1351,18 @@ function Workspace({
                 design={d.design}
                 edits={edits}
                 canEdit={allowed}
+                designSession={
+                  allowed && edition.slots.designTools
+                    ? {
+                        projectId: demo ? undefined : d.id,
+                        version: d.version,
+                        dirty,
+                        config,
+                        connect: () => requireAccount('mcp'),
+                        saveVersion: !canvas.conflict && !busy ? openSave : undefined,
+                      }
+                    : undefined
+                }
                 canComment={comment}
                 pins={pins}
                 activePin={active}

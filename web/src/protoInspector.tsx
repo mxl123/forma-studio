@@ -6,7 +6,7 @@ import { shiftLayer } from './layerOrder'
 import { LayerTools } from './LayerTools'
 import { members, type LayerControls } from './layerActions'
 import { LayerList } from './DesignNav'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { ArrowDown, ArrowUp, Check, Copy, Fingerprint, Plus, Trash2, Upload, X } from 'lucide-react'
 import {
   bound,
@@ -25,6 +25,7 @@ import {
 import { IconField } from './IconPalette'
 
 type PanelProps = PreviewProps & {
+  extra?: ReactNode
   page: Page
   design: Design
   connectors: Connector[]
@@ -428,8 +429,11 @@ export function Inspector(props: PanelProps) {
   const { controls, setInteractions } = props
   const items = members(page, controls.ids)
   const special = items.length > 1 || !!selected?.hidden || !!selected?.locked
+  const [tools, setTools] = useState(false)
+  const showTools = !!props.extra && tools && !layers && !props.interactions
   const interactions = props.interactions && !special
   function showInteractions(enabled: boolean) {
+    setTools(false)
     setInteractions(enabled)
     setLayers(false)
   }
@@ -437,7 +441,7 @@ export function Inspector(props: PanelProps) {
     <aside className="fp-inspector" aria-label="设计属性">
       <div className="fp-tabs">
         <button
-          className={!interactions && !layers && (special || selected) ? 'is-current' : ''}
+          className={!showTools && !interactions && !layers && (special || selected) ? 'is-current' : ''}
           onClick={() => showInteractions(false)}
           disabled={!selected && !special}
         >
@@ -455,12 +459,18 @@ export function Inspector(props: PanelProps) {
           )}
         </button>
         {!props.wide && (
-          <button className={layers ? 'is-current' : ''} onClick={() => setLayers(true)}>
+          <button
+            className={layers ? 'is-current' : ''}
+            onClick={() => {
+              setTools(false)
+              setLayers(true)
+            }}
+          >
             图层
           </button>
         )}
         <button
-          className={!interactions && !layers && !special && !selected ? 'is-current' : ''}
+          className={!showTools && !interactions && !layers && !special && !selected ? 'is-current' : ''}
           onClick={() => {
             showInteractions(false)
             select()
@@ -468,13 +478,32 @@ export function Inspector(props: PanelProps) {
         >
           页面
         </button>
-        <button title="收起属性" onClick={close}>
+        {props.extra && (
+          <button
+            type="button"
+            className={showTools ? 'is-current' : ''}
+            aria-pressed={showTools}
+            onClick={() => {
+              setInteractions(false)
+              setLayers(false)
+              setTools(true)
+            }}
+          >
+            工具
+          </button>
+        )}
+        <button title="收起属性" aria-label="收起属性" onClick={close}>
           <X size={16} />
         </button>
       </div>
       {interactions && !layers && !!props.design.machines?.length && <PreviewControl {...props} />}
-      <div className="fp-inside" key={[page.id, layers ? '' : selected?.id, layers, interactions].join(':')}>
-        {layers ? (
+      <div
+        className="fp-inside"
+        key={showTools ? 'tools' : [page.id, layers ? '' : selected?.id, layers, interactions].join(':')}
+      >
+        {showTools ? (
+          props.extra
+        ) : layers ? (
           <LayerList page={page} selected={selected} controls={controls} choose={props.reveal} />
         ) : special ? (
           <LayerTools items={items} controls={controls} close={() => select()} />
