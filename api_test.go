@@ -568,3 +568,27 @@ func TestAPIPersonalArchiveAndActivityCursor(t *testing.T) {
 		t.Fatal("migration lost existing data")
 	}
 }
+
+func TestDeleteProject(t *testing.T) {
+	f := newAPIFixture(t, false)
+	owner := f.register("删除负责人")
+	editor := f.register("删除编辑者")
+	outsider := f.register("外部用户")
+
+	path := owner.project("待删除项目")
+	owner.expect("POST", path+"/members", obj{"name": "删除编辑者", "role": "editor"}, 200)
+	shareToken := owner.read("POST", path+"/shares", obj{"baseVersion": 1, "days": 7})["token"].(string)
+
+	// Non-owners and MCP tokens cannot delete the project.
+	outsider.expect("DELETE", path, nil, 404)
+	editor.expect("DELETE", path, nil, 403)
+	owner.token(path, "edit").expect("DELETE", path, nil, 403)
+
+	// Owner can permanently delete the project, cascading shares & membership.
+	owner.expect("DELETE", path, nil, 200)
+	owner.expect("GET", path, nil, 404)
+	if len(owner.list("/projects")) != 0 || len(editor.list("/projects")) != 0 {
+		t.Fatal("deleted project still listed")
+	}
+	outsider.expect("GET", "/shared/"+shareToken, nil, 404)
+}

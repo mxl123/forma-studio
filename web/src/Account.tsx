@@ -8,7 +8,6 @@ import {
   TabletSmartphone,
   Map,
   LayoutTemplate,
-  ListChecks,
   Upload,
 } from 'lucide-react'
 import {
@@ -24,7 +23,6 @@ import {
 } from './core'
 import { edition } from '@edition'
 import { makePrototype } from './protoData'
-import { interestDesign, interestDoc, interestTitle } from './interest'
 import { Notice } from './ui'
 
 export type AuthProps = { done: (u: User) => void; signup: boolean; reauth?: User }
@@ -128,9 +126,7 @@ const devices = { app: Smartphone, h5: TabletSmartphone, web: Monitor }
 export function Create({ done, example }: { done: (d: Detail) => void; example?: Detail }) {
   const [kind, setKind] = useState<Kind>(example?.kind ?? 'app')
   const [title, setTitle] = useState(example?.title ?? '')
-  const [mode, setMode] = useState<'blank' | 'template' | 'interest' | 'import'>(
-    example ? 'template' : 'blank',
-  )
+  const [mode, setMode] = useState<'blank' | 'template' | 'import'>(example ? 'template' : 'blank')
   const [source, setSource] = useState<Detail & { files?: Record<string, string> }>()
   const [error, setError] = useState('')
   const [busy, set] = useState(false)
@@ -145,26 +141,22 @@ export function Create({ done, example }: { done: (d: Detail) => void; example?:
       set(false)
       return
     }
-    const device = mode === 'interest' ? 'app' : (data?.kind ?? kind)
+    const device = data?.kind ?? kind
     const size = { app: [390, 844], h5: [390, 760], web: [1280, 820] }[device]
     try {
       const name = title.trim()
       const design =
         data?.design ??
-        (mode === 'interest'
-          ? interestDesign()
-          : mode === 'template'
-            ? makePrototype(device)
-            : {
-                pages: [{ id: 'home', name: '首页', device, width: size[0], height: size[1], elements: [] }],
-              })
+        (mode === 'template'
+          ? makePrototype(device)
+          : {
+              pages: [{ id: 'home', name: '首页', device, width: size[0], height: size[1], elements: [] }],
+            })
       const document =
         data?.document ??
-        (mode === 'interest'
-          ? interestDoc.replace(/^# .*/, () => '# ' + name)
-          : mode === 'template' && kind === 'app'
-            ? sampleDoc.replace(/^# .*/, '# ' + name)
-            : initialDoc(name))
+        (mode === 'template' && kind === 'app'
+          ? sampleDoc.replace(/^# .*/, '# ' + name)
+          : initialDoc(name))
       const files = mode === 'import' ? source?.files : data ? await collectFiles(data) : undefined
       done(await api<Detail>('/projects', { title: name, kind: device, document, design, files }))
     } catch (err) {
@@ -187,7 +179,7 @@ export function Create({ done, example }: { done: (d: Detail) => void; example?:
         />
       </label>
       <div className="seg create-types">
-        {(['blank', 'template', 'interest', 'import'] as const).map((m, i) => (
+        {(['blank', 'template', 'import'] as const).map((m, i) => (
           <button
             type="button"
             key={m}
@@ -195,26 +187,14 @@ export function Create({ done, example }: { done: (d: Detail) => void; example?:
             onClick={() => {
               setMode(m)
               setError('')
-              if (m === 'interest' && !title.trim()) setTitle(interestTitle)
-              else if (mode === 'interest' && title === interestTitle) setTitle('')
             }}
           >
-            {m === 'interest' ? (
-              <ListChecks />
-            ) : m === 'import' ? (
-              <Upload />
-            ) : i ? (
-              <Map />
-            ) : (
-              <LayoutTemplate />
-            )}
-            {['空白项目', example ? '当前示例' : '旅行模板', '交互示例', '导入'][i]}
+            {m === 'import' ? <Upload /> : i ? <Map /> : <LayoutTemplate />}
+            {['空白项目', example ? '当前示例' : '旅行模板', '导入'][i]}
           </button>
         ))}
       </div>
-      {mode === 'interest' ? (
-        <p className="muted">两张 App 画板。试选兴趣标签，检查 3 至 5 项限制，保存后跨页查看结果。</p>
-      ) : mode === 'import' ? (
+      {mode === 'import' ? (
         <label>
           Forma 交付文件
           <input

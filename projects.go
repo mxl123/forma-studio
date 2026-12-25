@@ -60,6 +60,23 @@ func setArchived(q *request) (any, error) {
 	return nil, err
 }
 
+func deleteProject(q *request) (any, error) {
+	// Clear revision_images first so FK to images never conflicts with cascade order.
+	if _, err := q.tx.Exec("DELETE FROM revision_images WHERE project=?", q.project); err != nil {
+		return nil, err
+	}
+	res, err := q.tx.Exec("DELETE FROM projects WHERE id=?", q.project)
+	if err != nil {
+		return nil, err
+	}
+	if n, err := res.RowsAffected(); err != nil {
+		return nil, err
+	} else if n == 0 {
+		return nil, missing
+	}
+	return map[string]any{"deleted": true, "id": q.project}, nil
+}
+
 func getProject(q *request) (any, error) {
 	n := 0
 	if part := q.PathValue("number"); part != "" {

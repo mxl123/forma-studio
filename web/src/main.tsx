@@ -31,6 +31,7 @@ import {
   ApiError,
   message,
   expectUser,
+  sampleDoc,
   statuses,
   type Anchor,
   type AppConfig,
@@ -43,6 +44,7 @@ import {
   type Tab,
   type Status,
 } from './core'
+import { makePrototype } from './protoData'
 import type { LayerControls } from './layerActions'
 import { PageRow } from './PageRow'
 import type { RunPage } from './pageActions'
@@ -83,6 +85,19 @@ const example: Detail = {
   document: invitationDoc,
   design: invitationDesign(),
 }
+const travelExample: Detail = {
+  id: 'sample-travel',
+  version: 1,
+  kind: 'app',
+  role: 'owner',
+  status: 'approved',
+  title: '漫游旅行 App',
+  author: '林远',
+  updatedAt: new Date().toISOString(),
+  document: sampleDoc,
+  design: makePrototype('app'),
+}
+const examples: Detail[] = [example, travelExample]
 const tabs: [Tab, string, typeof FileText][] = [
   ['design', '原型', Layers],
   ['doc', '需求文档', FileText],
@@ -190,7 +205,14 @@ function App() {
   }
   function visit(id?: string, target: Tab = 'design') {
     land(target)
-    const next = id === 'sample' ? '#sample' : id ? '#project/' + id : ''
+    const next =
+      id === 'sample'
+        ? '#sample'
+        : id === 'sample-travel'
+          ? '#sample/travel'
+          : id
+            ? '#project/' + id
+            : ''
     if (next !== location.hash) history.pushState(null, '', next || '/')
     setHash(next)
     setRetry((n) => n + 1)
@@ -224,6 +246,7 @@ function App() {
           return
         }
         if (hash === '#sample') setDetail(example)
+        else if (hash === '#sample/travel') setDetail(travelExample)
         return
       }
       const list = await api<Project[]>('/projects')
@@ -297,7 +320,7 @@ function App() {
     setAuth(undefined)
     setMe(u)
     setRetry((n) => n + 1)
-    if (hash === '#sample') {
+    if (hash === '#sample' || hash === '#sample/travel') {
       history.replaceState(null, '', '/')
       setHash('')
     }
@@ -346,6 +369,7 @@ function App() {
             projects={projects}
             me={me ?? null}
             example={example}
+            examples={examples}
             config={config}
             navigate={navigate}
             visit={visit}
@@ -355,6 +379,10 @@ function App() {
             archive={(id, archived) => {
               refreshID.current++
               setProjects((prev) => prev.map((p) => (p.id === id ? { ...p, archived } : p)))
+            }}
+            remove={(id) => {
+              refreshID.current++
+              setProjects((prev) => prev.filter((p) => p.id !== id))
             }}
           />
         </Activity>
@@ -514,7 +542,7 @@ function Workspace({
   const [busy, setBusy] = useState(false)
   const [error, warn] = useState('')
   const [toast, say] = useState('')
-  const [threads, update] = useState<Thread[]>(() => (demo ? invitationThreads() : []))
+  const [threads, update] = useState<Thread[]>(() => (demo && initial.id === 'sample' ? invitationThreads() : []))
   const [active, focus] = useState<string>()
   const [anchor, locate] = useState<Anchor>()
   const [anchorVersion, markVersion] = useState(0)

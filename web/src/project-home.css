@@ -273,20 +273,30 @@
   border-radius: 50%;
   background: currentColor;
 }
-.ph-archive {
+.ph-card-actions {
   position: absolute;
   right: 10px;
-  color: var(--secondary);
+  display: flex;
+  align-items: center;
+  gap: 6px;
   opacity: 0;
   pointer-events: none;
   transition: opacity 140ms;
 }
-.ph-archive svg {
+.ph-grid .ph-card-actions {
+  top: 10px;
+}
+.ph-archive,
+.ph-delete {
+  color: var(--secondary);
+}
+.ph-archive svg,
+.ph-delete svg {
   width: 16px;
   height: 16px;
 }
-.ph-grid .ph-archive {
-  top: 10px;
+.ph-grid .ph-archive,
+.ph-grid .ph-delete {
   background: color-mix(in srgb, var(--paper) 94%, transparent);
   box-shadow: 0 2px 7px #211e1917;
   border-radius: 50%;
@@ -294,8 +304,11 @@
 .ph-archive:hover {
   color: var(--blue);
 }
-.ph-card:hover .ph-archive,
-.ph-card:focus-within .ph-archive {
+.ph-delete:hover {
+  color: var(--red);
+}
+.ph-card:hover .ph-card-actions,
+.ph-card:focus-within .ph-card-actions {
   opacity: 1;
   pointer-events: auto;
 }
@@ -304,7 +317,7 @@
 }
 .ph-list .ph-card > a {
   border-radius: 12px;
-  padding: 19px 66px 19px 12px;
+  padding: 19px 104px 19px 12px;
 }
 .ph-list .ph-card > a:hover {
   background: var(--muted-paper);
@@ -318,7 +331,7 @@
   grid-row: 1;
   justify-self: end;
 }
-.ph-list .ph-archive {
+.ph-list .ph-card-actions {
   top: 50%;
   transform: translateY(-50%);
 }
@@ -368,11 +381,16 @@
   padding: 0;
 }
 .ph-body:not(:has(.ph-controls)) {
-  max-width: 560px;
+  max-width: 920px;
   padding-top: clamp(40px, 10vh, 114px);
 }
 .ph-body:not(:has(.ph-controls)) .ph-grid {
-  grid-template-columns: 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+@media (max-width: 720px) {
+  .ph-body:not(:has(.ph-controls)) .ph-grid {
+    grid-template-columns: 1fr;
+  }
 }
 @media (min-width: 880px) {
   .ph-body:has(.ph-controls) .ph-grid:has(.ph-card:only-child) {
@@ -425,9 +443,9 @@
     grid-column: 2/-1;
   }
   .ph-list .ph-card > a {
-    padding: 16px 50px 16px 0;
+    padding: 16px 88px 16px 0;
   }
-  .ph-list .ph-archive {
+  .ph-list .ph-card-actions {
     right: 0;
   }
 }
@@ -467,9 +485,12 @@
   }
 }
 @media (hover: none), (pointer: coarse) {
-  .ph-card .ph-archive {
+  .ph-card .ph-card-actions {
     opacity: 1;
     pointer-events: auto;
+  }
+  .ph-card .ph-archive,
+  .ph-card .ph-delete {
     width: 40px;
     height: 40px;
   }

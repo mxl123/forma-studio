@@ -11,6 +11,7 @@ import {
   LogOut,
   KeyRound,
   SearchX,
+  Trash2,
 } from 'lucide-react'
 import {
   api,
@@ -40,6 +41,7 @@ export type ProjectHomeProps = {
   projects: Project[]
   me: User | null
   example: Detail
+  examples?: Detail[]
   config?: AppConfig | null
   navigate?: (nextHash: string) => void
   visit: (id?: string, tab?: Tab) => void
@@ -47,6 +49,7 @@ export type ProjectHomeProps = {
   login: () => void
   logout: () => void
   archive: (id: string, value: boolean) => void
+  remove?: (id: string) => void
 }
 function Cover({ item, example }: { item: Project; example?: Detail }) {
   const element = useRef<HTMLSpanElement>(null)
@@ -83,6 +86,7 @@ function Cover({ item, example }: { item: Project; example?: Detail }) {
 export default function ProjectHome({
   me,
   example,
+  examples,
   projects,
   config = null,
   navigate = () => {},
@@ -91,6 +95,7 @@ export default function ProjectHome({
   create,
   logout,
   archive,
+  remove,
 }: ProjectHomeProps) {
   const HomeTopBarExtra = edition.slots.homeTopBarExtra
   const HomeHeaderExtra = edition.slots.homeHeaderExtra
@@ -104,11 +109,13 @@ export default function ProjectHome({
     }
   })
   const [panel, show] = useState<'account' | 'password'>()
+  const [deleting, setDeleting] = useState<Project>()
   const [notice, warn] = useState('')
   const [busy, setBusy] = useState('')
   const [last, setLast] = useState<Project>()
   const input = useRef<HTMLInputElement>(null)
-  const items = me ? libraryItems(projects, tab, query) : [example]
+  const sampleList = examples && examples.length > 0 ? examples : [example]
+  const items = me ? libraryItems(projects, tab, query) : sampleList
   useEffect(() => {
     if (!last) return
     const timeout = setTimeout(() => setLast(undefined), 5200)
@@ -145,6 +152,23 @@ export default function ProjectHome({
       setLast(undo ? undefined : { ...p, archived: value })
     } catch (e) {
       warn(message(e))
+    } finally {
+      setBusy('')
+    }
+  }
+  async function confirmDelete() {
+    if (!deleting || busy) return
+    const target = deleting
+    setBusy(target.id)
+    warn('')
+    try {
+      await api('/projects/' + encodeURIComponent(target.id), undefined, 'DELETE')
+      setDeleting(undefined)
+      if (last?.id === target.id) setLast(undefined)
+      remove?.(target.id)
+    } catch (e) {
+      warn(message(e))
+      setDeleting(undefined)
     } finally {
       setBusy('')
     }
@@ -249,43 +273,60 @@ export default function ProjectHome({
         )}
         <Notice>{notice}</Notice>
         <section className={list && me ? 'ph-list' : 'ph-grid'} aria-label={me ? filters[tab] : '示例项目'}>
-          {items.map((p) => (
-            <article className="ph-card" key={p.id}>
-              <a href={me ? '#project/' + p.id : '#sample'} onClick={(e) => open(e, p)} title={p.title}>
-                {(!list || !me) && <Cover key={p.version} item={p} example={me ? undefined : example} />}
-                <span className="ph-info">
-                  <span className="ph-device" title={kinds[p.kind]} aria-label={kinds[p.kind]}>
-                    <DeviceIcon kind={p.kind} />
+          {items.map((p) => {
+            const sampleDetail = me ? undefined : sampleList.find((s) => s.id === p.id) ?? example
+            const href = me ? '#project/' + p.id : p.id === 'sample-travel' ? '#sample/travel' : '#sample'
+            return (
+              <article className="ph-card" key={p.id}>
+                <a href={href} onClick={(e) => open(e, p)} title={p.title}>
+                  {(!list || !me) && <Cover key={p.version} item={p} example={sampleDetail} />}
+                  <span className="ph-info">
+                    <span className="ph-device" title={kinds[p.kind]} aria-label={kinds[p.kind]}>
+                      <DeviceIcon kind={p.kind} />
+                    </span>
+                    <strong className="truncate">{p.title}</strong>
+                    <span className={'ph-status ' + p.status}>{me ? statuses[p.status] : '示例'}</span>
+                    <small className="ph-meta">
+                      {me ? (
+                        <>
+                          {roles[p.role]}
+                          <i />v{p.version}
+                          <i />
+                          {relative(p.updatedAt)}
+                        </>
+                      ) : (
+                        '点击体验'
+                      )}
+                    </small>
                   </span>
-                  <strong className="truncate">{p.title}</strong>
-                  <span className={'ph-status ' + p.status}>{me ? statuses[p.status] : '示例'}</span>
-                  <small className="ph-meta">
-                    {me ? (
-                      <>
-                        {roles[p.role]}
-                        <i />v{p.version}
-                        <i />
-                        {relative(p.updatedAt)}
-                      </>
-                    ) : (
-                      '点击体验'
+                </a>
+                {me && (
+                  <div className="ph-card-actions">
+                    <button
+                      title={p.archived ? '取消归档' : '归档项目'}
+                      aria-label={(p.archived ? '取消归档 ' : '归档 ') + p.title}
+                      disabled={!!busy}
+                      className="icon ph-archive"
+                      onClick={() => file(p)}
+                    >
+                      {p.archived ? <ArchiveRestore /> : <Archive />}
+                    </button>
+                    {p.role === 'owner' && (
+                      <button
+                        title="删除项目"
+                        aria-label={'删除 ' + p.title}
+                        disabled={!!busy}
+                        className="icon ph-delete"
+                        onClick={() => setDeleting(p)}
+                      >
+                        <Trash2 />
+                      </button>
                     )}
-                  </small>
-                </span>
-              </a>
-              {me && (
-                <button
-                  title={p.archived ? '取消归档' : '归档项目'}
-                  aria-label={(p.archived ? '取消归档 ' : '归档 ') + p.title}
-                  disabled={!!busy}
-                  className="icon ph-archive"
-                  onClick={() => file(p)}
-                >
-                  {p.archived ? <ArchiveRestore /> : <Archive />}
-                </button>
-              )}
-            </article>
-          ))}
+                  </div>
+                )}
+              </article>
+            )
+          })}
         </section>
         {me && !items.length && (
           <div className="ph-empty">
@@ -317,6 +358,23 @@ export default function ProjectHome({
             <X />
           </button>
         </div>
+      )}
+      {deleting && (
+        <Modal title="删除项目" close={() => setDeleting(undefined)}>
+          <div className="stack">
+            <p className="muted">
+              永久删除「<b>{deleting.title}</b>」后，需求文档、交互原型、历史版本、讨论批注与只读外链将被彻底清除且无法恢复。
+            </p>
+            <div className="row" style={{ justifyContent: 'flex-end' }}>
+              <button type="button" className="soft" disabled={!!busy} onClick={() => setDeleting(undefined)}>
+                取消
+              </button>
+              <button type="button" className="danger" disabled={!!busy} onClick={() => void confirmDelete()}>
+                {busy === deleting.id ? '删除中…' : '永久删除'}
+              </button>
+            </div>
+          </div>
+        </Modal>
       )}
       {panel && me && (
         <Modal title={panel === 'account' ? '我的账号' : '修改密码'} close={() => show(undefined)}>
