@@ -86,17 +86,21 @@ func getProject(q *request) (any, error) {
 			return nil, bad("版本号无效")
 		}
 	}
-	return q.readVersion(n)
+	return q.readProjectVersion(n, q.tokenID != "" && q.URL.Query().Get("view") == "document")
 }
 
 func (q *request) readVersion(n int) (projectDetail, error) {
+	return q.readProjectVersion(n, false)
+}
+
+func (q *request) readProjectVersion(n int, documentOnly bool) (projectDetail, error) {
 	var d projectDetail
 	var design string
 	d.Role = q.role
 	err := q.tx.QueryRow(`SELECT p.id,v.title,v.version,v.status,CASE WHEN ?=0 THEN p.updated ELSE v.created END,
-     p.kind,v.document,v.design,u.name FROM projects p
+     p.kind,v.document,CASE WHEN ? THEN 'null' ELSE v.design END,u.name FROM projects p
    JOIN revisions v ON v.project=p.id AND v.version=CASE WHEN ?=0 THEN p.version ELSE ? END
-   JOIN users u ON u.id=v.author WHERE p.id=?`, n, n, n, q.project).
+   JOIN users u ON u.id=v.author WHERE p.id=?`, n, documentOnly, n, n, q.project).
 		Scan(&d.ID, &d.Title, &d.Version, &d.Status, &d.UpdatedAt, &d.Kind, &d.Document, &design, &d.Author)
 	d.Design = json.RawMessage(design)
 	return d, err

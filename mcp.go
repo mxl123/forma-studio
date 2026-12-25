@@ -236,6 +236,11 @@ func mcpPage[T any](key string, items []T, p mcpList) (any, error) {
 }
 
 func (c mcpCall) read(ctx context.Context, path string, in mcpRead) (any, error) {
+	// Keep the normal authenticated route, without loading a multi-megabyte
+	// prototype into a document-only MCP request.
+	if in.View == "document" {
+		path += "?view=document"
+	}
 	var data mcpObject
 	if err := c.request(ctx, "GET", path, nil, &data); err != nil {
 		return nil, err
