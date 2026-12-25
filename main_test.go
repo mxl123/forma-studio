@@ -2,12 +2,49 @@ package main
 
 import (
 	"fmt"
+	"net/http"
 	"net/http/httptest"
 	"net/url"
 	"strings"
 	"testing"
 	"testing/fstest"
 )
+
+func TestLocalNetworkOriginPolicy(t *testing.T) {
+	for _, raw := range []string{
+		"http://127.0.0.1:7821", "http://localhost:5173", "http://[::1]:7821",
+		"http://192.168.50.88:7821", "http://10.0.0.5:7821", "http://172.16.0.9:7821",
+		"http://[fd00::1]:7821", "https://forma.example.com", "https://192.168.50.88:8443",
+	} {
+		if _, err := parseOrigin(raw); err != nil {
+			t.Errorf("parseOrigin(%q) = %v", raw, err)
+		}
+	}
+	for _, raw := range []string{
+		"http://example.com", "http://8.8.8.8:7821", "ftp://127.0.0.1:7821",
+		"http://127.0.0.1:7821/", "http://user@127.0.0.1:7821",
+	} {
+		if _, err := parseOrigin(raw); err == nil {
+			t.Errorf("parseOrigin(%q) unexpectedly allowed", raw)
+		}
+	}
+	loopback, _ := parseOrigin("http://127.0.0.1:5173")
+	if got := defaultListenAddr(loopback); got != "127.0.0.1:7821" {
+		t.Fatalf("loopback listen addr = %q", got)
+	}
+	lan, _ := parseOrigin("http://192.168.50.88:7821")
+	if got := defaultListenAddr(lan); got != "0.0.0.0:7821" {
+		t.Fatalf("lan listen addr = %q", got)
+	}
+	h := guarded(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(http.StatusOK) }), lan)
+	for host, want := range map[string]int{"192.168.50.88:7821": 200, "127.0.0.1:7821": 403} {
+		w := httptest.NewRecorder()
+		h.ServeHTTP(w, httptest.NewRequest("GET", "http://"+host+"/api/config", nil))
+		if w.Code != want {
+			t.Errorf("host %s got %d want %d", host, w.Code, want)
+		}
+	}
+}
 
 func TestOriginAndAccountBinding(t *testing.T) {
 	f := newAPIFixture(t, false)

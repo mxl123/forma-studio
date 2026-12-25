@@ -7,7 +7,7 @@ services:
       FORMA_REGISTRATION_CODE: ${FORMA_REGISTRATION_CODE:-}
       FORMA_DB: /data/${FORMA_DB_FILE:-forma.db}
     ports:
-      - "127.0.0.1:${FORMA_PORT:-7821}:7821"
+      - "${FORMA_PUBLISH_HOST:-127.0.0.1}:${FORMA_PORT:-7821}:7821"
     volumes:
       - forma-data:/data
     read_only: true
