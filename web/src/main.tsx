@@ -345,8 +345,14 @@ function App() {
       setDetail(null)
     }
   }
+  const pageRoute = !error && !route ? edition.routes.find((item) => item.match(hash)) : undefined
+  const pageTitle =
+    pageRoute?.title ?? (d && (route || hash.startsWith('#sample')) ? d.title : '')
+  useEffect(() => {
+    document.title = pageTitle ? `${pageTitle} · ${edition.name}` : `${edition.name} 原型协作`
+  }, [pageTitle])
   if (!ready) return <Loading />
-  const extraRoute = !error && !route ? edition.routes.find((item) => item.match(hash)) : undefined
+  const extraRoute = pageRoute
   const HomeView = edition.overrides.ProjectHome ?? ProjectHome
   const AuthView = edition.overrides.Auth ?? Auth
   return (

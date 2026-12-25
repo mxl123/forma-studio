@@ -16,6 +16,7 @@ export type EditionRouteContext = {
 
 export type EditionRoute = {
   match: (hash: string) => boolean
+  title?: string
   render: (ctx: EditionRouteContext) => ReactNode
 }
 
