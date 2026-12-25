@@ -3,6 +3,12 @@ export type Role = 'owner' | 'editor' | 'commenter' | 'viewer'
 export type Status = 'draft' | 'review' | 'approved'
 export type Kind = 'app' | 'h5' | 'web'
 export type User = { id: string; name: string }
+export type AppConfig = {
+  registrationCode: boolean
+  user: User | null
+  edition?: string
+  features?: Record<string, boolean>
+}
 export type Member = User & { role: Role }
 export type Project = {
   archived?: boolean

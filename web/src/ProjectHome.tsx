@@ -19,11 +19,13 @@ import {
   roles,
   kinds,
   statuses,
+  type AppConfig,
   type Project,
   type Detail,
   type User,
   type Tab,
 } from './core'
+import { edition } from '@edition'
 import { type Design } from './protoData'
 import { Avatar, Logo, Modal, Notice } from './ui'
 import { Password } from './Account'
@@ -34,10 +36,12 @@ import { ProjectCover } from './ProjectCover'
 import { filters, libraryItems, type Filter } from './projectLibrary'
 import './project-home.css'
 
-type Props = {
+export type ProjectHomeProps = {
   projects: Project[]
   me: User | null
   example: Detail
+  config?: AppConfig | null
+  navigate?: (nextHash: string) => void
   visit: (id?: string, tab?: Tab) => void
   create: () => void
   login: () => void
@@ -76,7 +80,20 @@ function Cover({ item, example }: { item: Project; example?: Detail }) {
   )
 }
 
-export default function ProjectHome({ me, example, projects, visit, login, create, logout, archive }: Props) {
+export default function ProjectHome({
+  me,
+  example,
+  projects,
+  config = null,
+  navigate = () => {},
+  visit,
+  login,
+  create,
+  logout,
+  archive,
+}: ProjectHomeProps) {
+  const HomeTopBarExtra = edition.slots.homeTopBarExtra
+  const HomeHeaderExtra = edition.slots.homeHeaderExtra
   const [tab, choose] = useState<Filter>('all')
   const [query, search] = useState('')
   const [list, toggleList] = useState(() => {
@@ -149,6 +166,9 @@ export default function ProjectHome({ me, example, projects, visit, login, creat
         <div className="ph-limit">
           <Logo />
           <div className="ph-actions">
+            {HomeTopBarExtra && (
+              <HomeTopBarExtra me={me} projects={projects} config={config} navigate={navigate} visit={visit} />
+            )}
             {me && <ReviewInbox hideEmpty open={(id) => visit(id, 'delivery')} />}
             <Appearance />
             {me ? (
@@ -171,10 +191,15 @@ export default function ProjectHome({ me, example, projects, visit, login, creat
       <main className="ph-limit ph-body">
         <div className="ph-title">
           <h1>我的项目</h1>
-          <button className="primary" onClick={create}>
-            <Plus />
-            新建项目
-          </button>
+          <div className="row">
+            {HomeHeaderExtra && (
+              <HomeHeaderExtra me={me} projects={projects} config={config} navigate={navigate} visit={visit} />
+            )}
+            <button className="primary" onClick={create}>
+              <Plus />
+              新建项目
+            </button>
+          </div>
         </div>
         {me && (
           <div className="ph-controls">

@@ -1,0 +1,75 @@
+import type { ComponentType, ReactNode } from 'react'
+import type { AppConfig, Detail, Project, Tab, User } from './core'
+import type { AuthProps } from './Account'
+import type { ProjectHomeProps } from './ProjectHome'
+
+export type EditionRouteContext = {
+  hash: string
+  me: User | null
+  projects: Project[]
+  config: AppConfig | null
+  navigate: (nextHash: string) => void
+  visit: (id?: string, tab?: Tab) => void
+  openAuth: () => void
+  logout: () => void
+}
+
+export type EditionRoute = {
+  match: (hash: string) => boolean
+  render: (ctx: EditionRouteContext) => ReactNode
+}
+
+export type AuthSlotProps = {
+  mode: 'login' | 'signup'
+  reauth?: User
+  config: AppConfig | null
+  done: (user: User) => void
+}
+
+export type HomeSlotProps = {
+  me: User | null
+  projects: Project[]
+  config: AppConfig | null
+  navigate: (nextHash: string) => void
+  visit: (id?: string, tab?: Tab) => void
+}
+
+export type WorkspaceTopBarSlotProps = {
+  detail: Detail
+  me: User | null
+  shared: boolean
+  demo: boolean
+  config: AppConfig | null
+  navigate: (nextHash: string) => void
+}
+
+export type AccessSlotProps = {
+  detail: Detail
+  mcp: boolean
+  owner: boolean
+  refresh: () => void
+}
+
+export type EditionConfig = {
+  name: string
+  routes: EditionRoute[]
+  slots: {
+    authMethods?: ComponentType<AuthSlotProps>
+    homeTopBarExtra?: ComponentType<HomeSlotProps>
+    homeHeaderExtra?: ComponentType<HomeSlotProps>
+    workspaceTopBarExtra?: ComponentType<WorkspaceTopBarSlotProps>
+    accessMemberExtra?: ComponentType<AccessSlotProps>
+    accessShareExtra?: ComponentType<AccessSlotProps>
+  }
+  overrides: {
+    ProjectHome?: ComponentType<ProjectHomeProps>
+    Auth?: ComponentType<AuthProps>
+  }
+}
+
+export const edition: EditionConfig = {
+  name: 'Forma',
+  routes: [],
+  slots: {},
+  overrides: {},
+}

@@ -1,12 +1,13 @@
 import { Portrait } from './Portrait'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { X, Copy, Check, LoaderCircle } from 'lucide-react'
+import { edition } from '@edition'
 
 export function Logo() {
   return (
     <span className="brand">
       <img src="/mark.svg" alt="" />
-      Forma
+      {edition.name}
     </span>
   )
 }

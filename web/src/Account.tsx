@@ -11,19 +11,37 @@ import {
   ListChecks,
   Upload,
 } from 'lucide-react'
-import { api, kinds, initialDoc, message, sampleDoc, type Kind, type Detail, type User } from './core'
+import {
+  api,
+  kinds,
+  initialDoc,
+  message,
+  sampleDoc,
+  type AppConfig,
+  type Kind,
+  type Detail,
+  type User,
+} from './core'
+import { edition } from '@edition'
 import { makePrototype } from './protoData'
 import { interestDesign, interestDoc, interestTitle } from './interest'
 import { Notice } from './ui'
 
-export function Auth({ done, signup, reauth }: { done: (u: User) => void; signup: boolean; reauth?: User }) {
+export type AuthProps = { done: (u: User) => void; signup: boolean; reauth?: User }
+
+export function Auth({ done, signup, reauth }: AuthProps) {
   const [reg, setReg] = useState(signup)
   const [code, setCode] = useState(false)
+  const [config, setConfig] = useState<AppConfig | null>(null)
   const [error, setError] = useState('')
   const [loading, set] = useState(false)
+  const AuthMethodsSlot = edition.slots.authMethods
   useEffect(() => {
-    api<{ registrationCode: boolean }>('/config')
-      .then((c) => setCode(c.registrationCode))
+    api<AppConfig>('/config')
+      .then((c) => {
+        setConfig(c)
+        setCode(c.registrationCode)
+      })
       .catch(() => setCode(true))
   }, [])
   async function submit(e: FormEvent<HTMLFormElement>) {
@@ -96,6 +114,7 @@ export function Auth({ done, signup, reauth }: { done: (u: User) => void; signup
         {reg ? '创建账号' : '进入工作空间'}
         <ArrowRight size={17} />
       </button>
+      {AuthMethodsSlot && <AuthMethodsSlot mode={reg ? 'signup' : 'login'} reauth={reauth} config={config} done={done} />}
       {!reauth && (
         <p className="muted tip">
           <LockKeyhole size={16} />

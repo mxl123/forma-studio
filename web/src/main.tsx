@@ -33,6 +33,7 @@ import {
   expectUser,
   statuses,
   type Anchor,
+  type AppConfig,
   type Thread,
   type Message,
   type Member,
@@ -63,6 +64,7 @@ import { Appearance, Thumbnail } from './Appearance'
 import './style.css'
 import './studio.css'
 import ProjectHome from './ProjectHome'
+import { edition } from '@edition'
 
 const Prototype = lazy(async () => ({ default: (await import('./Prototype')).Prototype }))
 const Delivery = lazy(async () => ({ default: (await import('./Delivery')).Delivery }))
@@ -116,6 +118,7 @@ function App() {
   const [hash, setHash] = useState(location.hash)
   const [, route, code] = /^#(share|project)\/([a-zA-Z0-9_-]+)$/.exec(hash) ?? []
   const [me, setMe] = useState<User | null>()
+  const [config, setConfig] = useState<AppConfig | null>(null)
   const [projects, setProjects] = useState<Project[]>([])
   const [d, setDetail] = useState<Detail | null>(null)
   const [error, setError] = useState('')
@@ -179,6 +182,12 @@ function App() {
     window.addEventListener('hashchange', go)
     return () => window.removeEventListener('hashchange', go)
   }, [hash, locked])
+  function navigate(nextHash: string) {
+    if (locked || (leaveCheck.current && !leaveCheck.current())) return
+    const normalized = nextHash && !nextHash.startsWith('#') ? '#' + nextHash : nextHash
+    if (normalized !== location.hash) history.pushState(null, '', normalized || '/')
+    setHash(normalized)
+  }
   function visit(id?: string, target: Tab = 'design') {
     land(target)
     const next = id === 'sample' ? '#sample' : id ? '#project/' + id : ''
@@ -202,8 +211,10 @@ function App() {
         if (live) setDetail(item)
         return
       }
-      const { user } = await api<{ user: User | null }>('/config')
+      const loadedConfig = await api<AppConfig>('/config')
       if (!live) return
+      setConfig(loadedConfig)
+      const { user } = loadedConfig
       expectUser(user)
       setMe(user)
       if (!user) {
@@ -311,14 +322,32 @@ function App() {
     }
   }
   if (!ready) return <Loading />
+  const extraRoute = !error && !route ? edition.routes.find((item) => item.match(hash)) : undefined
+  const HomeView = edition.overrides.ProjectHome ?? ProjectHome
+  const AuthView = edition.overrides.Auth ?? Auth
   return (
     <>
-      {!error && !d && !route ? (
+      {extraRoute ? (
         <Activity mode={locked ? 'hidden' : 'visible'}>
-          <ProjectHome
+          {extraRoute.render({
+            hash,
+            me: me ?? null,
+            projects,
+            config,
+            navigate,
+            visit,
+            openAuth: () => openAuth(),
+            logout,
+          })}
+        </Activity>
+      ) : !error && !d && !route ? (
+        <Activity mode={locked ? 'hidden' : 'visible'}>
+          <HomeView
             projects={projects}
             me={me ?? null}
             example={example}
+            config={config}
+            navigate={navigate}
             visit={visit}
             create={create}
             login={() => openAuth()}
@@ -363,7 +392,7 @@ function App() {
         <Activity mode={locked ? 'hidden' : 'visible'}>
           <Workspace
             key={d.id}
-            {...{ me, projects, setProjects, visit, logout, openAuth, create, shared, privateError }}
+            {...{ me, config, projects, setProjects, navigate, visit, logout, openAuth, create, shared, privateError }}
             leaveCheck={leaveCheck}
             initial={d}
             landing={landing}
@@ -376,7 +405,7 @@ function App() {
             <Logo />
             <h2>重新登录</h2>
             <Notice>{renewError}</Notice>
-            <Auth signup={false} reauth={me} done={renew} />
+            <AuthView signup={false} reauth={me} done={renew} />
             <button
               className="danger"
               onClick={() => {
@@ -393,14 +422,14 @@ function App() {
       )}
       {auth && (
         <Modal
-          title="欢迎使用 Forma"
+          title={'欢迎使用 ' + edition.name}
           close={() => {
             setAuth(undefined)
             afterLogin.current = false
             setCopy(undefined)
           }}
         >
-          <Auth done={login} signup={auth === 'signup'} />
+          <AuthView done={login} signup={auth === 'signup'} />
         </Modal>
       )}
       {creating && me && (
@@ -422,8 +451,10 @@ type WorkspaceProps = {
   landing: Tab
   initial: Detail
   me?: User | null
+  config: AppConfig | null
   projects: Project[]
   setProjects: (p: Project[]) => void
+  navigate: (nextHash: string) => void
   visit: (id?: string, target?: Tab) => void
   logout: () => void
   openAuth: (item?: Detail, signup?: boolean) => void
@@ -437,8 +468,10 @@ function Workspace({
   landing,
   initial,
   me,
+  config,
   projects,
   setProjects,
+  navigate,
   visit,
   logout,
   openAuth,
@@ -447,6 +480,7 @@ function Workspace({
   privateError,
 }: WorkspaceProps) {
   const demo = !me && !shared
+  const WorkspaceTopBarExtra = edition.slots.workspaceTopBarExtra
   const [baseline, base] = useState(initial)
   const [d, modify] = useState(initial)
   const [tab, switchTab] = useState<Tab>(landing)
@@ -1029,6 +1063,16 @@ function Workspace({
                   ))}
                   {members.length > 3 && <span>+{members.length - 3}</span>}
                 </button>
+              )}
+              {WorkspaceTopBarExtra && (
+                <WorkspaceTopBarExtra
+                  detail={d}
+                  me={me ?? null}
+                  shared={shared}
+                  demo={demo}
+                  config={config}
+                  navigate={navigate}
+                />
               )}
               <button
                 className="primary share-btn"

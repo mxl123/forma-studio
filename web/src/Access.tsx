@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { Link2, UserPlus, Unplug, ShieldCheck, KeyRound, ChevronRight, Trash2 } from 'lucide-react'
 import { api, message, time, roles, type Detail, type Member, type Pass, type Role } from './core'
+import { edition } from '@edition'
 import { Avatar, CopyButton, Notice } from './ui'
 
 const scopes: Record<string, string> = { read: '仅读取', comment: '读取和评论', edit: '读取、评论和编辑' }
@@ -25,6 +26,8 @@ export function Access({ detail: d, mcp }: { detail: Detail; mcp: boolean }) {
   const [days, setDays] = useState(mcp ? 30 : 7)
   const [busy, set] = useState(false)
   const owner = d.role === 'owner'
+  const AccessMemberExtra = edition.slots.accessMemberExtra
+  const AccessShareExtra = edition.slots.accessShareExtra
   const path = '/projects/' + d.id
   const resource = path + (mcp ? '/tokens' : '/shares')
   const endpoint = location.origin + '/mcp'
@@ -136,6 +139,9 @@ export function Access({ detail: d, mcp }: { detail: Detail; mcp: boolean }) {
               </button>
             </form>
           )}
+          {owner && AccessMemberExtra && (
+            <AccessMemberExtra detail={d} mcp={mcp} owner={owner} refresh={() => void update().catch(() => {})} />
+          )}
           <div className="list">
             {members.map((m) => (
               <div key={m.id} className="row">
@@ -178,6 +184,9 @@ export function Access({ detail: d, mcp }: { detail: Detail; mcp: boolean }) {
               持链接者无需登录即可查看 v{d.version}{' '}
               的文档与原型。链接不包含讨论、成员或后续修改，随时可以撤销。
             </p>
+          )}
+          {!mcp && owner && AccessShareExtra && (
+            <AccessShareExtra detail={d} mcp={mcp} owner={owner} refresh={() => void update().catch(() => {})} />
           )}
           <form className="stack" onSubmit={create}>
             {mcp && (
