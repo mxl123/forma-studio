@@ -7,7 +7,9 @@ import (
 	"io/fs"
 	"log/slog"
 	"mime"
+	"net"
 	"net/http"
+	"net/netip"
 	"net/url"
 	"os"
 	"os/signal"
@@ -95,16 +97,57 @@ func guarded(h http.Handler, origin *url.URL) http.Handler {
 	})
 }
 
-func serve() error {
-	addr := env("FORMA_ADDR", "127.0.0.1:7821")
-	origin, err := url.Parse(env("FORMA_ORIGIN", "http://127.0.0.1:7821"))
+func isLoopbackHost(host string) bool {
+	h := strings.ToLower(strings.TrimSuffix(strings.TrimSpace(host), "."))
+	if h == "localhost" {
+		return true
+	}
+	addr, err := netip.ParseAddr(h)
+	return err == nil && addr.Unmap().IsLoopback()
+}
+
+func isLocalNetworkHost(host string) bool {
+	if isLoopbackHost(host) {
+		return true
+	}
+	addr, err := netip.ParseAddr(strings.TrimSuffix(strings.TrimSpace(host), "."))
+	if err != nil {
+		return false
+	}
+	addr = addr.Unmap()
+	return addr.IsPrivate() || addr.IsLinkLocalUnicast()
+}
+
+func parseOrigin(raw string) (*url.URL, error) {
+	origin, err := url.Parse(raw)
 	if err != nil || origin.Host == "" || origin.User != nil || origin.Path != "" || origin.RawQuery != "" || origin.Fragment != "" || origin.ForceQuery {
-		return errors.New("invalid FORMA_ORIGIN (must be an origin without trailing slash)")
+		return nil, errors.New("invalid FORMA_ORIGIN (must be an origin without trailing slash)")
 	}
 	secure := origin.Scheme == "https"
-	if !secure && (origin.Scheme != "http" || (origin.Hostname() != "127.0.0.1" && origin.Hostname() != "localhost" && origin.Hostname() != "::1")) {
-		return errors.New("non-local origin requires HTTPS at a reverse proxy")
+	if !secure && (origin.Scheme != "http" || !isLocalNetworkHost(origin.Hostname())) {
+		return nil, errors.New("HTTP origin only supports loopback or private LAN addresses; other origins require HTTPS at a reverse proxy")
 	}
+	return origin, nil
+}
+
+func defaultListenAddr(origin *url.URL) string {
+	if origin.Scheme == "http" && !isLoopbackHost(origin.Hostname()) {
+		port := origin.Port()
+		if port == "" {
+			port = "80"
+		}
+		return net.JoinHostPort("0.0.0.0", port)
+	}
+	return "127.0.0.1:7821"
+}
+
+func serve() error {
+	origin, err := parseOrigin(env("FORMA_ORIGIN", "http://127.0.0.1:7821"))
+	if err != nil {
+		return err
+	}
+	addr := env("FORMA_ADDR", defaultListenAddr(origin))
+	secure := origin.Scheme == "https"
 	if secure && len(os.Getenv("FORMA_REGISTRATION_CODE")) < 16 {
 		return errors.New("set FORMA_REGISTRATION_CODE (at least 16 bytes) for private registration")
 	}

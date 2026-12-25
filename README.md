@@ -55,7 +55,7 @@ make build
 ./bin/forma
 ```
 
-Visit [http://127.0.0.1:7821](http://127.0.0.1:7821). The Go executable embeds the web app. It stores accounts, projects, and images in `data/forma.db` by default.
+Visit [http://127.0.0.1:7821](http://127.0.0.1:7821). The Go executable embeds the web app. It stores accounts, projects, and images in `data/forma.db` by default. For LAN access, set `FORMA_ORIGIN=http://<LAN IP>:7821` (the launcher auto-detects the LAN IPv4); the server listens on that port across network interfaces and accepts private-network HTTP origins.
 
 ## Try an interaction
 
