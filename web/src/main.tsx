@@ -44,6 +44,7 @@ import {
   type Tab,
   type Status,
 } from './core'
+import { uuid } from './uuid'
 import { makePrototype } from './protoData'
 import type { LayerControls } from './layerActions'
 import { PageRow } from './PageRow'
@@ -800,7 +801,7 @@ function Workspace({
             )
           : [
               ...old,
-              { id: crypto.randomUUID(), anchor: a!, messages: [m], createdAt, version: 1, resolved: false },
+              { id: uuid(), anchor: a!, messages: [m], createdAt, version: 1, resolved: false },
             ],
       )
     } else {

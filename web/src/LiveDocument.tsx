@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect, useMemo, useSyncExternalStore } from 'react'
 import { CloudCheck, CloudOff, LoaderCircle, UsersRound } from 'lucide-react'
 import { type EditorState, type Transaction } from '@codemirror/state'
 import { ApiError, api, download, message } from './core'
+import { uuid } from './uuid'
 import { difference, LiveBuffer, type LivePeer, type LiveReply, type Recovery } from './liveBuffer'
 import './live.css'
 
@@ -39,7 +40,7 @@ export class LiveDocument {
   private retrySoon = false
   private announce = false
   private value = ''
-  private client = crypto.randomUUID() as string
+  private client = uuid()
   private serial = 0
   private watchers = new Set<() => void>()
   private recent = 0

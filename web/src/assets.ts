@@ -1,4 +1,5 @@
 import { api, ApiError, download, type Detail } from './core'
+import { uuid } from './uuid'
 
 const temporary = new Map<string, string>()
 const pathPattern = /^\/api\/projects\/([\w-]{1,64})\/assets\/([\w-]{1,64})$/
@@ -66,7 +67,7 @@ export async function uploadImage(d: Detail, file: File) {
   const data = await prepareImage(file)
   let src = ''
   if (d.id === 'sample') {
-    src = '/api/projects/sample/assets/' + crypto.randomUUID()
+    src = '/api/projects/sample/assets/' + uuid()
     temporary.set(src, data)
   } else {
     src = (await api<{ src: string }>('/projects/' + d.id + '/assets', { data })).src
