@@ -1,29 +1,81 @@
-import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import assert from 'node:assert/strict'
 import { canvasBytes } from './canvasBytes.ts'
 
+const page = (id, elements) => ({ id, name: '页面', width: 390, height: 844, device: 'app', elements })
+const layer = (id, text) => ({ id, type: 'text', x: 3, y: 24, w: 380, h: 32, text })
 const check = (design) => assert.equal(canvasBytes(design), new Blob([JSON.stringify(design)]).size)
 
-test('incremental canvas byte count follows undo, edits, moves and non-ASCII strings', () => {
-  const a = { id: 'a', type: 'text', text: '文字 🖋️ " \\ \n \ud800', hidden: undefined }
-  const b = { id: 'b', type: 'rect', x: 12 }
-  const home = { id: 'home', name: '主页', elements: [a, b] }
-  const other = { id: 'detail', elements: [] }
-  const before = { pages: [home, other], variables: [{ id: 'test', initial: true }] }
-  check(before)
-  for (const elements of [[a], [b, a], [{ ...a, text: '下一页' }, b], [], [a, { ...b, x: 200 }]]) {
-    const page = { ...home, elements }
-    check({ ...before, pages: [other, page] })
-    check({ pages: [page], groups: [] })
-    check({ pages: [page, { ...other, name: '👋' }], machines: [] })
-    check(before)
+test('byte counts match the wire format for non-ASCII, escaped text, metadata and empty pages', () => {
+  const first = layer('title', '研发审查 ✨\n\"\t\\💡\ud800')
+  const pages = [page('overview', [first]), page('detail', [])]
+  const base = { pages }
+  check(base)
+  const variable = { id: 'amount', name: '预算', initial: 19.8 }
+  const changed = page('overview', [{ ...first, x: 9, name: undefined }, layer('amount', '¥21')])
+  check({ pages: [changed, pages[1]], variables: [variable] })
+  check({ pages: [pages[1], { ...changed, name: '🧩' }], groups: [], machines: [] })
+  check({ pages: [{ ...changed, elements: changed.elements.slice(1) }] })
+  check(base)
+})
+
+test('sizing handles independent edits, undo, moves and replacement of a rule', () => {
+  const text = layer('label', '应用')
+  const other = { ...layer('footer', '查看'), hidden: true }
+  const first = page('edit', [text, other])
+  const second = page('preview', [])
+  check({ pages: [first] })
+  const a = { ...first, elements: [{ ...text, effect: { show: 'true' } }, other] }
+  check({ pages: [a, second] })
+  check({ pages: [{ ...a, elements: [other] }, { ...second, elements: [a.elements[0]] }] })
+  check({ pages: [first, second] })
+})
+
+test('the 6 MiB boundary is inclusive after a single-layer edit', () => {
+  const limit = 6 * 1024 * 1024
+  const pages = Array.from({ length: 5 }, (_, p) =>
+    page('p' + p, Array.from({ length: 300 }, (_, i) => layer('l' + i, ''))),
+  )
+  const room = limit - new Blob([JSON.stringify({ pages })]).size
+  const even = Math.floor(room / 1500)
+  const filled = pages.map((p, index) => ({
+    ...p,
+    elements: p.elements.map((l, i) => ({
+      ...l,
+      text: 'x'.repeat(even + Number(index * 300 + i < room % 1500)),
+    })),
+  }))
+  assert.equal(canvasBytes({ pages: filled }), limit)
+  const adjust = (delta) => ({
+    pages: filled.map((p, index) =>
+      index !== 0
+        ? p
+        : {
+            ...p,
+            elements: p.elements.map((l, i) =>
+              i ? l : { ...l, text: 'x'.repeat(l.text.length + delta) },
+            ),
+          },
+    ),
+  })
+  for (const delta of [-1, 1, 0]) {
+    const design = adjust(delta)
+    assert.equal(canvasBytes(design), limit + delta)
+    check(design)
   }
 })
 
-test('exact capacity boundary on a page with one edited layer', () => {
-  const design = (text) => ({ pages: [{ elements: [{ text }] }] })
-  const length = 6 * 1024 * 1024 - canvasBytes(design(''))
-  for (const delta of [-1, 0, 1]) {
-    assert.equal(canvasBytes(design('x'.repeat(length + delta))), 6 * 1024 * 1024 + delta)
+test('a new collection is measured on edits to groups, variables and machines', () => {
+  const pages = [page('edit', [layer('title', '提交')])]
+  const before = {
+    pages,
+    groups: [{ id: 'catalog', name: '目录', min: 1, max: 3 }],
+    variables: [{ id: 'count', name: '数量', initial: 0 }],
+    machines: [{ id: 'flow', name: '步骤', states: ['编辑'], initial: '编辑', rules: [] }],
   }
+  check(before)
+  check({ ...before, variables: [{ ...before.variables[0], initial: 15000 }] })
+  check({ ...before, groups: [], machines: undefined })
+  check({ ...before, machines: [{ ...before.machines[0], states: ['编辑', '提交'] }] })
+  check(before)
 })

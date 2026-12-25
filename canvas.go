@@ -28,10 +28,47 @@ const canvasSchema = `
 
 var staleCanvas = &problem{409, "共享画布有新改动，请先核对同步后的设计再保存版本"}
 
+// Both arguments have already passed validateDesign. Most saves submit the
+// exact synchronized JSON, in which case no decoding is necessary. Otherwise,
+// only decode changed pages and top-level collections into comparison trees.
+// Object order and whitespace are insignificant. Array order is significant.
 func sameCanvas(a, b []byte) bool {
-	// Both inputs are validated designs. An unchanged snapshot is usually
-	// byte-identical. Keep structural equality for different JSON encodings.
 	if len(a) != 0 && bytes.Equal(a, b) {
+		return true
+	}
+	var left, right map[string]json.RawMessage
+	if json.Unmarshal(a, &left) != nil || json.Unmarshal(b, &right) != nil || len(left) != len(right) {
+		return false
+	}
+	for key, raw := range left {
+		other, ok := right[key]
+		if !ok {
+			return false
+		}
+		if key != "pages" {
+			if !sameCanvasSection(raw, other) {
+				return false
+			}
+			continue
+		}
+		if bytes.Equal(raw, other) {
+			continue
+		}
+		var x, y []json.RawMessage
+		if json.Unmarshal(raw, &x) != nil || json.Unmarshal(other, &y) != nil || len(x) != len(y) {
+			return false
+		}
+		for i := range x {
+			if !sameCanvasSection(x[i], y[i]) {
+				return false
+			}
+		}
+	}
+	return true
+}
+
+func sameCanvasSection(a, b []byte) bool {
+	if bytes.Equal(a, b) {
 		return true
 	}
 	var x, y any

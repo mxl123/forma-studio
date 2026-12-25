@@ -65,19 +65,31 @@ func BenchmarkCanvasMatch(b *testing.B) {
 	}
 }
 
-func TestSameCanvasSnapshot(t *testing.T) {
-	a := []byte(`{"pages":[{"name":"详情","width":320}]}`)
-	for _, v := range []struct {
-		raw  string
-		same bool
+func TestCanvasComparison(t *testing.T) {
+	const base = `{"pages":[{"id":"a","elements":[{"id":"1","x":0},{"id":"2","x":1}]},{"id":"b","elements":[]}],"groups":[]}`
+	for _, tc := range []struct {
+		name  string
+		value string
+		want  bool
 	}{
-		{string(a), true},
-		{`{ "pages": [{"width":320.0,"name":"详情"}] }`, true},
-		{`{"pages":[{"name":"详情","width":321}]}`, false},
-		{`{"pages":[]}`, false},
+		{"unchanged", base, true},
+		{"reordered object and equivalent number", `{ "groups":[],"pages":[{"elements":[{"x":0.0,"id":"1"},{"id":"2","x":1e0}],"id":"a"},{"id":"b","elements":[]}] }`, true},
+		{"changed page", `{"pages":[{"id":"a","elements":[{"id":"1","x":0},{"id":"2","x":1}]},{"id":"c","elements":[]}],"groups":[]}`, false},
+		{"changed layer", `{"pages":[{"id":"a","elements":[{"id":"1","x":0},{"id":"2","x":3}]},{"id":"b","elements":[]}],"groups":[]}`, false},
+		{"page order", `{"pages":[{"id":"b","elements":[]},{"id":"a","elements":[{"id":"1","x":0},{"id":"2","x":1}]}],"groups":[]}`, false},
+		{"layer order", `{"pages":[{"id":"a","elements":[{"id":"2","x":1},{"id":"1","x":0}]},{"id":"b","elements":[]}],"groups":[]}`, false},
+		{"other collection", `{"pages":[{"id":"a","elements":[{"id":"1","x":0},{"id":"2","x":1}]},{"id":"b","elements":[]}],"machines":[]}`, false},
+		{"different group", `{"pages":[{"id":"a","elements":[{"id":"1","x":0},{"id":"2","x":1}]},{"id":"b","elements":[]}],"groups":[{"id":"g"}]}`, false},
+		{"omitted group", `{"pages":[{"id":"a","elements":[{"id":"1","x":0},{"id":"2","x":1}]},{"id":"b","elements":[]}]}`, false},
 	} {
-		if sameCanvas(a, []byte(v.raw)) != v.same {
-			t.Errorf("sameCanvas(%s, %s) != %t", a, v.raw, v.same)
-		}
+		t.Run(tc.name, func(t *testing.T) {
+			left, right := []byte(base), []byte(tc.value)
+			if sameCanvas(left, right) != tc.want || sameCanvas(right, left) != tc.want {
+				t.Fatal("wrong semantic comparison")
+			}
+			if !bytes.Equal(left, []byte(base)) || !bytes.Equal(right, []byte(tc.value)) {
+				t.Fatal("comparison mutated input")
+			}
+		})
 	}
 }
