@@ -27,7 +27,7 @@ export function FlowMenu({ pages, page, focus }: { pages: Page[]; page: Page; fo
     <details ref={menu} className="fp-flow">
       <summary>
         <Workflow size={16} />
-        原型流程 <small>{pages.length} 个画板</small>
+        交互流程 <small>{pages.length} 个画板</small>
         <ChevronDown size={14} />
       </summary>
       <div>

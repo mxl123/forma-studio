@@ -71,8 +71,8 @@ const Reconcile = lazy(async () => ({ default: (await import('./Delivery')).Reco
 const ReviewModal = lazy(async () => ({ default: (await import('./Delivery')).ReviewModal }))
 
 const tabs: [Tab, string, typeof FileText][] = [
-  ['design', '原型', Layers],
   ['doc', '需求文档', FileText],
+  ['design', '设计', Layers],
   ['delivery', '交付', PackageCheck],
 ]
 const phoneToolbarQuery = '(max-width: 479px)'
@@ -878,7 +878,7 @@ export default function Workspace({
             )}
             <div className="row side-head">
               <h3>
-                {tab === 'doc' ? '原型画板' : '原型页面'} <small>{d.design.pages.length}</small>
+                设计画板 <small>{d.design.pages.length}</small>
               </h3>
               {tab === 'design' && (
                 <button
@@ -1220,7 +1220,7 @@ export default function Workspace({
             }}
           >
             <p className="muted">
-              将需求文档和 {d.design.pages.length} 个原型页面保存为新草稿。原版本的讨论与交付记录会保留。
+              将需求文档和 {d.design.pages.length} 个画板保存为新草稿。原版本的讨论与交付记录会保留。
             </p>
             <label>
               版本说明

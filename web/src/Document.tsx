@@ -440,7 +440,7 @@ export function DocumentView({
             </button>
             <select
               className="insert-page"
-              aria-label="插入原型页面"
+              aria-label="插入画板引用"
               value=""
               onChange={(e) => {
                 const page = d.design.pages.find((p) => p.id === e.target.value)
@@ -448,7 +448,7 @@ export function DocumentView({
               }}
             >
               <option disabled value="">
-                关联原型
+                关联画板
               </option>
               {d.design.pages.map((page) => (
                 <option key={page.id} value={page.id}>
@@ -588,7 +588,7 @@ export function DocumentView({
             value={d.document}
             openPage={(id) => {
               if (d.design.pages.some((p) => p.id === id)) openPage(id)
-              else setError('关联的原型页面已移除。')
+              else setError('关联的画板已移除。')
             }}
           />
         </div>

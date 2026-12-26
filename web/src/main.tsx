@@ -23,7 +23,7 @@ import ProjectHome from './ProjectHome'
 import { edition } from '@edition'
 
 import { WorkspaceSection } from './WorkspaceSection'
-import { workspaceLink, workspaceRoute, type WorkspaceView } from './workspaceRoute'
+import { projectEntry, workspaceLink, workspaceRoute, type WorkspaceView } from './workspaceRoute'
 
 const loadWorkspace = () => import('./Workspace')
 const Workspace = lazy(loadWorkspace)
@@ -138,16 +138,9 @@ function App() {
     if (normalized !== location.hash) history.pushState(null, '', normalized || '/')
     setHash(normalized)
   }
-  function visit(id?: string, target: Tab = 'design') {
-    land(target)
-    const next =
-      id === 'sample'
-        ? '#sample'
-        : id === 'sample-travel'
-          ? '#sample/travel'
-          : id
-            ? workspaceLink('#project/' + id, target)
-            : ''
+  function visit(id?: string, target?: Tab) {
+    const { view, href: next } = projectEntry(id, target)
+    land(view)
     if (next !== location.hash) history.pushState(null, '', next || '/')
     setHash(next)
     setRetry((n) => n + 1)

@@ -14,3 +14,11 @@ export function workspaceRoute(hash: string) {
 export function workspaceLink(base: string, view: WorkspaceView) {
   return view === 'design' || (base.startsWith('#share/') && view === 'edit') ? base : base + '/' + view
 }
+
+// A normal project opens on its brief. Keep existing bare project URLs,
+// presentation samples, and explicit links to a particular view intact.
+export function projectEntry(id?: string, target?: Tab) {
+  const sample = id === 'sample' ? '#sample' : id === 'sample-travel' ? '#sample/travel' : undefined
+  const view = target ?? (sample || !id ? 'design' : 'doc')
+  return { view, href: sample ?? (id ? workspaceLink('#project/' + id, view) : '') }
+}

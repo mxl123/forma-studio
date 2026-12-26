@@ -51,7 +51,7 @@ export function PageRow({ page, index, count, editable, designing, run, children
       { label: '演示此页', icon: Play, action: () => run(page.id, 'play') },
     ]
     if (!editable) return actions
-    if (!designing) actions.push({ label: '进入设计', icon: Pencil, action: () => run(page.id, 'edit') })
+    if (!designing) actions.push({ label: '编辑画板', icon: Pencil, action: () => run(page.id, 'edit') })
     function change(action: PageChange, label: string, icon: CanvasMenuItem['icon']) {
       actions.push({
         label,

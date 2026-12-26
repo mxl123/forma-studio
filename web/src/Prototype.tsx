@@ -971,7 +971,7 @@ export function Prototype(props: PrototypeProps) {
       options.push(preview)
       if (canEdit)
         options.push({
-          label: '进入设计',
+          label: '编辑画板',
           icon: Pencil,
           action: () => {
             switchMode('edit')
@@ -1257,11 +1257,11 @@ export function Prototype(props: PrototypeProps) {
         {!review && (!presenting || screen.tools) && (
           <div className="fp-head">
             <Action
-              title={backToEdit ? '返回设计' : play ? '退出演示' : '退出设计'}
+              title={backToEdit ? '返回编辑' : play ? '退出演示' : '退出编辑'}
               icon={ChevronLeft}
               action={leaveMode}
             >
-              <span>{backToEdit ? '返回设计' : play ? '退出演示' : '完成'}</span>
+              <span>{backToEdit ? '返回编辑' : play ? '退出演示' : '完成'}</span>
             </Action>
             {edit && wide ? (
               <div className="fp-current-page">
@@ -1318,7 +1318,7 @@ export function Prototype(props: PrototypeProps) {
                 {program.controls}
                 <Action title="显示可点击区域" icon={Eye} active={links} action={() => setLinks(!links)} />
                 {canEdit && !compact && (
-                  <Action title="设计原型" icon={Pencil} action={() => switchMode('edit')} />
+                  <Action title="编辑画板" icon={Pencil} action={() => switchMode('edit')} />
                 )}
               </>
             )}
@@ -1342,7 +1342,7 @@ export function Prototype(props: PrototypeProps) {
                     : [
                         { label: '从头演示', icon: RotateCcw, action: restart },
                         canEdit
-                          ? { label: '设计原型', icon: Pencil, action: () => switchMode('edit') }
+                          ? { label: '编辑画板', icon: Pencil, action: () => switchMode('edit') }
                           : null,
                       ]),
                   ...(fullMenu && !presenting ? [null, ...zoomItems] : []),
@@ -1615,7 +1615,7 @@ export function Prototype(props: PrototypeProps) {
         )}
         {((message && !inlineFeedback) || tool === 'pin') && (
           <div className="fp-message" role="status">
-            {message || '点击原型中的位置添加批注'}
+            {message || '点击画板中的位置添加批注'}
           </div>
         )}
         {review && !wiring && selected && (
@@ -1629,12 +1629,12 @@ export function Prototype(props: PrototypeProps) {
         {edit && special && !inspector && (
           <LayerTools compact controls={controls} items={items} close={() => selectLayer()} />
         )}
-        <div className="fp-dock" role="toolbar" aria-label="原型工具">
+        <div className="fp-dock" role="toolbar" aria-label="画板工具">
           {review && tools}
           {review && compact ? (
             <ToolbarMenu
               above
-              title="更多原型操作"
+              title="更多画板操作"
               items={[
                 wireItem,
                 { label: '聚焦当前画板', icon: RectangleVertical, action: fitPage },
@@ -1653,12 +1653,12 @@ export function Prototype(props: PrototypeProps) {
               </Action>
               {canEdit && (
                 <Action
-                  title="设计原型"
+                  title="编辑画板"
                   icon={Pencil}
                   className="fp-primary"
                   action={() => switchMode('edit')}
                 >
-                  设计
+                  编辑
                 </Action>
               )}
             </div>

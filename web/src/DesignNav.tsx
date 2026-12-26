@@ -137,7 +137,7 @@ export function DesignNav({ design, page, selected, run, create, choose, control
   return (
     <aside className="fp-nav" aria-label="设计导航">
       <div className="fp-nav-heading">
-        原型页面<small>{design.pages.length}</small>
+        设计画板<small>{design.pages.length}</small>
         <button type="button" title="新建页面" disabled={design.pages.length >= 50} onClick={create}>
           <Plus size={17} />
         </button>

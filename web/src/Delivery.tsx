@@ -252,7 +252,7 @@ export function Delivery({
                   [
                     d.design.pages.every((p) => p.elements.length > 0),
                     d.design.pages.length +
-                      ' 个原型页面' +
+                      ' 个设计画板' +
                       (d.design.pages.some((p) => !p.elements.length) ? '，有空白页' : ''),
                   ],
                   ...(shared ? [] : [[!open, open ? open + ' 条讨论待处理' : '没有待处理讨论']]),
@@ -277,7 +277,7 @@ export function Delivery({
                       ? '已确认的版本可以导出。新的修改将另存为草稿。'
                       : review
                         ? '完成指定评审并解决所有讨论后，负责人可确认这一版。'
-                        : '保存的文档和原型将作为同一版本提交评审。'}
+                        : '保存的需求文档和设计稿将作为同一版本提交评审。'}
                 </p>
               )}
               <div className="handoff-exports">
@@ -444,7 +444,7 @@ function ReviewBody({ past, now, restore, thread, number }: ReviewProps) {
   return (
     <div className="stack">
       <div className="seg">
-        {['与当前比较', '查看文档', '体验原型'].map((t, i) => (
+        {['与当前比较', '查看文档', '演示画板'].map((t, i) => (
           <button key={t} className={tab === i ? 'on' : ''} onClick={() => switchTab(i)}>
             {t}
           </button>
@@ -459,7 +459,7 @@ function ReviewBody({ past, now, restore, thread, number }: ReviewProps) {
       {tab === 0 ? (
         <>
           <p className="muted">
-            {changes.join('，') || '原型内容相同'}
+            {changes.join('，') || '画板内容相同'}
             {past.title !== now.title ? '，已更改项目名称' : ''}
           </p>
           <div className="diff">
@@ -511,7 +511,7 @@ function ReviewBody({ past, now, restore, thread, number }: ReviewProps) {
   )
 }
 
-const labels = { title: '项目名称', document: '需求文档', design: '原型设计' }
+const labels = { title: '项目名称', document: '需求文档', design: '设计画板' }
 export function Reconcile({
   base,
   local,

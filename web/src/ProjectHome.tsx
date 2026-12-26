@@ -34,6 +34,7 @@ import { DeviceIcon } from './ProjectSpace'
 import { ReviewInbox } from './Workflow'
 import { Appearance } from './Appearance'
 import { ProjectCover } from './ProjectCover'
+import { projectEntry } from './workspaceRoute'
 import { filters, libraryItems, type Filter } from './projectLibrary'
 import './project-home.css'
 
@@ -275,7 +276,7 @@ export default function ProjectHome({
         <section className={list && me ? 'ph-list' : 'ph-grid'} aria-label={me ? filters[tab] : '示例项目'}>
           {items.map((p) => {
             const sampleDetail = me ? undefined : sampleList.find((s) => s.id === p.id) ?? example
-            const href = me ? '#project/' + p.id : p.id === 'sample-travel' ? '#sample/travel' : '#sample'
+            const { href } = projectEntry(p.id)
             return (
               <article className="ph-card" key={p.id}>
                 <a href={href} onClick={(e) => open(e, p)} title={p.title}>
