@@ -121,6 +121,7 @@ export default function Workspace({
 }: WorkspaceProps) {
   const demo = !me && !shared
   const WorkspaceTopBarExtra = edition.slots.workspaceTopBarExtra
+  const WorkspaceAccountMenuExtra = edition.slots.workspaceAccountMenuExtra
   const mobileMenuId = useId()
   const shortcutsId = useId()
   const [phoneToolbar, setPhoneToolbar] = useState(() => matchMedia(phoneToolbarQuery).matches)
@@ -1069,7 +1070,11 @@ export default function Workspace({
                   logout={() => {
                     if (leave()) logout()
                   }}
-                />
+                >
+                  {WorkspaceAccountMenuExtra && (
+                    <WorkspaceAccountMenuExtra config={config} navigate={navigate} />
+                  )}
+                </AccountMenu>
               ) : (
                 <button className="account" onClick={() => openAuth()}>
                   <Avatar name="访客" illustrated={demo} />
