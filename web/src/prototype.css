@@ -477,8 +477,10 @@
   background: var(--tint);
   color: var(--blue);
 }
-.fp-dock .fp-start {
+.fp-review-modes .fp-action {
   font-size: 13px;
+}
+.fp-dock .fp-start {
   padding-inline: 10px;
 }
 .fp-dock {
@@ -786,6 +788,11 @@
   }
   .fp-dock {
     bottom: 18px;
+  }
+}
+@container fp (width < 360px) {
+  .fp-review-modes svg {
+    display: none;
   }
 }
 @media (prefers-reduced-motion: reduce) {

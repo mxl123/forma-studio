@@ -1647,15 +1647,19 @@ export function Prototype(props: PrototypeProps) {
             !edit && !fullMenu && zoomControls
           )}
           {review && (
-            <div className="fp-group">
-              <Action title="演示原型" icon={Play} className="fp-start" action={() => switchMode('play')} />
+            <div className="fp-group fp-review-modes">
+              <Action title="演示原型" icon={Play} className="fp-start" action={() => switchMode('play')}>
+                演示
+              </Action>
               {canEdit && (
                 <Action
                   title="设计原型"
                   icon={Pencil}
                   className="fp-primary"
                   action={() => switchMode('edit')}
-                />
+                >
+                  设计
+                </Action>
               )}
             </div>
           )}

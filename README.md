@@ -69,7 +69,7 @@ To try the dark screens below, download the [member invitation project](docs/exa
 
 ![The dark workspace with invitation screens and an open review thread](docs/promo/workspace-dark.png)
 
-**Place a layer.** Open Design with the pencil. Press `T`, then click on the artboard and type. Press Enter to finish or Escape to cancel. Press `O` to preview the icons and drag one into place. On touchscreens, tap an icon and then tap the artboard. Right-click a layer for its actions or choose **画板操作** for the artboard menu.
+**Place a layer.** In **原型** (Prototype), choose **设计** (Design) on the bottom toolbar. Press `T`, then click on the artboard and type. Press Enter to finish or Escape to cancel. Press `O` to preview the icons and drag one into place. On touchscreens, tap an icon and then tap the artboard. Right-click a layer for its actions or choose **画板操作** for the artboard menu.
 
 ![The icon picker next to a dark study room booking screen](docs/rooms-icons-dark.png)
 

@@ -1,5 +1,5 @@
 import { CanvasConflict } from './CanvasConflict'
-import { useEffect, useId, useLayoutEffect, useRef, useState, Fragment, lazy } from 'react'
+import { useEffect, useId, useLayoutEffect, useRef, useState, lazy } from 'react'
 import type { WorkspaceView } from './workspaceRoute'
 import {
   Ellipsis,
@@ -150,9 +150,7 @@ export default function Workspace({
       narrow.removeEventListener('change', chat)
     }
   }, [shared, tab])
-  const [canvasMode, setCanvasMode] = useState<Mode>('review')
-  const immersive = canvasMode !== 'review'
-  const editingDesign = canvasMode === 'edit' && !!edition.slots.designTools
+  const [immersive, setImmersive] = useState(false)
   const [modal, show] = useState<Dialog>()
   const [query, findPage] = useState('')
   const [compact, setCompact] = useState(false)
@@ -281,7 +279,7 @@ export default function Workspace({
     if (next !== tab) recordView(view)
     switchTab(next)
     if (next !== tab) {
-      setCanvasMode('review')
+      setImmersive(false)
       // Switching tabs remounts the canvas. Restore the last viewed board,
       // including navigation via a link or the pager, not an old sidebar click.
       if (next === 'design') {
@@ -678,33 +676,16 @@ export default function Workspace({
         </div>
         <nav className="seg top-tabs" aria-label="项目视图">
           {tabs.map(([key, label, Icon]) => (
-            <Fragment key={key}>
-              <button
-                aria-current={key === tab && !editingDesign ? 'page' : undefined}
-                className={key === tab && !editingDesign ? 'on' : ''}
-                onClick={() => {
-                  if (key === 'design' && immersive) {
-                    select({ id: reviewPage.id, tick: Date.now(), mode: 'review' })
-                  } else go(key)
-                }}
-              >
-                <Icon />
-                {label}
-              </button>
-              {key === 'design' && allowed && edition.slots.designTools && (
-                <button
-                  type="button"
-                  aria-current={editingDesign ? 'page' : undefined}
-                  className={editingDesign ? 'design-entry on' : 'design-entry'}
-                  onClick={() => {
-                    if (!editingDesign) runPage(reviewPage.id, 'edit')
-                  }}
-                >
-                  <PencilLine />
-                  UI 设计
-                </button>
-              )}
-            </Fragment>
+            <button
+              key={key}
+              type="button"
+              aria-current={key === tab ? 'page' : undefined}
+              className={key === tab ? 'on' : ''}
+              onClick={() => go(key)}
+            >
+              <Icon />
+              {label}
+            </button>
           ))}
         </nav>
         <div className="tools">
@@ -1042,8 +1023,8 @@ export default function Workspace({
                   discussion()
                 }}
                 onAddPin={(point) => mark({ type: 'page', ...point })}
-                onImmersive={(_, mode) => {
-                  setCanvasMode(mode)
+                onImmersive={(active, mode) => {
+                  setImmersive(active)
                   if (mode !== 'play') recordView(mode === 'edit' ? 'edit' : 'design')
                 }}
                 focusPage={page}
