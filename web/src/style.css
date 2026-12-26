@@ -1337,7 +1337,7 @@ details[open] summary svg {
     max-width: 16vw;
   }
 }
-@media (max-width: 960px) {
+@media (max-width: 1280px) {
   .threads-wrap {
     position: absolute;
     right: 0;
@@ -1346,7 +1346,8 @@ details[open] summary svg {
     height: 100%;
     box-shadow: -12px 0 36px #192f511a;
   }
-  .scrim {
+  .scrim:not(.has-left),
+  .workspace:has(.threads-wrap:not(.closed)) .scrim {
     display: block;
     position: absolute;
     inset: 0;

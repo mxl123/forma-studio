@@ -1206,3 +1206,16 @@
     gap: 0;
   }
 }
+
+@media (min-width: 761px) and (max-height: 760px) {
+  .app {
+    --bar: 52px;
+  }
+  .sidebar:not(.reading-side) .page-list:not(.compact) .page-entry {
+    min-height: 60px;
+    padding-block: 4px;
+  }
+  .sidebar .page-entry .thumb-box {
+    height: 50px;
+  }
+}

@@ -1,6 +1,9 @@
 import type { Page } from './protoData'
 
 export type Viewport = { w: number; h: number }
+// Short windows use the same compact dock and margins in prototype.css.
+export const shortStage = (view: Viewport) => view.w >= 600 && view.h < 700
+
 export function frame(view: Viewport, pages: Page[], review: boolean, zoom: number | null, play: boolean) {
   if (play && view.w <= 520) {
     const page = pages[0]
@@ -11,7 +14,8 @@ export function frame(view: Viewport, pages: Page[], review: boolean, zoom: numb
     review && view.w >= 760 && pages.length >= 3 && pages.slice(0, 3).every((p) => p.height > p.width)
   let gap = overview ? Math.min(84, Math.round(view.w * 0.083)) : view.w >= 600 ? 52 : 26
   const maxHeight = Math.max(...pages.map((p) => p.height))
-  const heightFit = Math.max(100, view.h - (review ? (view.w >= 600 ? 214 : 156) : 124)) / maxHeight
+  const reserved = shortStage(view) ? (review ? 180 : 92) : review ? (view.w >= 600 ? 214 : 156) : 124
+  const heightFit = Math.max(100, view.h - reserved) / maxHeight
   let total = pages[0].width
   let n = 1
   if (review) {

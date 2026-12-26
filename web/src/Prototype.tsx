@@ -87,7 +87,7 @@ import {
   type Page,
 } from './protoData'
 import { Bridge, FlowMenu, MiniMap } from './Flow'
-import { focusScroll, frame, type Viewport } from './viewport'
+import { focusScroll, frame, shortStage, type Viewport } from './viewport'
 import { activate, createPlayback, present, visible, type Playback } from './behavior'
 import { usePrototypeLogic } from './PrototypeLogic'
 import { display } from './logic'
@@ -214,17 +214,23 @@ export function Prototype(props: PrototypeProps) {
     anchor.current = id
     setSelection(id ? [id] : [])
   }
-  const [wide, setWide] = useState(() => window.innerWidth >= 1110)
+  const [wide, setWide] = useState(() => window.innerWidth > 1280)
   useEffect(() => {
-    const desktop = matchMedia('(min-width:1110px)')
+    const desktop = matchMedia('(min-width:1281px)')
     const resize = () => {
       setWide(desktop.matches)
       setLayers(false)
     }
+    const small = matchMedia('(max-width: 1024px)')
+    const updateInspector = () => setInspector(!small.matches)
     desktop.addEventListener('change', resize)
-    return () => desktop.removeEventListener('change', resize)
+    small.addEventListener('change', updateInspector)
+    return () => {
+      desktop.removeEventListener('change', resize)
+      small.removeEventListener('change', updateInspector)
+    }
   }, [])
-  const [inspector, setInspector] = useState(true)
+  const [inspector, setInspector] = useState(() => window.innerWidth > 1024)
   const [interactions, setInteractions] = useState(false)
   const [preview, setPreview] = useState<StatePreview>(() => new Map())
   const [layers, setLayers] = useState(false)
@@ -468,7 +474,7 @@ export function Prototype(props: PrototypeProps) {
     setLinks(false)
     onImmersive(next !== 'review', next)
     go(id)
-    if (next === 'edit') setInspector(window.innerWidth > 720)
+    if (next === 'edit') setInspector(window.innerWidth > 1024)
     if (next === 'review') requestAnimationFrame(() => center(id))
   }
   function jump(id: string) {
@@ -551,7 +557,7 @@ export function Prototype(props: PrototypeProps) {
     selectLayer(l.id)
     setLayers(false)
     setTool('select')
-    if ((screen.root.current?.clientWidth ?? 0) > 720) setInspector(true)
+    if ((screen.root.current?.clientWidth ?? 0) > 1024) setInspector(true)
     setInteractions(false)
     return true
   }
@@ -651,7 +657,7 @@ export function Prototype(props: PrototypeProps) {
     setTool('select')
     setZoomMenu(false)
     selectLayer(undefined)
-    if ((screen.root.current?.clientWidth ?? 0) <= 720) setInspector(false)
+    if ((screen.root.current?.clientWidth ?? 0) <= 1024) setInspector(false)
     if (type === 'icon') {
       if (!library) {
         const button = anchor ?? workspace.current?.querySelector<HTMLElement>('[aria-label="添加图标"]')
@@ -746,6 +752,11 @@ export function Prototype(props: PrototypeProps) {
         if (menu || library || placement || tool !== 'select') {
           disarm()
           setTool('select')
+          e.preventDefault()
+          return
+        }
+        if (edit && inspector && (screen.root.current?.clientWidth ?? 0) <= 1024) {
+          setInspector(false)
           e.preventDefault()
           return
         }
@@ -1166,7 +1177,7 @@ export function Prototype(props: PrototypeProps) {
           create={newPage}
         />
       )}
-      <div className="fp-work" ref={workspace}>
+      <div className="fp-work" data-short={shortStage(viewport) || undefined} ref={workspace}>
         {!review && (
           <div className="fp-head">
             <Action

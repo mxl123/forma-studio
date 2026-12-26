@@ -44,3 +44,16 @@ test('mobile review displays one complete board and playback reserves no dock', 
     assert.ok(play.scale > scale && play.scale * 844 <= 758)
   }
 })
+
+test('short laptop fits a readable board between its title and dock without cropping', () => {
+  for (const height of [600, 720]) {
+    const editHeight = height - 52 - 44
+    const edit = frame({ w: 980, h: editHeight }, [phones[0]], false, null, false)
+    assert.ok(edit.scale * 844 >= editHeight - 96)
+    assert.ok(edit.scale * 844 <= editHeight - 84)
+    const review = frame({ w: 1080, h: height - 52 }, phones, true, null, false)
+    assert.ok(review.scale * 844 >= height - 52 - 184)
+    assert.ok(review.scale * 844 <= height - 52 - 170)
+    assert.equal(frame({ w: 980, h: editHeight }, phones, false, 1, false).scale, 1)
+  }
+})

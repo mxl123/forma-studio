@@ -73,7 +73,8 @@ const tabs: [Tab, string, typeof FileText][] = [
   ['doc', '需求文档', FileText],
   ['delivery', '交付', PackageCheck],
 ]
-const mobile = () => matchMedia('(max-width: 960px)').matches
+const discussionQuery = '(max-width: 1280px)'
+const floatingDiscussion = () => matchMedia(discussionQuery).matches
 
 type WorkspaceProps = {
   leaveCheck: { current: (() => boolean) | undefined }
@@ -114,13 +115,13 @@ export default function Workspace({
   const [d, modify] = useState(initial)
   const [tab, switchTab] = useState<Tab>(landing)
   const [left, showLeft] = useState(!shared && landing !== 'delivery' && window.innerWidth >= 1180)
-  const [right, showRight] = useState(!shared && landing !== 'delivery' && !mobile())
+  const [right, showRight] = useState(!shared && landing !== 'delivery' && !floatingDiscussion())
   const [readingView, setReadingView] = useState<HTMLDivElement | null>(null)
-  const panels = useRef({ left: window.innerWidth >= 1180, right: !mobile() })
+  const panels = useRef({ left: window.innerWidth >= 1180, right: !floatingDiscussion() })
   useEffect(() => {
     if (shared || tab === 'delivery') return
     const wide = matchMedia('(min-width:1180px)')
-    const narrow = matchMedia('(max-width:960px)')
+    const narrow = matchMedia(discussionQuery)
     const sidebar = () => showLeft(wide.matches)
     const chat = () => {
       showRight(!narrow.matches)
@@ -257,7 +258,7 @@ export default function Workspace({
         showRight(false)
       } else if (!shared && tab === 'delivery') {
         showLeft(window.innerWidth >= 1180 && panels.current.left)
-        showRight(!mobile() && (panels.current.right || right))
+        showRight(!floatingDiscussion() && (panels.current.right || right))
       }
     }
     if (window.innerWidth < 1180) showLeft(false)
@@ -284,7 +285,7 @@ export default function Workspace({
     else setSelectedPage(next)
   }
   function discussion() {
-    if (mobile()) showLeft(false)
+    if (window.innerWidth < 1180) showLeft(false)
     showRight(true)
   }
   function mark(a: Anchor) {
@@ -303,7 +304,7 @@ export default function Workspace({
     focus(t?.id)
     if (!t) return
     if (t.anchor.type === 'page' && t.anchor.pageId) openPage(t.anchor.pageId, t.id)
-    if (mobile() && t.anchor.type !== 'project') showRight(false)
+    if (floatingDiscussion() && t.anchor.type !== 'project') showRight(false)
     if (t.anchor.type === 'document') {
       go('doc')
       setQuote({ quote: t.anchor.quote ?? '', tick: Date.now() })
@@ -550,7 +551,7 @@ export default function Workspace({
       }
       if (event.key === 'Escape' && !modal && !document.querySelector('dialog[open]')) {
         if (window.innerWidth < 1180) showLeft(false)
-        if (mobile()) showRight(false)
+        if (floatingDiscussion()) showRight(false)
       }
     }
     leaveCheck.current = leave
@@ -577,7 +578,7 @@ export default function Workspace({
     })
   const toggleLeft = () => {
     showLeft(!left)
-    if (mobile()) showRight(false)
+    if (floatingDiscussion()) showRight(false)
   }
   return (
     <div className="app">
@@ -767,8 +768,8 @@ export default function Workspace({
             aria-label="关闭侧栏"
             className={'scrim' + (visibleLeft ? ' has-left' : '')}
             onClick={() => {
-              showLeft(false)
-              if (mobile()) showRight(false)
+              if (window.innerWidth < 1180) showLeft(false)
+              if (floatingDiscussion()) showRight(false)
             }}
           />
         )}
@@ -869,11 +870,7 @@ export default function Workspace({
                     <span className="page-info">
                       {!compact && <small className="page-code">P-{String(i + 1).padStart(2, '0')}</small>}
                       <span className="truncate">{p.name}</span>
-                      {!compact && (
-                        <small className={count ? 'has-pending' : ''}>
-                          {count ? count + ' 条待处理' : '无待处理批注'}
-                        </small>
-                      )}
+                      {!compact && count > 0 && <small className="has-pending">{count} 条待处理</small>}
                     </span>
                     {compact && <small className="page-number">{String(i + 1).padStart(2, '0')}</small>}
                   </PageRow>
