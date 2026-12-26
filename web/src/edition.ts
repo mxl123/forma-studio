@@ -1,5 +1,5 @@
 import type { ComponentType, ReactNode } from 'react'
-import type { AppConfig, Detail, Project, Tab, User } from './core'
+import type { AppConfig, Detail, Project, Tab, Thread, User } from './core'
 import type { Layer, Page } from './protoData'
 import type { AuthProps } from './Account'
 import type { ProjectHomeProps } from './ProjectHome'
@@ -77,8 +77,18 @@ export type AccessSlotProps = {
   refresh: () => void
 }
 
+export type PrimarySample = {
+  detail: Detail
+  threads: () => Thread[]
+  summary: string
+  // Each card opens the first discussion started by the named reviewer.
+  reviews?: { role: string; name: string; topic: string }[]
+}
+
 export type EditionConfig = {
   name: string
+  // The first example always uses the reserved #sample route.
+  primarySample?: PrimarySample
   // An optional presentation overlay is an inline raster, never markup or executable code.
   prepareOfflineExport?: (projectId: string) => Promise<{ overlay?: string }>
   routes: EditionRoute[]
@@ -99,6 +109,7 @@ export type EditionConfig = {
 
 export const edition: EditionConfig = {
   name: 'Forma',
+  primarySample: undefined,
   routes: [],
   slots: {},
   overrides: {},

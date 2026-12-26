@@ -14,7 +14,7 @@ import {
   type Tab,
 } from './core'
 import { travelDesign } from './travelExample'
-import { invitationDesign, invitationDoc } from './invitation'
+import { primarySample } from './primarySample'
 import { Logo, Loading, Modal, Notice } from './ui'
 import { Auth, Create } from './Account'
 import './style.css'
@@ -29,18 +29,7 @@ const loadWorkspace = () => import('./Workspace')
 const Workspace = lazy(loadWorkspace)
 const j = (p: string) => encodeURIComponent(p)
 
-const example: Detail = {
-  id: 'sample',
-  version: 1,
-  kind: 'app',
-  role: 'owner',
-  status: 'review',
-  title: '新功能评审 · 成员邀请',
-  author: '许知夏',
-  updatedAt: new Date().toISOString(),
-  document: invitationDoc,
-  design: invitationDesign(),
-}
+const example = primarySample.detail
 const travelExample: Detail = {
   id: 'sample-travel',
   version: 1,

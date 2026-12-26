@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { invitationDesign, invitationDoc, invitationThreads } from './invitation.ts'
+import { invitationDesign, invitationDoc, invitationSample, invitationThreads } from './invitation.ts'
 import { activate, createPlayback, present, visible } from './behavior.ts'
 import { bound, devices, kinds } from './protoData.ts'
 
@@ -126,4 +126,21 @@ test('sample discussion stays anchored above actions or on an exact document exc
     assert.ok(gap >= 16 && gap <= 48)
     assert.ok(anchor.x * page.width > action.x && anchor.x * page.width < action.x + action.w)
   }
+})
+
+test('the default example keeps its brief, review cards and fresh discussions together', () => {
+  const { detail, summary, threads, reviews } = invitationSample()
+  assert.equal(detail.id, 'sample')
+  assert.equal(detail.document, invitationDoc)
+  assert.deepEqual(detail.design, invitationDesign())
+  assert.equal(summary, '邀请流程首版评审')
+  const discussions = threads()
+  assert.equal(reviews.length, 3)
+  for (const { name, topic } of reviews) {
+    assert.ok(topic)
+    const thread = discussions.find((item) => item.messages[0].author === name)
+    assert.equal(thread.version, detail.version)
+    thread.resolved = true
+  }
+  assert.equal(threads().filter((item) => !item.resolved).length, 3)
 })

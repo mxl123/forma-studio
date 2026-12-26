@@ -1,4 +1,5 @@
 import type { Thread } from './core'
+import type { PrimarySample } from './edition'
 import type { Design, Layer, Page } from './protoData'
 
 const ink = '#262625'
@@ -281,4 +282,28 @@ export function invitationThreads(): Thread[] {
       messages: [post('许知夏', '预览中已列出可执行和受限的操作，方便核对权限。', 115)],
     },
   ]
+}
+
+export function invitationSample(): PrimarySample {
+  return {
+    detail: {
+      id: 'sample',
+      version: 1,
+      kind: 'app',
+      role: 'owner',
+      status: 'review',
+      title: '新功能评审 · 成员邀请',
+      author: '许知夏',
+      updatedAt: new Date().toISOString(),
+      document: invitationDoc,
+      design: invitationDesign(),
+    },
+    threads: invitationThreads,
+    summary: '邀请流程首版评审',
+    reviews: [
+      { role: '设计', name: '林予安', topic: '邀请入口的可见范围' },
+      { role: '研发', name: '周远', topic: '返回时保留已选权限' },
+      { role: '测试', name: '陈序', topic: '重复邀请的处理' },
+    ],
+  }
 }

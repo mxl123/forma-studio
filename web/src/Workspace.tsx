@@ -48,7 +48,7 @@ import type { RunPage } from './pageActions'
 import { useCanvasEdits } from './useCanvasEdits'
 import { LayerList } from './DesignNav'
 import { ProjectSpace, DeviceIcon } from './ProjectSpace'
-import { invitationThreads } from './invitation'
+import { primarySample } from './primarySample'
 import { Avatar, ConfirmAction, Logo, Modal, Notice } from './ui'
 import { AccountMenu, PasswordDialog } from './Account'
 import { Access, AccessPreview, sampleMembers } from './Access'
@@ -166,9 +166,8 @@ export default function Workspace({
   const [busy, setBusy] = useState(false)
   const [error, warn] = useState('')
   const [toast, say] = useState('')
-  const [threads, update] = useState<Thread[]>(() =>
-    demo && initial.id === 'sample' ? invitationThreads() : [],
-  )
+  const primary = demo && initial.id === primarySample.detail.id ? primarySample : undefined
+  const [threads, update] = useState<Thread[]>(() => primary?.threads() ?? [])
   const [active, focus] = useState<string>()
   const [anchor, locate] = useState<Anchor>()
   const [anchorVersion, markVersion] = useState(0)
@@ -1141,8 +1140,9 @@ export default function Workspace({
               <Delivery
                 onGuide={() => show('guide')}
                 preview={
-                  demo && threads.length > 0
+                  primary?.reviews?.length && threads.length > 0
                     ? {
+                        reviews: primary.reviews,
                         threads,
                         inspect: (thread) => {
                           choose(thread)

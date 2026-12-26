@@ -1,4 +1,6 @@
 import { edition } from '@edition'
+import { primarySample } from './primarySample'
+import type { PrimarySample } from './edition'
 import { collectFiles, downloadMarkdown } from './assets'
 import { equalDesign } from './canvasMerge'
 import { Workflow } from './Workflow'
@@ -50,13 +52,12 @@ export async function exportProject(d: Detail, dirty = false) {
     return
   download(d.title + (dirty ? '-draft' : '-v' + d.version) + '.json', data)
 }
-type SampleReview = { threads: Thread[]; inspect: (thread: Thread) => void }
-function ReviewPreview({ threads, inspect }: SampleReview) {
-  const roles = [
-    ['设计', '林予安', '邀请入口的可见范围'],
-    ['研发', '周远', '返回时保留已选权限'],
-    ['测试', '陈序', '重复邀请的处理'],
-  ]
+type SampleReview = {
+  reviews: NonNullable<PrimarySample['reviews']>
+  threads: Thread[]
+  inspect: (thread: Thread) => void
+}
+function ReviewPreview({ reviews, threads, inspect }: SampleReview) {
   return (
     <section className="wf-panel" aria-label="示例评审讨论">
       <div className="wf-line">
@@ -67,7 +68,7 @@ function ReviewPreview({ threads, inspect }: SampleReview) {
         <small>示例讨论</small>
       </div>
       <div className="wf-tasks">
-        {roles.map(([role, name, topic], index) => {
+        {reviews.map(({ role, name, topic }, index) => {
           const thread = threads.find((t) => t.messages[0]?.author === name)
           if (!thread) return null
           return (
@@ -150,9 +151,9 @@ export function Delivery({
     if (demo) {
       setHistory([
         {
-          version: 1,
+          version: d.version,
           author: d.author,
-          summary: d.id === 'sample-travel' ? '旅行流程演示' : '邀请流程首版评审',
+          summary: d.id === primarySample.detail.id ? primarySample.summary : '旅行流程演示',
           title: d.title,
           createdAt: d.updatedAt,
         },
