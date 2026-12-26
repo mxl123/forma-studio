@@ -11,7 +11,7 @@ Web 端用同源 Cookie 请求 `/api`。本文路径都相对该前缀。AI 客�
 
 | 方法与路径 | 请求字段 | 响应 |
 | --- | --- | --- |
-| `GET /config` | 无 | `{registrationCode:boolean,user:{id,name}|null}`，是否要求团队注册码及当前已登录用户 |
+| `GET /config` | 无 | `{registrationCode:boolean,user:{id,name}|null,canvasReferences?:boolean,canvasLayerPatches?:boolean}`。后两个字段分别表示支持保存时引用已同步设计、[按图层同步画布](media.md#多人编辑画布)。字段缺失时提交完整设计 |
 | `POST /register` | `{name,password,code?}` | 登录并返回 `{id,name}` |
 | `POST /login` | `{name,password}` | 登录并返回 `{id,name}` |
 | `GET /me` | 无 | `{id,name}` |
