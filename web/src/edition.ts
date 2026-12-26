@@ -41,6 +41,9 @@ export type HomeSlotProps = {
   visit: (id?: string, tab?: Tab) => void
 }
 
+// Render menuitem buttons. The account menu handles keyboard focus and dismissal.
+export type WorkspaceAccountMenuSlotProps = Pick<HomeSlotProps, 'config' | 'navigate'>
+
 export type WorkspaceTopBarSlotProps = {
   // Optional target for menu buttons only. Keep dialogs and overlays mounted outside it.
   toolsMenu?: HTMLDivElement | null
@@ -98,6 +101,7 @@ export type EditionConfig = {
     authMethods?: ComponentType<AuthSlotProps>
     homeTopBarExtra?: ComponentType<HomeSlotProps>
     homeHeaderExtra?: ComponentType<HomeSlotProps>
+    workspaceAccountMenuExtra?: ComponentType<WorkspaceAccountMenuSlotProps>
     workspaceTopBarExtra?: ComponentType<WorkspaceTopBarSlotProps>
     designTools?: ComponentType<DesignToolsProps>
     accessMemberExtra?: ComponentType<AccessSlotProps>
@@ -113,6 +117,6 @@ export const edition: EditionConfig = {
   name: 'Forma',
   primarySample: undefined,
   routes: [],
-  slots: {},
+  slots: { workspaceAccountMenuExtra: undefined },
   overrides: {},
 }

@@ -1,5 +1,5 @@
 import { collectFiles } from './assets'
-import { useEffect, useId, useState, type FormEvent } from 'react'
+import { useEffect, useId, useState, type FormEvent, type ReactNode } from 'react'
 import {
   ArrowRight,
   ChevronUp,
@@ -264,22 +264,27 @@ export function Create({ done, example }: { done: (d: Detail) => void; example?:
 export function AccountMenu({
   name,
   sidebar = false,
+  triggerLabel,
+  children,
   password,
   logout,
 }: {
   name: string
   sidebar?: boolean
+  triggerLabel?: string
+  children?: ReactNode
   password: () => void
   logout: () => void
 }) {
   const id = useId()
+  const label = triggerLabel || name
   return (
     <>
       <button
         type="button"
         className={sidebar ? 'account' : 'ph-user bare'}
-        title={name}
-        aria-label={'我的账号 · ' + name}
+        title={label}
+        aria-label={'我的账号 · ' + label}
         aria-haspopup="menu"
         popoverTarget={id}
         onKeyDown={(e) => {
@@ -291,9 +296,10 @@ export function AccountMenu({
         }}
       >
         <Avatar name={name} />
+        {!sidebar && triggerLabel && <small>{triggerLabel}</small>}
         {sidebar && (
           <>
-            <span className="truncate">{name}</span>
+            <span className="truncate">{label}</span>
             <ChevronUp />
           </>
         )}
@@ -305,7 +311,8 @@ export function AccountMenu({
         role="menu"
         aria-label="我的账号"
         onToggle={(e) => {
-          if (e.newState === 'open') e.currentTarget.querySelector('button')?.focus({ preventScroll: true })
+          if (e.newState === 'open')
+            e.currentTarget.querySelector<HTMLButtonElement>('button:enabled')?.focus({ preventScroll: true })
         }}
         onKeyDown={(e) => {
           if (e.key === 'Tab') e.currentTarget.hidePopover()
@@ -321,6 +328,7 @@ export function AccountMenu({
         >
           {name}
         </div>
+        {children}
         <button type="button" role="menuitem" tabIndex={-1} onClick={password}>
           <KeyRound />
           修改密码
