@@ -21,6 +21,8 @@ export type EditionRoute = {
   title?: string
   // Static route groups can opt out of the project library and its background refresh.
   needsProjects?: boolean
+  // Routes sharing a group keep the shell mounted when moving between them.
+  group?: string
   render: (ctx: EditionRouteContext) => ReactNode
 }
 

@@ -51,7 +51,7 @@ function App() {
   const matchedRoute = !route ? edition.routes.find((item) => item.match(hash)) : undefined
   const skipLibrary = matchedRoute?.needsProjects === false
   // Retain the shell when moving between sections of a self-contained route.
-  const loadKey = skipLibrary ? matchedRoute : (workspace?.base ?? hash)
+  const loadKey = skipLibrary ? (matchedRoute.group ?? matchedRoute) : (workspace?.base ?? hash)
   const [me, setMe] = useState<User | null>()
   const [config, setConfig] = useState<AppConfig | null>(null)
   const [projects, setProjects] = useState<Project[]>([])
