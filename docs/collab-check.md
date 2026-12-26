@@ -7,7 +7,10 @@
 ```sh
 make build
 node scripts/collab-check.mjs
+node scripts/collab-check.mjs --rebase
 ```
+
+第一条测试命令复核旧客户端的冲突重试。第二条与当前网页相同，允许服务端调整互不重叠的编辑位置。同位置竞争中，除每轮第一个提交者外，其余人的首次请求都应完成合并，`serverMerges` 应为轮数乘以人数减一的积，只有故意丢失的确认会触发重试。两种方式都校验每条意见的出现次数、文档和版本。
 
 可以用 `--users 8 --rounds 16` 调整人数和每阶段轮数。人数范围为 2–24，轮数为 1–40。用 `--binary /path/to/forma` 指定其他本地生产构建。Node 直接加载网页使用的 `web/src/liveBuffer.ts` 和 CodeMirror 依赖，运行前需安装锁文件指定的 Web 依赖。
 

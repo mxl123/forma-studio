@@ -1,5 +1,5 @@
 import { collab, getSyncedVersion, receiveUpdates, sendableUpdates } from '@codemirror/collab'
-import { ChangeSet, EditorState, Text, type Transaction } from '@codemirror/state'
+import { ChangeSet, EditorState, Text, type ChangeDesc, type Transaction } from '@codemirror/state'
 
 export type LivePeer = {
   client: string
@@ -91,16 +91,28 @@ export class LiveBuffer {
   receive(raw: LiveReply['updates']): Transaction {
     let confirmed = this.confirmed
     const local = sendableUpdates(this.state)
-    const updates = raw.map((u, i) => {
+    const checkMapped = local.length > 0 && raw.some((u) => u.clientID === this.client)
+    let own = 0
+    let over: ChangeDesc | undefined
+    const updates = raw.map((u) => {
       const changes = ChangeSet.fromJSON(u.changes)
-      // A cloned browser tab can inherit sessionStorage. Only acknowledge
-      // the exact prefix sent by this client; never discard a different edit.
+      // A reply may include remote changes before our first acknowledgement.
+      // Compare the mapped prefix exactly so a tab cloned from sessionStorage
+      // can never acknowledge an unrelated pending edit by client id alone.
       let clientID = u.clientID
-      if (
-        clientID === this.client &&
-        (!local[i] || JSON.stringify(local[i].changes.toJSON()) !== JSON.stringify(changes.toJSON()))
-      )
-        clientID = 'other'
+      if (clientID === this.client) {
+        const pending = local[own]?.changes
+        const expected = pending && over ? pending.map(over) : pending
+        if (expected && JSON.stringify(expected.toJSON()) === JSON.stringify(changes.toJSON())) {
+          if (over) over = over.mapDesc(pending, true)
+          own++
+        } else {
+          clientID = 'other'
+        }
+      }
+      if (checkMapped && clientID !== this.client && own < local.length) {
+        over = over ? over.composeDesc(changes) : changes
+      }
       confirmed = changes.apply(confirmed)
       return { clientID, changes }
     })

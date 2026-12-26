@@ -24,6 +24,7 @@ jobs:
       - run: node scripts/verify.mjs
       - run: node scripts/collection-handoff.mjs
       - run: node scripts/collab-check.mjs
+      - run: node scripts/collab-check.mjs --rebase
       - run: docker compose --env-file .env.example config --quiet
       - name: Embedded application smoke test
         run: |

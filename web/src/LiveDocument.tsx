@@ -204,7 +204,7 @@ export class LiveDocument {
       head: String(common.head),
     })
     const request = updates.length
-      ? api<LiveReply>(this.path, { ...common, updates })
+      ? api<LiveReply>(this.path + '?rebase=disjoint', { ...common, updates })
       : api<LiveReply>(this.path + '?' + params)
     const job = request
       .then((reply) => {

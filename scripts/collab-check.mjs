@@ -16,6 +16,7 @@ const { values: options } = parseArgs({
   options: {
     binary: { type: 'string' },
     users: { type: 'string', default: '8' },
+    rebase: { type: 'boolean', default: false },
     rounds: { type: 'string', default: '16' },
   },
 })
@@ -230,7 +231,7 @@ async function run() {
     }
   }
   await presence()
-  const report = { users, roundsPerPhase: rounds, initialBytes: Buffer.byteLength(base) }
+  const report = { users, serverRebase: options.rebase, roundsPerPhase: rounds, initialBytes: Buffer.byteLength(base) }
   let phaseStats
   function receive(p, reply) {
     // A snapshot replacement would mask broken delta handling. This run stays
@@ -261,10 +262,11 @@ async function run() {
         updates: editor.batch(),
       }
       const sent = now()
-      const reply = await p.rpc(live, packet)
+      const reply = await p.rpc(options.rebase ? live + '?rebase=disjoint' : live, packet)
       phaseStats.posts.push(now() - sent)
       const own = reply.updates.some((x) => x.clientID === editor.client)
       if (!own) phaseStats.rebases++
+      if (attempt === 0 && own && reply.updates[0].clientID !== editor.client) phaseStats.merged++
       if (own && loseAck) {
         // Simulate a lost response after a real commit. Restore the local
         // pending queue from serialized session state, then retry the old cursor.
@@ -326,7 +328,7 @@ async function run() {
     )
   }
   for (const shared of [false, true]) {
-    phaseStats = { posts: [], reads: [], toAck: [], barriers: [], rebases: 0, lost: 0, retries: 0 }
+    phaseStats = { posts: [], reads: [], toAck: [], barriers: [], merged: 0, rebases: 0, lost: 0, retries: 0 }
     const started = now()
     let text
     if (!shared) {
@@ -351,7 +353,12 @@ async function run() {
         text = await converge(rounds + i)
         phaseStats.barriers.push(now() - batchStart)
       }
-      assert(phaseStats.rebases >= rounds * (users - 1))
+      // With opt-in, each disjoint batch should commit on its first POST,
+      // even when all participants insert at the same UTF-16 offset.
+      if (options.rebase) {
+        assert.equal(phaseStats.merged, rounds * (users - 1))
+        assert.equal(phaseStats.retries, phaseStats.lost)
+      } else assert(phaseStats.rebases >= rounds * (users - 1))
       assert.equal(phaseStats.lost, Math.ceil(rounds / 4))
     }
     const seconds = (now() - started) / 1000
@@ -366,6 +373,7 @@ async function run() {
       ...(shared ? { allPeersMs: distribution(phaseStats.barriers) } : {}),
       retries: phaseStats.retries,
       rebases: phaseStats.rebases,
+      serverMerges: phaseStats.merged,
       droppedAcknowledgements: phaseStats.lost,
     }
   }

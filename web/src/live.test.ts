@@ -76,3 +76,36 @@ test('toolbar diff replaces whole UTF-16 code points', () => {
     assert.ok(!/[\ud800-\udfff]/u.test(JSON.stringify(changes.toJSON())))
   }
 })
+
+test('a mapped acknowledgement can follow remote updates and survive reload without duplication', () => {
+  const initial = '# 产品'
+  const a = new LiveBuffer('a', 0, initial),
+    b = new LiveBuffer('b', 0, initial)
+  update(a, 2, 2, '😀')
+  update(b, 2, 2, '新')
+  update(b, 4, 5, '品类')
+  const lost = b.recover('b')
+  b.receive(submitted(a))
+  const log = [...submitted(a), ...submitted(b)]
+  const restored = new LiveBuffer('b', lost.revision, lost.base, lost.updates)
+  update(restored, 0, 0, '文档')
+  restored.receive(log)
+  assert.equal(restored.revision, 3)
+  assert.equal(restored.state.doc.toString(), '文档# 😀新产品类')
+  assert.equal(restored.batch().length, 1)
+  assert.equal(restored.recover('b').base, '# 😀新产品类')
+  restored.receive(submitted(restored))
+  assert.equal(restored.pending, false)
+})
+
+test('a cloned tab with the same client id cannot acknowledge a different mapped operation', () => {
+  const a = new LiveBuffer('a', 0, 'xy')
+  update(a, 1, 1, 'A')
+  a.receive([
+    { clientID: 'b', changes: [[0, 'B'], 2] },
+    { clientID: 'a', changes: [2, [0, 'C'], 1] },
+  ])
+  assert.equal(a.state.doc.toString(), 'BxCAy')
+  assert.equal(a.pending, true)
+  assert.deepEqual(a.batch(), [[3, [0, 'A'], 1]])
+})

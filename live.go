@@ -221,7 +221,14 @@ func (room *livePresence) sync(q *request) (any, error) {
 	}
 	client := q.user.ID + ":" + in.Client
 	peerRev := in.Since
-	if q.Method == http.MethodPost && in.Since == h.revision {
+	// The log precedes local changes in the reply. Older clients always
+	// receive missing updates and transform locally before retrying.
+	reply, err := q.liveDelta(h, in.Since)
+	if err != nil {
+		return nil, err
+	}
+	if q.Method == http.MethodPost && (in.Since == h.revision ||
+		(q.URL.Query().Get("rebase") == "disjoint" && rebaseLiveBatch(&in, client, reply))) {
 		document, err := q.liveBody()
 		if err != nil {
 			return nil, err
@@ -244,14 +251,19 @@ func (room *livePresence) sync(q *request) (any, error) {
 			return nil, err
 		}
 		peerRev = h.revision
+		reply.applied = true
+		reply.Revision = h.revision
+		// The transaction has the exact ordered edits already. Rebased
+		// replies are bounded to 96 operations and a small combined payload.
+		total := 0
+		for _, raw := range in.Updates {
+			reply.Updates = append(reply.Updates, liveEdit{ClientID: client, Changes: raw})
+			total += len(raw)
+			if total > 1<<20 {
+				break
+			}
+		}
 	}
-	// Out-of-date requests never apply mutations. Return the missing log and
-	// let the collaborating client transform any unacknowledged edits over it.
-	reply, err := q.liveDelta(h, in.Since)
-	if err != nil {
-		return nil, err
-	}
-	reply.applied = q.Method == http.MethodPost && peerRev > in.Since
 	reply.Peers = room.update(q.project, livePeer{Client: client, Name: q.user.Name, Revision: peerRev, Anchor: in.Anchor, Head: in.Head}, in.Active)
 	return reply, nil
 }
