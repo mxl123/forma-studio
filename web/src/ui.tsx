@@ -1,5 +1,5 @@
 import { Portrait } from './Portrait'
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { X, Copy, Check } from 'lucide-react'
 import { edition } from '@edition'
 
@@ -47,9 +47,10 @@ export function Modal({
   footer?: ReactNode
 }) {
   const ref = useRef<HTMLDialogElement>(null)
-  useEffect(() => {
+  useLayoutEffect(() => {
     const node = ref.current!
     node.showModal()
+    // Close while still connected so the browser can restore the opener's focus.
     return () => node.close()
   }, [])
   return (
