@@ -44,6 +44,7 @@ test('timeline has real offsets and per-segment easing with finite delays and lo
   const a = { ...makeAnimation('pop'), delay: 220, iterations: 3, duration: 800 }
   assert.equal(animationLength(a), 2620)
   assert.equal(frameTime(a, 1), 740)
+  assert.equal(frameTime(a, a.frames.length - 1), 2620)
   const { frames, options } = startAnimation({ animate: (frames, options) => ({ frames, options }) }, a)
   assert.equal(frames[1].offset, 0.65)
   assert.equal(frames[1].easing, 'ease-out')

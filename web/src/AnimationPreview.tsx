@@ -44,8 +44,11 @@ const PreviewBoard = memo(function PreviewBoard({ design, page, id }: Stage) {
   )
 })
 
-type PreviewProps = Stage & { draft: LayerAnimation; index: number }
-export function AnimationPreview({ draft, index, design, page, id }: PreviewProps) {
+type PreviewProps = Stage & {
+  draft: LayerAnimation
+  cue: { index: number; action: 'preview' | 'seek' | 'replay' }
+}
+export function AnimationPreview({ draft, cue, design, page, id }: PreviewProps) {
   const stage = useRef<HTMLDivElement>(null)
   const tracks = useRef<Animation[]>([])
   const [playing, play] = useState(false)
@@ -58,7 +61,6 @@ export function AnimationPreview({ draft, index, design, page, id }: PreviewProp
   useLayoutEffect(() => {
     const list: Animation[] = []
     const entries = new Map(page.elements.map((l) => [l.id, l.id === id ? draft : l.animation]))
-    const ms = frameTime(draft, index)
     let end = animationLength(draft)
     let found = false
     for (const el of stage.current!.querySelectorAll<HTMLElement>('.fp-layer[data-layer]')) {
@@ -67,25 +69,35 @@ export function AnimationPreview({ draft, index, design, page, id }: PreviewProp
       if (!anim || !el.animate || (key !== id && (draft.trigger === 'tap' || anim.trigger !== 'enter')))
         continue
       const run = startAnimation(el, anim)
-      run.pause()
-      run.currentTime = ms
       end = Math.max(end, animationLength(anim))
       if (key === id) found = true
       list.push(run)
     }
+    // A transparent first keyframe would leave the whole preview empty.
+    // Start on the resting design when the viewer requests less motion.
+    const auto =
+      found &&
+      (cue.action === 'replay' ||
+        (cue.action === 'preview' && !matchMedia('(prefers-reduced-motion: reduce)').matches))
+    const ms = auto ? 0 : cue.action === 'seek' ? frameTime(draft, cue.index) : end
+    if (!auto)
+      for (const run of list) {
+        run.pause()
+        run.currentTime = ms
+      }
     tracks.current = list
     support(found)
     length(end)
     layers(list.length)
     seek(ms)
-    play(false)
+    play(auto)
     return () => {
       for (const run of list) run.cancel()
       tracks.current = []
     }
-  }, [draft, page, id, index, design])
+  }, [draft, page, id, cue, design])
   useLayoutEffect(() => {
-    if (!playing) return
+    if (!playing || !tracks.current.length) return
     const list = tracks.current
     const clock = list.reduce((a, b) =>
       Number(a.effect?.getComputedTiming().endTime) > Number(b.effect?.getComputedTiming().endTime) ? a : b,
@@ -102,7 +114,7 @@ export function AnimationPreview({ draft, index, design, page, id }: PreviewProp
     }
     token = requestAnimationFrame(sample)
     return () => cancelAnimationFrame(token)
-  }, [playing, total])
+  }, [playing, total, cue, draft, page, id, design])
   function scrub(t: number) {
     play(false)
     for (const r of tracks.current) {

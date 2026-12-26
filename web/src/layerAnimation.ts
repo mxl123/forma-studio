@@ -89,7 +89,9 @@ export function animationLength(a: LayerAnimation) {
   return a.delay + a.duration * a.iterations
 }
 export function frameTime(a: LayerAnimation, index: number) {
-  return Math.round(a.delay + (a.duration * a.frames[index].at) / 100)
+  // At a loop boundary the first keyframe of the next cycle is active.
+  if (index === a.frames.length - 1) return animationLength(a)
+  return a.delay + (a.duration * a.frames[index].at) / 100
 }
 export function keyframes(a: LayerAnimation) {
   // Put the easing on each segment. Timeline offsets are real percentages

@@ -341,7 +341,8 @@ export function Delivery({
               </div>
               {canExportShow && (
                 <p className="muted export-note">
-                  HTML 包含画板、图片和交互变量。可离线演示，不调用业务接口，下载后无法撤回。
+                  HTML 包含 Forma 画板、图片、动效和交互变量。可离线演示，不调用业务接口，下载后无法撤回。
+                  {d.design.guide?.kind === 'figma' && '外部 Figma 稿和链接不会打包。'}
                 </p>
               )}
             </section>

@@ -1,5 +1,5 @@
-import { useState } from 'react'
-import { Plus, Trash2 } from 'lucide-react'
+import { useRef, useState } from 'react'
+import { Play, Plus, Trash2 } from 'lucide-react'
 import type { AnimationFrame, LayerAnimation } from './protoData'
 import type { LayerAnimationProps } from './LayerAnimationControl'
 import { equalDesign } from './canvasMerge'
@@ -68,7 +68,13 @@ export default function AnimationEditor({
 }: LayerAnimationProps & { close: () => void }) {
   const [original] = useState(model.animation)
   const [draft, edit] = useState<LayerAnimation>(() => original ?? makeAnimation('rise'))
-  const [index, select] = useState(0)
+  const editor = useRef<HTMLDivElement>(null)
+  const [cue, locate] = useState<{ index: number; action: 'preview' | 'seek' | 'replay' }>({
+    index: 0,
+    action: 'preview',
+  })
+  const index = cue.index
+  const select = (index: number) => locate({ index, action: 'seek' })
   const frames = draft.frames
   const current = frames[index]
   const first = index === 0
@@ -76,16 +82,18 @@ export default function AnimationEditor({
   const blocked = !!model.locked || !equalDesign(original, model.animation)
   const addition = insertFrame(frames, index)
   function update(patch: Partial<LayerAnimation>) {
+    select(index)
     edit((old) => ({ ...old, ...patch }))
   }
   function updateFrame(patch: Partial<AnimationFrame>) {
+    select(index)
     edit((old) => ({ ...old, frames: old.frames.map((f, i) => (i === index ? { ...f, ...patch } : f)) }))
   }
   function preset(name: Preset) {
     const next = makeAnimation(name)
     if (model.type === 'input') next.trigger = 'enter'
     edit({ ...next, delay: draft.delay })
-    select(0)
+    locate({ index: 0, action: 'preview' })
   }
   function apply(remove = false) {
     if (blocked) return
@@ -102,6 +110,18 @@ export default function AnimationEditor({
       close={close}
       footer={
         <div className="actions anim-buttons">
+          <button
+            type="button"
+            className="soft anim-replay"
+            aria-label="回到预览并播放"
+            title="回到预览并播放"
+            onClick={() => {
+              editor.current?.scrollIntoView({ block: 'start' })
+              locate({ index, action: 'replay' })
+            }}
+          >
+            <Play size={16} />
+          </button>
           {original && (
             <button type="button" className="plain" disabled={blocked} onClick={() => apply(true)}>
               移除动画
@@ -117,8 +137,8 @@ export default function AnimationEditor({
       }
     >
       {blocked && <Notice>图层已锁定或动画已被其他人更改，请关闭后重新打开。</Notice>}
-      <div className="anim-editor">
-        <AnimationPreview {...{ draft, index, design, page, id: model.id }} />
+      <div className="anim-editor" ref={editor}>
+        <AnimationPreview {...{ draft, cue, design, page, id: model.id }} />
         <div className="anim-controls">
           <div className="anim-presets" role="group" aria-label="动画预设">
             {(Object.keys(presetNames) as Preset[]).map((key) => (
@@ -134,7 +154,7 @@ export default function AnimationEditor({
                 value={draft.trigger}
                 onChange={(e) => update({ trigger: e.target.value as LayerAnimation['trigger'] })}
               >
-                <option value="enter">进入画板或显示时</option>
+                <option value="enter">图层出现时</option>
                 {model.type !== 'input' && <option value="tap">点击图层时</option>}
               </select>
             </label>
