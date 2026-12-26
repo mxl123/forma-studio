@@ -15,7 +15,9 @@ export function Loading() {
   return (
     <div className="loading" role="status" aria-label="正在载入" aria-busy="true">
       <div className="loading-shell" aria-hidden="true">
-        <div /><div /><div />
+        <div />
+        <div />
+        <div />
       </div>
     </div>
   )
@@ -35,12 +37,14 @@ export function Modal({
   close,
   wide = false,
   required = false,
+  footer,
 }: {
   title: string
   children: ReactNode
   close: () => void
   wide?: boolean
   required?: boolean
+  footer?: ReactNode
 }) {
   const ref = useRef<HTMLDialogElement>(null)
   useEffect(() => {
@@ -58,21 +62,99 @@ export function Modal({
         close()
       }}
       onClick={(e) => {
-        if (e.target === e.currentTarget) close()
+        if (e.target === e.currentTarget) {
+          const r = e.currentTarget.getBoundingClientRect()
+          if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) close()
+        }
+      }}
+      onKeyDown={(e) => {
+        if (e.defaultPrevented || e.nativeEvent.isComposing || e.key !== 'Enter' || !(e.ctrlKey || e.metaKey))
+          return
+        if (e.target instanceof HTMLTextAreaElement && e.target.form) {
+          e.preventDefault()
+          e.target.form.requestSubmit()
+        }
       }}
     >
-      <div className="modal-body">
-        <div className="row modal-head">
-          <h2>{title}</h2>
-          {!required && (
-            <button className="icon soft" onClick={close} aria-label="关闭">
-              <X size={18} />
-            </button>
-          )}
-        </div>
-        {children}
+      <div className="row modal-head">
+        <h2 title={title}>{title}</h2>
+        {!required && (
+          <button type="button" className="icon soft" onClick={close} aria-label="关闭">
+            <X size={18} />
+          </button>
+        )}
       </div>
+      <div className="modal-body">{children}</div>
+      {footer && <div className="modal-footer">{footer}</div>}
     </dialog>
+  )
+}
+// Keep the decision in the current dialog. Escape returns to the trigger
+// without closing the editor or losing draft changes.
+export function ConfirmAction({
+  label,
+  question,
+  confirm,
+  disabled,
+  danger = true,
+  onConfirm,
+}: {
+  label: string
+  question: string
+  confirm: string
+  disabled?: boolean
+  danger?: boolean
+  onConfirm: () => void
+}) {
+  const [asking, setAsking] = useState(false)
+  const trigger = useRef<HTMLButtonElement>(null)
+  const cancel = () => {
+    setAsking(false)
+    requestAnimationFrame(() => trigger.current?.focus())
+  }
+  if (!asking)
+    return (
+      <button
+        type="button"
+        className={danger ? 'soft danger' : 'primary'}
+        disabled={disabled}
+        ref={trigger}
+        onClick={() => setAsking(true)}
+      >
+        {label}
+      </button>
+    )
+  return (
+    <div
+      className="confirm-action"
+      role="group"
+      aria-label={question}
+      onKeyDown={(e) => {
+        if (e.key === 'Escape') {
+          e.preventDefault()
+          e.stopPropagation()
+          cancel()
+        }
+      }}
+    >
+      <span>{question}</span>
+      <div className="actions">
+        <button type="button" className="soft" autoFocus onClick={cancel}>
+          取消
+        </button>
+        <button
+          type="button"
+          className={danger ? 'danger soft' : 'primary'}
+          disabled={disabled}
+          onClick={() => {
+            setAsking(false)
+            onConfirm()
+          }}
+        >
+          {confirm}
+        </button>
+      </div>
+    </div>
   )
 }
 export function CopyButton({ value, label = '复制' }: { value: string; label?: string }) {

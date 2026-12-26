@@ -1,8 +1,8 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { Link2, UserPlus, Unplug, ShieldCheck, KeyRound, ChevronRight, Trash2 } from 'lucide-react'
+import { Link2, UserPlus, Unplug, ShieldCheck, KeyRound, ChevronRight } from 'lucide-react'
 import { api, message, time, roles, type Detail, type Member, type Pass, type Role } from './core'
 import { edition } from '@edition'
-import { Avatar, CopyButton, Notice } from './ui'
+import { Avatar, ConfirmAction, CopyButton, Notice } from './ui'
 
 const scopes: Record<string, string> = { read: '仅读取', comment: '读取和评论', edit: '读取、评论和编辑' }
 
@@ -70,13 +70,11 @@ export function Access({ detail: d, mcp }: { detail: Detail; mcp: boolean }) {
       await api(path + '/members', { name: username.trim(), role: r })
       setName('')
     })
-  const remove = (url: string, title: string) => {
-    if (confirm(title))
-      act(async () => {
-        await api(url, undefined, 'DELETE')
-        setSecret('')
-      })
-  }
+  const remove = (url: string) =>
+    act(async () => {
+      await api(url, undefined, 'DELETE')
+      setSecret('')
+    })
   function create(e: FormEvent) {
     e.preventDefault()
     act(async () => {
@@ -124,6 +122,7 @@ export function Access({ detail: d, mcp }: { detail: Detail; mcp: boolean }) {
             >
               <input
                 aria-label="成员用户名"
+                pattern=".*\S.*"
                 placeholder="已注册的用户名"
                 required
                 maxLength={32}
@@ -133,14 +132,19 @@ export function Access({ detail: d, mcp }: { detail: Detail; mcp: boolean }) {
               <select aria-label="权限" value={role} onChange={(e) => setRole(e.target.value as Role)}>
                 {roleOptions}
               </select>
-              <button className="primary" disabled={busy || !name.trim()}>
+              <button className="primary" disabled={busy}>
                 <UserPlus />
                 添加
               </button>
             </form>
           )}
           {owner && AccessMemberExtra && (
-            <AccessMemberExtra detail={d} mcp={mcp} owner={owner} refresh={() => void update().catch(() => {})} />
+            <AccessMemberExtra
+              detail={d}
+              mcp={mcp}
+              owner={owner}
+              refresh={() => void update().catch(() => {})}
+            />
           )}
           <div className="list">
             {members.map((m) => (
@@ -157,16 +161,13 @@ export function Access({ detail: d, mcp }: { detail: Detail; mcp: boolean }) {
                     >
                       {roleOptions}
                     </select>
-                    <button
+                    <ConfirmAction
+                      label="移除"
+                      question={'移除「' + m.name + '」并撤销其项目访问权限？'}
                       disabled={busy}
-                      className="icon danger"
-                      aria-label={'移除 ' + m.name}
-                      onClick={() =>
-                        remove(path + '/members/' + m.id, '移除 ' + m.name + ' 并撤销其项目访问权限？')
-                      }
-                    >
-                      <Trash2 />
-                    </button>
+                      confirm="移除成员"
+                      onConfirm={() => remove(path + '/members/' + m.id)}
+                    />
                   </>
                 ) : (
                   <small>{roles[m.role]}</small>
@@ -186,7 +187,12 @@ export function Access({ detail: d, mcp }: { detail: Detail; mcp: boolean }) {
             </p>
           )}
           {!mcp && owner && AccessShareExtra && (
-            <AccessShareExtra detail={d} mcp={mcp} owner={owner} refresh={() => void update().catch(() => {})} />
+            <AccessShareExtra
+              detail={d}
+              mcp={mcp}
+              owner={owner}
+              refresh={() => void update().catch(() => {})}
+            />
           )}
           <form className="stack" onSubmit={create}>
             {mcp && (
@@ -195,6 +201,7 @@ export function Access({ detail: d, mcp }: { detail: Detail; mcp: boolean }) {
                 <input
                   required
                   maxLength={60}
+                  pattern=".*\S.*"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   placeholder="例如，研发助手"
@@ -221,7 +228,7 @@ export function Access({ detail: d, mcp }: { detail: Detail; mcp: boolean }) {
                   </option>
                 ))}
               </select>
-              <button className="primary" disabled={busy || (mcp && !name.trim())}>
+              <button className="primary" disabled={busy}>
                 {mcp ? <KeyRound /> : <Link2 />}
                 {mcp ? '创建令牌' : '生成链接'}
               </button>
@@ -264,13 +271,15 @@ export function Access({ detail: d, mcp }: { detail: Detail; mcp: boolean }) {
                     {time(t.expiresAt)} 到期
                   </small>
                 </div>
-                <button
-                  className="danger soft"
+                <ConfirmAction
+                  label="撤销"
+                  confirm={mcp ? '撤销令牌' : '撤销链接'}
+                  question={
+                    '撤销「' + (mcp ? t.name : 'v' + t.version + ' 只读链接') + '」并立即停止新访问？'
+                  }
                   disabled={busy}
-                  onClick={() => remove(resource + '/' + t.id, '撤销后将立即停止新访问。确定撤销？')}
-                >
-                  撤销
-                </button>
+                  onConfirm={() => remove(resource + '/' + t.id)}
+                />
               </div>
             ))}
           </div>

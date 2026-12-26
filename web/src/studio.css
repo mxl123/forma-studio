@@ -102,13 +102,6 @@
   background: #38431e;
   color: #d8ee96;
 }
-.modal {
-  border: 1px solid var(--line);
-}
-.modal::backdrop {
-  background: #23231f47;
-  backdrop-filter: blur(4px);
-}
 /* Keep navigation centered independently of the project title length. */
 .bar-identity {
   display: contents;
@@ -1217,5 +1210,37 @@
   }
   .sidebar .page-entry .thumb-box {
     height: 50px;
+  }
+}
+
+@media (min-width: 961px) {
+  .app:has(.workspace > .center > .fp-mode-edit) .topbar .brand-area,
+  .app:has(.workspace > .center > .fp-mode-play) .topbar .brand-area {
+    width: auto;
+    padding-inline: 16px;
+  }
+}
+@media (pointer: coarse) {
+  .fp-inspector .fp-tabs {
+    padding: 4px;
+    gap: 2px;
+    min-height: 54px;
+  }
+  .fp-inspector .fp-tabs > button,
+  .fp-root .fp-dock .fp-action {
+    min-width: 44px;
+    min-height: 44px;
+    padding-inline: 4px;
+  }
+  .fp-root .fp-dock {
+    max-width: calc(100% - 32px);
+    bottom: max(env(safe-area-inset-bottom), 12px);
+    overscroll-behavior-inline: contain;
+  }
+  .fp-inspector .fp-inside {
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .fp-root :is(button, summary) {
+    touch-action: manipulation;
   }
 }

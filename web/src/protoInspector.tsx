@@ -15,7 +15,6 @@ import {
   devices,
   images,
   imageURL,
-  kinds,
   type Connector,
   type Design,
   type Device,
@@ -448,7 +447,7 @@ export function Inspector(props: PanelProps) {
           aria-pressed={!!(!showTools && !interactions && !layers && (special || selected))}
           disabled={!selected && !special}
         >
-          {special ? '选区' : selected ? kinds[selected.type] : '属性'}
+          {special ? '选区' : '属性'}
         </button>
         <button
           className={interactions && !layers ? 'is-current' : ''}

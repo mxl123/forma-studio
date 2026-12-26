@@ -22,11 +22,7 @@
   font-size: 11px;
 }
 .fp-inspector .modal:has(.fx-editor) {
-  max-height: 92dvh;
   overscroll-behavior: contain;
-}
-.fp-inspector .modal:has(.fx-editor) .modal-head {
-  margin-bottom: 16px;
 }
 .fx-editor {
   display: flex;

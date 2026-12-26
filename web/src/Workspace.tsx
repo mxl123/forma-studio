@@ -49,7 +49,7 @@ import { useCanvasEdits } from './useCanvasEdits'
 import { LayerList } from './DesignNav'
 import { ProjectSpace, DeviceIcon } from './ProjectSpace'
 import { invitationThreads } from './invitation'
-import { Avatar, Logo, Modal, Notice } from './ui'
+import { Avatar, ConfirmAction, Logo, Modal, Notice } from './ui'
 import { Password } from './Account'
 import { Access, AccessPreview, sampleMembers } from './Access'
 import { DocOutline } from './DocOutline'
@@ -1001,10 +1001,13 @@ export default function Workspace({
                 open={pending.length}
                 canEdit={allowed}
                 discuss={discussion}
+                save={!canvas.conflict && !busy ? openSave : undefined}
                 transition={transition}
                 restore={(v) => {
-                  if (editing && (!live?.ready || !confirm('恢复将同步到所有编辑成员的工作草稿。确定继续？')))
+                  if (editing && !live?.ready) {
+                    say('请等待文档同步完成后再恢复。')
                     return
+                  }
                   canvas.edit(v.design)
                   live?.replace(v.document)
                   change({ title: v.title, document: v.document })
@@ -1166,21 +1169,18 @@ export default function Workspace({
             </label>
             <Notice>{error}</Notice>
             <div className="actions">
-              <button
-                type="button"
-                className="soft danger"
+              <ConfirmAction
+                label="重置共享草稿"
+                question={'恢复到 v' + baseline.version + '？所有编辑成员的共享草稿将被清除。'}
+                confirm="重置草稿"
                 disabled={busy}
-                onClick={() => {
-                  if (confirm('将文档与画布恢复到已保存版本？这会清除所有编辑成员的共享草稿。')) {
-                    live?.replace(baseline.document)
-                    canvas.edit(baseline.design)
-                    modify(baseline)
-                    modalClose()
-                  }
+                onConfirm={() => {
+                  live?.replace(baseline.document)
+                  canvas.edit(baseline.design)
+                  modify(baseline)
+                  modalClose()
                 }}
-              >
-                重置共享草稿
-              </button>
+              />
               <button className="primary" disabled={busy}>
                 保存版本
               </button>
@@ -1189,17 +1189,13 @@ export default function Workspace({
         </Modal>
       )}
       {modal === 'conflict' && remote && (
-        <Modal title="项目已有更新" close={modalClose}>
+        <Modal title="项目已有更新" close={modalClose} wide>
           <WorkspaceSection key="reconcile">
             <Reconcile
               key={remote.version}
               base={baseline}
               local={d}
               remote={remote}
-              compare={() => {
-                pointTo(undefined)
-                preview(remote)
-              }}
               accept={(merged) => {
                 if (merged !== remote) afterMerge.current = merged
                 replace(remote)

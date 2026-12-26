@@ -8,7 +8,6 @@ import {
   ClipboardCheck,
   Check,
   GitCompare,
-  RotateCcw,
   ArrowRight,
   Download,
   FileText,
@@ -31,7 +30,7 @@ import {
   type Detail,
   type Status,
 } from './core'
-import { Avatar, Modal, Notice } from './ui'
+import { Avatar, ConfirmAction, Modal, Notice } from './ui'
 import { Article } from './Document'
 import { mergeDraft, exportData } from './revisions'
 import { Prototype } from './Prototype'
@@ -118,6 +117,7 @@ type Props = {
   open: number
   canEdit: boolean
   discuss: () => void
+  save?: () => void
   transition: (status: Status) => Promise<void>
   restore: (v: Detail) => void
 }
@@ -130,6 +130,7 @@ export function Delivery({
   open,
   canEdit,
   discuss,
+  save,
   transition,
   restore,
 }: Props) {
@@ -182,7 +183,12 @@ export function Delivery({
             </h1>
           </div>
           <div className="actions">
-            {!shared && !approved && canEdit && (
+            {!shared && dirty && canEdit && (
+              <button className="primary" disabled={!save || busy} onClick={save}>
+                {demo ? '登录并保存' : '保存版本'}
+              </button>
+            )}
+            {!shared && !dirty && !approved && canEdit && (
               <>
                 {review && (
                   <button className="soft" disabled={!allowed} onClick={() => act(() => transition('draft'))}>
@@ -373,21 +379,21 @@ export function Delivery({
     </section>
   )
 }
-export function ReviewModal({
-  past,
-  now,
-  close,
-  restore,
-  thread,
-  number,
-}: {
+type ReviewProps = {
   past: Detail
   now: Detail
-  close: () => void
   restore?: () => void
   thread?: Thread
   number?: number
-}) {
+}
+export function ReviewModal({ close, ...props }: ReviewProps & { close: () => void }) {
+  return (
+    <Modal title={'v' + props.past.version + '　' + props.past.title} close={close} wide>
+      <ReviewBody {...props} />
+    </Modal>
+  )
+}
+function ReviewBody({ past, now, restore, thread, number }: ReviewProps) {
   const a = thread?.anchor
   const pins =
     a?.type === 'page' && thread
@@ -436,71 +442,72 @@ export function ReviewModal({
   const diffs =
     tab === 0 ? diffLines(past.document, now.document, { timeout: 200, maxEditLength: 3000 }) : undefined
   return (
-    <Modal title={'v' + past.version + '　' + past.title} close={close} wide>
-      <div className="stack">
-        <div className="seg">
-          {['与当前比较', '查看文档', '体验原型'].map((t, i) => (
-            <button key={t} className={tab === i ? 'on' : ''} onClick={() => switchTab(i)}>
-              {t}
-            </button>
-          ))}
-        </div>
-        {thread && (
-          <div className="history-quote">
-            {a?.quote && <p>「{a.quote}」</p>}
-            {thread.messages[0].author} 提问　{thread.messages[0].body}
-          </div>
-        )}
-        {tab === 0 ? (
-          <>
-            <p className="muted">
-              {changes.join('，') || '原型内容相同'}
-              {past.title !== now.title ? '，已更改项目名称' : ''}
-            </p>
-            <div className="diff">
-              {diffs
-                ? diffs.map((part, i) => (
-                    <div key={i} className={part.added ? 'added' : part.removed ? 'removed' : ''}>
-                      {part.added ? '+ ' : part.removed ? '− ' : ''}
-                      {part.value}
-                    </div>
-                  ))
-                : '文档差异过大，请下载后比较。'}
-            </div>
-          </>
-        ) : tab === 1 ? (
-          <div className="preview">
-            <Article value={past.document} />
-          </div>
-        ) : (
-          <div className="history-prototype">
-            <Prototype
-              design={past.design}
-              canEdit={false}
-              canComment={false}
-              pins={pins}
-              activePin={thread?.id}
-              onPin={() => {}}
-              onAddPin={() => {}}
-              onImmersive={() => {}}
-            />
-          </div>
-        )}
-        <div className="actions">
-          <span className={'badge ' + past.status}>{statuses[past.status]}</span>
-          <button className="soft" onClick={() => exportProject(past)}>
-            <Download />
-            导出此版本
+    <div className="stack">
+      <div className="seg">
+        {['与当前比较', '查看文档', '体验原型'].map((t, i) => (
+          <button key={t} className={tab === i ? 'on' : ''} onClick={() => switchTab(i)}>
+            {t}
           </button>
-          {restore && (
-            <button className="primary" onClick={restore}>
-              <RotateCcw />
-              恢复为新草稿
-            </button>
-          )}
-        </div>
+        ))}
       </div>
-    </Modal>
+      {thread && (
+        <div className="history-quote">
+          {a?.quote && <p>「{a.quote}」</p>}
+          {thread.messages[0].author} 提问　{thread.messages[0].body}
+        </div>
+      )}
+      {tab === 0 ? (
+        <>
+          <p className="muted">
+            {changes.join('，') || '原型内容相同'}
+            {past.title !== now.title ? '，已更改项目名称' : ''}
+          </p>
+          <div className="diff">
+            {diffs
+              ? diffs.map((part, i) => (
+                  <div key={i} className={part.added ? 'added' : part.removed ? 'removed' : ''}>
+                    {part.added ? '+ ' : part.removed ? '− ' : ''}
+                    {part.value}
+                  </div>
+                ))
+              : '文档差异过大，请下载后比较。'}
+          </div>
+        </>
+      ) : tab === 1 ? (
+        <div className="preview">
+          <Article value={past.document} />
+        </div>
+      ) : (
+        <div className="history-prototype">
+          <Prototype
+            design={past.design}
+            canEdit={false}
+            canComment={false}
+            pins={pins}
+            activePin={thread?.id}
+            onPin={() => {}}
+            onAddPin={() => {}}
+            onImmersive={() => {}}
+          />
+        </div>
+      )}
+      <div className="actions">
+        <span className={'badge ' + past.status}>{statuses[past.status]}</span>
+        <button className="soft" onClick={() => exportProject(past)}>
+          <Download />
+          导出此版本
+        </button>
+        {restore && (
+          <ConfirmAction
+            danger={false}
+            label="恢复为新草稿"
+            question={'将 v' + past.version + ' 恢复为所有编辑成员的共享草稿？'}
+            confirm="恢复草稿"
+            onConfirm={restore}
+          />
+        )}
+      </div>
+    </div>
   )
 }
 
@@ -510,15 +517,26 @@ export function Reconcile({
   local,
   remote,
   accept,
-  compare,
 }: {
   base: Detail
   local: Detail
   remote: Detail
   accept: (d: Detail) => void
-  compare: () => void
 }) {
+  const [comparing, compare] = useState(false)
   const [choices, choose] = useState<Partial<Record<keyof typeof labels, 'local' | 'remote'>>>({})
+  if (comparing)
+    return (
+      <div className="stack">
+        <div className="row start">
+          <button type="button" autoFocus className="soft" onClick={() => compare(false)}>
+            返回合并选择
+          </button>
+          <b>服务器 v{remote.version}</b>
+        </div>
+        <ReviewBody past={remote} now={local} />
+      </div>
+    )
   const { conflicts } = mergeDraft(base, local, remote)
   const merged = mergeDraft(base, local, remote, choices)
   return (
@@ -530,7 +548,7 @@ export function Reconcile({
           : '合并后可以检查草稿，再手动保存。'}
       </p>
       <div className="actions start">
-        <button className="soft" onClick={compare}>
+        <button className="soft" onClick={() => compare(true)}>
           查看差异
         </button>
         <button className="soft" onClick={() => exportProject(local, true)}>
@@ -557,14 +575,12 @@ export function Reconcile({
       <button className="primary" disabled={!!merged.conflicts.length} onClick={() => accept(merged.result)}>
         合并并检查草稿
       </button>
-      <button
-        className="danger"
-        onClick={() => {
-          if (confirm('将放弃本地修改并载入服务器版本。确定继续？')) accept(remote)
-        }}
-      >
-        放弃本地修改
-      </button>
+      <ConfirmAction
+        label="放弃本地修改"
+        question={'放弃本地修改并载入服务器 v' + remote.version + '？'}
+        confirm="放弃修改"
+        onConfirm={() => accept(remote)}
+      />
     </div>
   )
 }

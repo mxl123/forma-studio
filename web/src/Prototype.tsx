@@ -388,7 +388,8 @@ export function Prototype(props: PrototypeProps) {
     if (!design.pages.some((p) => p.id === focusPage.id)) return
     lastRequest.current = focusPage
     lastPin.current = activePin
-    switchMode(focusPage.mode, focusPage.id)
+    if (focusPage.mode === 'edit' && backToEdit) leaveMode()
+    else switchMode(focusPage.mode, focusPage.id)
   }, [focusPage])
   // A thread can trigger both navigation and pin focus. Issue one scroll,
   // otherwise two competing smooth scrolls can leave half a phone offscreen.
@@ -439,6 +440,10 @@ export function Prototype(props: PrototypeProps) {
     setZoomMenu(false)
     stage.current?.scrollTo(0, 0)
   }
+  function closeInspector() {
+    setInspector(false)
+    screen.root.current?.querySelector<HTMLButtonElement>('.fp-head [aria-label="设计属性"]')?.focus()
+  }
   function leaveMode() {
     const origin = priorEdit.current
     if (!backToEdit || !origin || !design.pages.some((p) => p.id === origin.id)) {
@@ -474,7 +479,10 @@ export function Prototype(props: PrototypeProps) {
     setLinks(false)
     onImmersive(next !== 'review', next)
     go(id)
-    if (next === 'edit') setInspector(window.innerWidth > 1024)
+    if (next === 'edit') {
+      setInspector(window.innerWidth > 1024)
+      if (review && id === page.id) setSelection(expanded(page, ids))
+    }
     if (next === 'review') requestAnimationFrame(() => center(id))
   }
   function jump(id: string) {
@@ -756,7 +764,7 @@ export function Prototype(props: PrototypeProps) {
           return
         }
         if (edit && inspector && (screen.root.current?.clientWidth ?? 0) <= 1024) {
-          setInspector(false)
+          closeInspector()
           e.preventDefault()
           return
         }
@@ -1521,10 +1529,7 @@ export function Prototype(props: PrototypeProps) {
                   title="设计原型"
                   icon={Pencil}
                   className="fp-primary"
-                  action={() => {
-                    switchMode('edit')
-                    setSelection(expanded(page, ids))
-                  }}
+                  action={() => switchMode('edit')}
                 />
               )}
             </div>
@@ -1588,7 +1593,7 @@ export function Prototype(props: PrototypeProps) {
             controls={controls}
             save={save}
             runPage={runPage}
-            close={() => setInspector(false)}
+            close={closeInspector}
             changePage={changePage}
             changeLayer={changeLayer}
             select={selectLayer}

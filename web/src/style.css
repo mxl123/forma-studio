@@ -303,12 +303,25 @@ label :where(input, textarea) {
   opacity: 0;
   animation: shell-appear 150ms ease 160ms forwards;
 }
-.loading-shell > div { background: var(--paper); }
-.loading-shell > div:first-child { grid-column: 1 / -1; }
-.loading-shell > div:last-child { background: var(--canvas); }
-@keyframes shell-appear { to { opacity: 1; } }
+.loading-shell > div {
+  background: var(--paper);
+}
+.loading-shell > div:first-child {
+  grid-column: 1 / -1;
+}
+.loading-shell > div:last-child {
+  background: var(--canvas);
+}
+@keyframes shell-appear {
+  to {
+    opacity: 1;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
-  .loading-shell { animation: none; opacity: 1; }
+  .loading-shell {
+    animation: none;
+    opacity: 1;
+  }
 }
 .loading,
 .welcome {
@@ -955,37 +968,106 @@ label :where(input, textarea) {
 }
 
 .modal {
-  width: min(450px, calc(100% - 30px));
-  border: 0;
-  max-height: 88dvh;
-  overflow: auto;
-  border-radius: 22px;
+  --dialog-pad: 22px;
+  width: min(464px, calc(100% - 32px));
+  max-width: calc(100% - 32px);
+  border: 1px solid var(--line);
+  max-height: min(85dvh, 720px);
+  overflow: hidden;
+  border-radius: 12px;
   background: var(--paper);
   padding: 0;
-  box-shadow: 0 25px 90px #14254230;
+  box-shadow: var(--float);
   color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.modal[open] {
+  display: flex;
+  flex-direction: column;
 }
 .modal.wide {
-  width: min(830px, calc(100% - 30px));
+  width: min(830px, calc(100% - 32px));
 }
 .modal::backdrop {
-  background: #15213740;
-  backdrop-filter: blur(5px);
+  background: #171b214f;
 }
 .modal-body {
-  padding: 23px 26px 26px;
-}
-.modal-head {
-  margin-bottom: 21px;
-}
-.modal-head h2 {
+  padding: 0 var(--dialog-pad) var(--dialog-pad);
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scroll-padding-block: 12px 78px;
   overflow-wrap: anywhere;
 }
+.modal-head {
+  flex: none;
+  padding: 14px var(--dialog-pad);
+  min-width: 0;
+}
+.modal-head h2 {
+  min-width: 0;
+  font-size: 18px;
+  line-height: 1.32;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 .modal-head .icon {
-  border-radius: 50%;
-  width: 29px;
-  height: 29px;
-  min-height: 29px;
+  border-radius: 8px;
+  width: 36px;
+  height: 36px;
+  min-height: 36px;
+  flex: none;
+  margin-right: -6px;
+}
+.modal-footer {
+  flex: none;
+  padding: 14px var(--dialog-pad);
+  border-top: 1px solid var(--line);
+}
+.modal-body > :is(.stack, form) > .actions:last-child:not(:has(.confirm-action)) {
+  position: sticky;
+  bottom: calc(-1 * var(--dialog-pad));
+  z-index: 2;
+  background: var(--paper);
+  padding-block: 12px var(--dialog-pad);
+  margin-block-end: calc(-1 * var(--dialog-pad));
+}
+.modal .row:has(> .confirm-action) {
+  flex-wrap: wrap;
+}
+.confirm-action {
+  display: grid;
+  width: 100%;
+  flex-basis: 100%;
+  gap: 10px;
+  line-height: 1.6;
+  font-size: 14px;
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  color: var(--ink);
+}
+.actions:has(> .confirm-action) > button {
+  display: none;
+}
+@media (pointer: coarse), (max-width: 640px) {
+  .modal {
+    --dialog-pad: 16px;
+    border-radius: 16px;
+  }
+  .modal-head {
+    padding-block: 8px;
+  }
+  .modal-head .icon {
+    width: 44px;
+    min-height: 44px;
+  }
+  .modal-body {
+    font-size: 15px;
+    line-height: 1.6;
+  }
 }
 .notice {
   padding: 11px 14px;
@@ -1429,9 +1511,6 @@ details[open] summary svg {
   }
   .doc-tools small {
     min-width: 72px;
-  }
-  .modal-body {
-    padding: 20px;
   }
   .modal .seg button {
     padding: 0 6px;
