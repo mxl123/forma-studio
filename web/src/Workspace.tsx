@@ -360,6 +360,7 @@ export default function Workspace({
         try {
           const fresh = await api<Detail>(path)
           if (fresh.version === d.version) {
+            canvas.wake()
             warn(message(e))
             return
           }
