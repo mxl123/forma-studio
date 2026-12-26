@@ -102,7 +102,7 @@ The [study room example](docs/rooms.md) uses two mobile screens for 13 states. P
 
 ## Work as a team
 
-1. **Write together.** In **需求文档** (Requirements), co-edit Markdown with live cursors, add images, or import Markdown, plain text, and DOCX. Link a section to a screen with `[Choose topics](#page/edit)`.
+1. **Write together.** In **需求** (Requirements), co-edit Markdown with live cursors, add images, or import Markdown, plain text, and DOCX. Link a section to a screen with `[Choose topics](#page/edit)`.
 2. **Invite reviewers.** Projects start private. The owner uses **分享** (Share) to grant editor, commenter, or viewer access. Each member needs an account on the same deployment.
 3. **Discuss a specific version.** Anchor a thread to selected text or a point on an artboard. Independent canvas edits merge. Conflicting edits require a choice. Save with ⌘S or Ctrl+S to publish a new version to project members.
 4. **Approve a handoff.** In **交付** (Handoff), assign reviewers, compare versions, and resolve outstanding threads. The owner confirms delivery after the required reviews pass and working drafts are settled. Later edits start a new draft.
