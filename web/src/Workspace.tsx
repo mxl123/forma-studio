@@ -1,5 +1,6 @@
 import { CanvasConflict } from './CanvasConflict'
-import { useEffect, useRef, useState, Fragment, lazy } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, Fragment, lazy } from 'react'
+import type { WorkspaceView } from './workspaceRoute'
 import {
   PanelLeft,
   MessagesSquare,
@@ -79,6 +80,8 @@ const floatingDiscussion = () => matchMedia(discussionQuery).matches
 type WorkspaceProps = {
   leaveCheck: { current: (() => boolean) | undefined }
   landing: Tab
+  requestedView?: WorkspaceView
+  changeView: (view: WorkspaceView) => void
   initial: Detail
   me?: User | null
   config: AppConfig | null
@@ -96,6 +99,8 @@ type Dialog = 'projects' | 'keys' | 'password' | 'share' | 'mcp' | 'save' | 'ren
 export default function Workspace({
   leaveCheck,
   landing,
+  requestedView,
+  changeView,
   initial,
   me,
   config,
@@ -241,7 +246,27 @@ export default function Workspace({
     }
     requireAccount('save')
   }
-  function go(next: Tab) {
+  // Keep navigation inside this mounted workspace. Browser history can change
+  // the view without throwing away editor state or reconnecting collaboration.
+  const currentView = useRef<WorkspaceView | undefined>(undefined)
+  function recordView(view: WorkspaceView) {
+    currentView.current = view
+    changeView(view)
+  }
+  useLayoutEffect(() => {
+    if (!requestedView || currentView.current === requestedView) return
+    currentView.current = requestedView
+    if (tab !== landing) go(landing, requestedView)
+    if (requestedView === 'edit') {
+      if (allowed) select({ id: reviewPage.id, tick: Date.now(), mode: 'edit' })
+      else recordView('design')
+    } else if (requestedView === 'design' && immersive) {
+      select({ id: reviewPage.id, tick: Date.now(), mode: 'review' })
+    }
+  }, [requestedView])
+
+  function go(next: Tab, view: WorkspaceView = next) {
+    if (next !== tab) recordView(view)
     switchTab(next)
     if (next !== tab) {
       setCanvasMode('review')
@@ -272,7 +297,7 @@ export default function Workspace({
     if (action === 'open') return openPage(id)
     if (action === 'play' || action === 'edit') {
       if (action === 'edit' && !allowed) return
-      go('design')
+      go('design', action === 'edit' ? 'edit' : 'design')
       focus(undefined)
       select({ id, tick: Date.now(), mode: action })
       return
@@ -635,7 +660,7 @@ export default function Workspace({
                 aria-current={key === tab && !editingDesign ? 'page' : undefined}
                 className={key === tab && !editingDesign ? 'on' : ''}
                 onClick={() => {
-                  if (key === 'design' && editingDesign) {
+                  if (key === 'design' && immersive) {
                     select({ id: reviewPage.id, tick: Date.now(), mode: 'review' })
                   } else go(key)
                 }}
@@ -961,7 +986,10 @@ export default function Workspace({
                   discussion()
                 }}
                 onAddPin={(point) => mark({ type: 'page', ...point })}
-                onImmersive={(_, mode) => setCanvasMode(mode)}
+                onImmersive={(_, mode) => {
+                  setCanvasMode(mode)
+                  if (mode !== 'play') recordView(mode === 'edit' ? 'edit' : 'design')
+                }}
                 focusPage={page}
                 onPage={setSelectedPage}
                 layerControls={layerControls}

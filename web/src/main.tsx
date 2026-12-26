@@ -23,6 +23,7 @@ import ProjectHome from './ProjectHome'
 import { edition } from '@edition'
 
 import { WorkspaceSection } from './WorkspaceSection'
+import { workspaceLink, workspaceRoute, type WorkspaceView } from './workspaceRoute'
 
 const loadWorkspace = () => import('./Workspace')
 const Workspace = lazy(loadWorkspace)
@@ -56,11 +57,12 @@ const examples: Detail[] = [example, travelExample]
 function App() {
   const [landing, land] = useState<Tab>('design')
   const [hash, setHash] = useState(location.hash)
-  const [, route, code] = /^#(share|project)\/([a-zA-Z0-9_-]+)$/.exec(hash) ?? []
+  const workspace = workspaceRoute(hash)
+  const { route, code } = workspace ?? { route: undefined, code: '' }
   const matchedRoute = !route ? edition.routes.find((item) => item.match(hash)) : undefined
   const skipLibrary = matchedRoute?.needsProjects === false
   // Retain the shell when moving between sections of a self-contained route.
-  const loadKey = skipLibrary ? matchedRoute : hash
+  const loadKey = skipLibrary ? matchedRoute : (workspace?.base ?? hash)
   const [me, setMe] = useState<User | null>()
   const [config, setConfig] = useState<AppConfig | null>(null)
   const [projects, setProjects] = useState<Project[]>([])
@@ -110,6 +112,10 @@ function App() {
   useEffect(() => {
     const go = () => {
       if (hash === location.hash) return
+      if (!locked && workspace && workspace.base === workspaceRoute(location.hash)?.base) {
+        setHash(location.hash)
+        return
+      }
       // Activity disconnects workspace effects while re-authenticating.
       // Keep its draft mounted until the user signs back in or explicitly discards it.
       if (locked || (leaveCheck.current && !leaveCheck.current())) {
@@ -135,10 +141,23 @@ function App() {
   function visit(id?: string, target: Tab = 'design') {
     land(target)
     const next =
-      id === 'sample' ? '#sample' : id === 'sample-travel' ? '#sample/travel' : id ? '#project/' + id : ''
+      id === 'sample'
+        ? '#sample'
+        : id === 'sample-travel'
+          ? '#sample/travel'
+          : id
+            ? workspaceLink('#project/' + id, target)
+            : ''
     if (next !== location.hash) history.pushState(null, '', next || '/')
     setHash(next)
     setRetry((n) => n + 1)
+  }
+  function changeView(view: WorkspaceView) {
+    if (locked || !workspace || workspace.base !== workspaceRoute(location.hash)?.base) return
+    const next = workspaceLink(workspace.base, view)
+    if (next === location.hash) return
+    history.pushState(null, '', next)
+    setHash(next)
   }
   function created(item: Detail) {
     setCreating(false)
@@ -371,7 +390,9 @@ function App() {
               }}
               leaveCheck={leaveCheck}
               initial={d}
-              landing={landing}
+              landing={workspace?.view === 'edit' ? 'design' : (workspace?.view ?? landing)}
+              requestedView={workspace?.view}
+              changeView={changeView}
             />
           </WorkspaceSection>
         </Activity>
