@@ -41,6 +41,20 @@
   background: transparent;
   touch-action: manipulation;
 }
+.fp-root .fp-reveal[data-transient]:not(:focus-visible) {
+  animation: fp-dismiss-hint 180ms ease-out 2.5s forwards;
+}
+@keyframes fp-dismiss-hint {
+  to {
+    opacity: 0;
+    pointer-events: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fp-root .fp-reveal[data-transient]:not(:focus-visible) {
+    animation-duration: 1ms;
+  }
+}
 .fp-reveal svg {
   box-sizing: content-box;
   color: #fff;

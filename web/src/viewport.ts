@@ -55,6 +55,25 @@ export function frame(
   return { gap, pad, scale }
 }
 
+// Place the 52 × 44 presentation hint above a tap target that also opens
+// the controls after it fades. Reserve space for conditional interactions
+// even before they appear. A full-bleed link needs a persistent exit.
+export function revealPosition(view: Viewport, page: Page, scale: number) {
+  if (view.w < 52 || view.h < 44) return
+  const left = (view.w - page.width * scale) / 2
+  const top = (view.h - page.height * scale) / 2
+  return [50, 25, 75, 12, 88].find((percent) => {
+    const x = (view.w * percent) / 100
+    if (x < 26 || x + 26 > view.w) return false
+    return !page.elements.some((layer) => {
+      if (layer.hidden || !(layer.link || layer.behavior || layer.effect || layer.type === 'input'))
+        return false
+      const start = left + layer.x * scale
+      return start < x + 26 && start + layer.w * scale > x - 26 && top + layer.y * scale < 44
+    })
+  })
+}
+
 // Keep the whole artboard visible where possible. For a zoomed-in board only
 // move the axes where the pin is offscreen or underneath the bottom toolbar.
 type Rect = { left: number; top: number; width: number; height: number }

@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { frame, focusScroll, toolbarLayout } from './viewport.ts'
+import { frame, focusScroll, toolbarLayout, revealPosition } from './viewport.ts'
 
 const mobile = { left: 0, top: 106, width: 390, height: 738 }
 const board = { left: 420, top: 160, width: 274, height: 593 }
@@ -84,4 +84,29 @@ test('mobile presentation uses the full safe rectangle, including after rotation
     assert.ok(390 * scale <= w + 0.01 && 844 * scale <= h + 0.01)
     assert.ok(Math.abs(390 * scale - w) < 0.01 || Math.abs(844 * scale - h) < 0.01)
   }
+})
+
+test('presentation hint leaves working hotspots and fields reachable, even if their state changes', () => {
+  const view = { w: 390, h: 844 }
+  const page = { width: 390, height: 844, elements: [] }
+  const area = { x: 150, y: 0, w: 90, h: 44 }
+  assert.equal(revealPosition(view, page, 1), 50)
+  for (const props of [
+    { link: 'next' },
+    { type: 'input' },
+    { behavior: { kind: 'option' } },
+    { effect: { event: 'save' } },
+  ]) {
+    page.elements = [{ ...area, ...props }]
+    assert.equal(revealPosition(view, page, 1), 25)
+  }
+  page.elements.push({ ...area, x: 30, link: 'back' })
+  assert.equal(revealPosition(view, page, 1), 75)
+  page.elements = [{ ...area, type: 'text' }]
+  assert.equal(revealPosition(view, page, 1), 50)
+  page.elements = [{ x: 0, y: 0, w: 390, h: 844, type: 'hotspot', link: 'next' }]
+  assert.equal(revealPosition(view, page, 1), undefined)
+  assert.equal(revealPosition({ w: 844, h: 390 }, page, 390 / 844), 25)
+  assert.equal(revealPosition({ w: 390, h: 1000 }, page, 1), 50)
+  assert.equal(revealPosition({ w: 0, h: 0 }, page, 1), undefined)
 })

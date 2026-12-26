@@ -89,7 +89,7 @@ import {
   type Page,
 } from './protoData'
 import { Bridge, FlowMenu, MiniMap } from './Flow'
-import { focusScroll, frame, shortStage, toolbarLayout, type Viewport } from './viewport'
+import { focusScroll, frame, revealPosition, shortStage, toolbarLayout, type Viewport } from './viewport'
 import { activate, createPlayback, present, visible, type Playback } from './behavior'
 import { usePrototypeLogic } from './PrototypeLogic'
 import { display } from './logic'
@@ -361,6 +361,7 @@ export function Prototype(props: PrototypeProps) {
   const pages = review ? design.pages : [page]
   const presenting = play && screen.presentation
   const { gap, pad, scale } = frame(viewport, pages, review, zoom, play, presenting)
+  const hint = presenting && !screen.tools ? revealPosition(viewport, page, scale) : undefined
 
   useLayoutEffect(() => {
     const el = stage.current!
@@ -1245,6 +1246,8 @@ export function Prototype(props: PrototypeProps) {
             type="button"
             aria-label="显示演示工具"
             className="fp-reveal"
+            data-transient={hint !== undefined || undefined}
+            style={hint === undefined ? undefined : { left: hint + '%' }}
             onClick={() => screen.setTools(true)}
           >
             <Ellipsis size={18} aria-hidden="true" />
