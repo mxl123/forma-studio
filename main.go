@@ -56,6 +56,10 @@ func router(s *store, origin *url.URL, site fs.FS) http.Handler {
 			http.NotFound(w, r)
 			return
 		}
+		// Keep install metadata usable on systems without a .webmanifest MIME entry.
+		if r.URL.Path == "/manifest.webmanifest" {
+			w.Header().Set("Content-Type", "application/manifest+json")
+		}
 		if strings.HasPrefix(r.URL.Path, "/assets/") {
 			w.Header().Set("Cache-Control", "public,max-age=31536000,immutable")
 		}

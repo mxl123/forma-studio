@@ -101,3 +101,19 @@ func TestDesignConstraints(t *testing.T) {
 		}
 	}
 }
+
+func TestWebAppManifest(t *testing.T) {
+	f := newAPIFixture(t, false)
+	origin, _ := url.Parse("https://forma.invalid")
+	h := router(f.s, origin, fstest.MapFS{
+		"manifest.webmanifest": &fstest.MapFile{Data: []byte(`{"display":"standalone"}`)},
+	})
+	for _, method := range []string{"GET", "HEAD"} {
+		w := httptest.NewRecorder()
+		h.ServeHTTP(w, httptest.NewRequest(method, origin.String()+"/manifest.webmanifest", nil))
+		if w.Code != http.StatusOK || w.Header().Get("Content-Type") != "application/manifest+json" ||
+			w.Header().Get("X-Content-Type-Options") != "nosniff" {
+			t.Errorf("%s manifest got %d, headers %v", method, w.Code, w.Header())
+		}
+	}
+}
