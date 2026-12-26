@@ -113,3 +113,81 @@
     display: none;
   }
 }
+
+.fp-multi-edit .fp-frame:not([data-active], [data-drop]) .fp-mask {
+  content-visibility: auto;
+}
+.fp-multi-edit .fp-label {
+  height: 40px;
+  padding: 0;
+}
+.fp-multi-edit .fp-label button:first-child {
+  justify-content: flex-start;
+  flex: 1;
+  min-height: 36px;
+  gap: 7px;
+  overflow: hidden;
+  font-size: 13px;
+}
+.fp-multi-edit .fp-label span {
+  flex: none;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  color: var(--dim);
+}
+.fp-multi-edit .fp-frame[data-active] .fp-label b {
+  color: var(--fp-deep);
+}
+.fp-multi-edit .fp-sheet {
+  border-radius: 6px;
+  box-shadow:
+    0 1px 8px #0001,
+    0 0 0 1px #0002;
+}
+.fp-multi-edit .fp-art {
+  border-radius: 0;
+}
+.fp-multi-edit .fp-frame[data-active] .fp-sheet {
+  outline: 1px solid color-mix(in srgb, var(--fp-blue) 60%, transparent);
+}
+.fp-multi-edit .fp-frame[data-drop] .fp-sheet {
+  outline: 3px solid var(--fp-blue);
+  outline-offset: 3px;
+}
+.fp-multi-edit .fp-frame[data-drop='blocked'] .fp-sheet {
+  outline: 3px dashed #e24732;
+}
+.fp-multi-edit .fp-frame[data-drop] .fp-outline {
+  background: color-mix(in srgb, var(--fp-blue) 13%, transparent);
+}
+.fp-multi-edit .fp-frame[data-drop] .fp-resize {
+  display: none;
+}
+.fp-multi-edit .fp-frame[data-transfer-from] .fp-outline {
+  outline-style: dashed;
+}
+.fp-mode-edit .fp-stage.fp-grabbing :is(.fp-layer, .fp-sheet) {
+  cursor: grabbing;
+}
+.fp-destinations {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 4px;
+}
+.fp-destinations button {
+  display: flex;
+  justify-content: space-between;
+  min-height: 44px;
+  gap: 12px;
+}
+.fp-destinations button small {
+  flex: none;
+  color: var(--secondary);
+}
+@media (pointer: coarse) {
+  .fp-multi-edit .fp-label,
+  .fp-multi-edit .fp-label button:first-child {
+    min-height: 44px;
+  }
+}

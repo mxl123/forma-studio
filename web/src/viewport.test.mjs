@@ -1,6 +1,21 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { frame, focusScroll, toolbarLayout, revealPosition } from './viewport.ts'
+import { frame, editingFrame, focusScroll, toolbarLayout, revealPosition } from './viewport.ts'
+
+test('edit scales adjacent phones together and preserves a readable single phone on touch', () => {
+  const pages = ['a', 'b', 'c'].map((id) => ({ id, width: 390, height: 844 }))
+  const wide = editingFrame({ w: 870, h: 630 }, pages, 'a', null)
+  assert.ok(wide.scale >= 0.5)
+  assert.ok(3 * 390 * wide.scale + 2 * wide.gap + 2 * wide.pad <= 870.001)
+  const narrow = editingFrame({ w: 390, h: 650 }, pages, 'a', null)
+  assert.ok(narrow.scale > 0.55)
+  assert.equal(narrow.pad * 2 + 390 * narrow.scale, 390)
+  assert.equal(editingFrame({ w: 390, h: 650 }, pages, 'a', 1.8).scale, 1.8)
+  assert.deepEqual(
+    editingFrame({ w: 390, h: 650 }, [pages[0], { ...pages[1], height: 3000 }], 'a', null),
+    narrow,
+  )
+})
 
 const mobile = { left: 0, top: 106, width: 390, height: 738 }
 const board = { left: 420, top: 160, width: 274, height: 593 }

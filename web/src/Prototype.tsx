@@ -16,6 +16,7 @@ import {
 import {
   ChevronLeft,
   ChevronDown,
+  ArrowRightLeft,
   Info,
   BringToFront,
   Group,
@@ -59,6 +60,7 @@ import type { CanvasEdits } from './useCanvasEdits'
 import type { RunPage } from './pageActions'
 import { InlineText, PlacementSurface } from './PlacementSurface'
 import { useBoardGesture } from './useBoardGesture'
+import { transferDesign, transferLayers, type BoardTransfer } from './boardTransfer'
 import { Modal, CopyButton } from './ui'
 import { LayerTools } from './LayerTools'
 import {
@@ -89,7 +91,15 @@ import {
   type Page,
 } from './protoData'
 import { Bridge, FlowMenu, MiniMap } from './Flow'
-import { focusScroll, frame, revealPosition, shortStage, toolbarLayout, type Viewport } from './viewport'
+import {
+  editingFrame,
+  focusScroll,
+  frame,
+  revealPosition,
+  shortStage,
+  toolbarLayout,
+  type Viewport,
+} from './viewport'
 import { activate, createPlayback, present, visible, type Playback } from './behavior'
 import { usePrototypeLogic } from './PrototypeLogic'
 import { display } from './logic'
@@ -247,6 +257,9 @@ export function Prototype(props: PrototypeProps) {
   const [tool, setTool] = useState<Tool>('select')
   const [viewport, measure] = useState<Viewport>({ w: 0, h: 0 })
   const [zoom, setZoom] = useState<number | null>(null)
+  const [space, holdSpace] = useState(false)
+  const [fitReference, setFitReference] = useState('')
+  const [moving, showDestinations] = useState(false)
   const [pageId, selectPage] = useState(focusPage?.id ?? design.pages[0].id)
   const [selection, setSelection] = useState<string[]>([])
   const anchor = useRef<string | undefined>(undefined)
@@ -263,6 +276,8 @@ export function Prototype(props: PrototypeProps) {
     }
     const small = matchMedia('(max-width: 1024px)')
     const updateInspector = () => setInspector(!small.matches)
+    resize()
+    updateInspector()
     desktop.addEventListener('change', resize)
     small.addEventListener('change', updateInspector)
     return () => {
@@ -323,6 +338,13 @@ export function Prototype(props: PrototypeProps) {
   useImperativeHandle(props.layerControls, () => controls)
   const gesture = useBoardGesture({
     page,
+    pages: design.pages,
+    focus: (id) => {
+      selectPage(id)
+      selectLayer(undefined)
+      setInteractions(false)
+    },
+    transfer,
     ids,
     enabled: edit && canEdit && !placement && !inline && (tool === 'select' || tool === 'marquee'),
     marquee: tool === 'marquee',
@@ -360,9 +382,14 @@ export function Prototype(props: PrototypeProps) {
         (l.type === 'text' || l.type === 'button'),
     )
   const backToEdit = play && !!priorEdit.current && canEdit
-  const pages = review ? design.pages : [page]
+  const pages = play ? [page] : design.pages
+  const multiple = edit && pages.length > 1
+  const landing = gesture.drop?.result
+  const targetPreview = typeof landing === 'object' ? landing : undefined
   const presenting = play && screen.presentation
-  const { gap, pad, scale } = frame(viewport, pages, review, zoom, play, presenting)
+  const { gap, pad, scale } = multiple
+    ? editingFrame(viewport, pages, fitReference, zoom)
+    : frame(viewport, pages, review, zoom, play, presenting)
   const hint = presenting && !screen.tools ? revealPosition(viewport, page, scale) : undefined
 
   useLayoutEffect(() => {
@@ -473,13 +500,15 @@ export function Prototype(props: PrototypeProps) {
   }
   function go(id: string) {
     disarm()
+    setFitReference(id)
     writeInline(undefined)
     notify('')
     selectPage(id)
     selectLayer(undefined)
     setLayers(false)
-    setZoom(null)
-    stage.current?.scrollTo(0, 0)
+    if (!edit) setZoom(null)
+    if (edit && design.pages.length > 1) requestAnimationFrame(() => center(id))
+    else stage.current?.scrollTo(0, 0)
   }
   function closeInspector() {
     setInspector(false)
@@ -512,6 +541,9 @@ export function Prototype(props: PrototypeProps) {
     program.reset()
     if (next === 'review') setPreview(new Map())
     setMode(next)
+    holdSpace(false)
+    showDestinations(false)
+    setZoom(null)
     setConnecting(false)
     setTrial(undefined)
     notify('')
@@ -524,6 +556,7 @@ export function Prototype(props: PrototypeProps) {
     go(id)
     if (next === 'edit') {
       setInspector(window.innerWidth > 1024)
+      requestAnimationFrame(() => center(id))
       if (review && id === page.id) setSelection(expanded(page, ids))
     }
     if (next === 'review') requestAnimationFrame(() => center(id))
@@ -571,6 +604,25 @@ export function Prototype(props: PrototypeProps) {
     if (!canEdit || (!edit && !wiring)) return
     return edits?.save(d, key)
   }
+  function transfer(result: BoardTransfer | string) {
+    if (!canEdit || !edit || !edits) return
+    if (typeof result === 'string') {
+      notify(result)
+      return
+    }
+    const { from, to, ids: next, box } = result
+    if (!edits.save(transferDesign(design, result), undefined, { from: from.id, to: to.id })) return
+    selectPage(to.id)
+    setSelection(next)
+    anchor.current = next.at(-1)
+    setLayers(false)
+    setInteractions(false)
+    const selfLink = to.elements.some((l) => next.includes(l.id) && l.link === to.id)
+    notify('已移至「' + to.name + '」' + (selfLink ? '，请核对指向当前画板的跳转。' : ''))
+    requestAnimationFrame(() =>
+      center(to.id, (box.x + box.w / 2) / to.width, (box.y + box.h / 2) / to.height),
+    )
+  }
   function undo(redo = false) {
     if (!canEdit) return
     notify('')
@@ -597,14 +649,15 @@ export function Prototype(props: PrototypeProps) {
       key ? page.id + '/' + l.id + '/' + key : undefined,
     )
   }
-  function add(l: Layer) {
+  function add(l: Layer, target: Page = page) {
     if (!edit || !canEdit) return false
-    if (page.elements.length >= 300) {
+    if (target.elements.length >= 300) {
       notify('每页最多支持 300 个图层。')
       return false
     }
-    if (!changePage({ ...page, elements: [...page.elements, l] })) return false
+    if (!changePage({ ...target, elements: [...target.elements, l] })) return false
     disarm()
+    selectPage(target.id)
     selectLayer(l.id)
     setLayers(false)
     setTool('select')
@@ -719,16 +772,17 @@ export function Prototype(props: PrototypeProps) {
       }
     } else if (placement?.type !== type) prepare({ type })
   }
-  function put(layer: Layer) {
+  function put(layer: Layer, target: Page = page) {
     if (layer.type !== 'text') {
-      add(layer)
+      add(layer, target)
       return
     }
     disarm()
     selectLayer(undefined)
     setTool('select')
     textDraft.current = ''
-    writeInline({ pageId: page.id, model: layer, existing: false })
+    selectPage(target.id)
+    writeInline({ pageId: target.id, model: layer, existing: false })
   }
   function editText(layer: Layer) {
     if (!edit || !canEdit || layer.locked || layer.hidden || layer.type !== 'text' || layer.effect?.text)
@@ -767,25 +821,40 @@ export function Prototype(props: PrototypeProps) {
     changeLayer({ ...current, text: layer.text, h: layer.h })
   }
   function dropIcon(icon: string, x: number, y: number) {
-    const sheet = stage.current?.querySelector<HTMLElement>('.fp-sheet')
-    if (!sheet || !sheet.contains(document.elementFromPoint(x, y))) return false
-    const at = onPage(page, sheet.getBoundingClientRect(), { x, y })
-    return add(positioned({ ...insert('icon', page), icon }, page, at))
+    const sheet = document.elementFromPoint(x, y)?.closest<HTMLElement>('.fp-sheet')
+    const target = pages.find((p) => p.id === sheet?.dataset.page)
+    if (!sheet || !target || !stage.current?.contains(sheet)) return false
+    const at = onPage(target, sheet.getBoundingClientRect(), { x, y })
+    return add(positioned({ ...insert('icon', target), icon }, target, at), target)
   }
-  function adjustZoom(amount: number) {
+  function adjustZoom(amount: number, pointer?: XY) {
     const el = stage.current!
     const ratio = Math.max(0.04, Math.min(3, scale * amount)) / scale
-    const x = el.scrollLeft + el.clientWidth / 2,
-      y = el.scrollTop + el.clientHeight / 2
+    const view = el.getBoundingClientRect()
+    const x = pointer?.x ?? view.left + view.width / 2
+    const y = pointer?.y ?? view.top + view.height / 2
+    const hovered = document.elementFromPoint(x, y)?.closest<HTMLElement>('.fp-sheet')
+    const sheet =
+      hovered && el.contains(hovered)
+        ? hovered
+        : el.querySelector<HTMLElement>('.fp-frame[data-active] .fp-sheet')
+    const before = sheet?.getBoundingClientRect()
     setZoom(scale * ratio)
-    requestAnimationFrame(() => el.scrollTo(x * ratio - el.clientWidth / 2, y * ratio - el.clientHeight / 2))
+    requestAnimationFrame(() => {
+      if (!sheet?.isConnected || !before?.width || !before.height) return
+      const after = sheet.getBoundingClientRect()
+      el.scrollBy(
+        after.left + ((x - before.left) * after.width) / before.width - x,
+        after.top + ((y - before.top) * after.height) / before.height - y,
+      )
+    })
   }
   useEffect(() => {
     const el = stage.current!
     function wheel(e: WheelEvent) {
       if (e.metaKey || e.ctrlKey) {
         e.preventDefault()
-        adjustZoom(Math.exp(-e.deltaY * 0.01))
+        adjustZoom(Math.exp(-e.deltaY * 0.01), { x: e.clientX, y: e.clientY })
       }
     }
     el.addEventListener('wheel', wheel, { passive: false })
@@ -803,6 +872,17 @@ export function Prototype(props: PrototypeProps) {
       )
         return
       const mod = e.metaKey || e.ctrlKey
+      if (
+        !play &&
+        e.code === 'Space' &&
+        !mod &&
+        !e.altKey &&
+        !e.target.closest('button:focus-visible,[role="button"]:focus-visible')
+      ) {
+        e.preventDefault()
+        holdSpace(true)
+        return
+      }
       if (e.key === 'Escape') {
         if (menu || library || placement || tool !== 'select') {
           disarm()
@@ -913,8 +993,18 @@ export function Prototype(props: PrototypeProps) {
         if (next !== page) changePage(next, page.id + '/move/' + ids.join(','))
       }
     }
+    const release = (e: KeyboardEvent) => {
+      if (e.code === 'Space') holdSpace(false)
+    }
+    const reset = () => holdSpace(false)
     window.addEventListener('keydown', key)
-    return () => window.removeEventListener('keydown', key)
+    window.addEventListener('keyup', release)
+    window.addEventListener('blur', reset)
+    return () => {
+      window.removeEventListener('keydown', key)
+      window.removeEventListener('keyup', release)
+      window.removeEventListener('blur', reset)
+    }
   })
   function place(point: Point) {
     if (!canComment || !review || tool !== 'pin') return
@@ -924,7 +1014,8 @@ export function Prototype(props: PrototypeProps) {
     onAddPin(point)
   }
   function startPan(e: PointerEvent<HTMLDivElement>) {
-    if (e.button === 2 || e.ctrlKey || (tool !== 'pan' && e.button !== 1)) return
+    const empty = edit && !(e.target as Element).closest('.fp-sheet,.fp-label')
+    if (e.button === 2 || e.ctrlKey || (!space && !empty && tool !== 'pan' && e.button !== 1)) return
     if ((e.target as HTMLElement).closest('button')) return
     e.preventDefault()
     const el = e.currentTarget
@@ -960,7 +1051,7 @@ export function Prototype(props: PrototypeProps) {
     setTool('select')
     selectPage(target.id)
     if (!edit || !id) selectLayer(id)
-    else if (!ids.includes(id)) setSelection(expanded(target, [id]))
+    else if (target !== page || !ids.includes(id)) setSelection(expanded(target, [id]))
     showMenu({ x, y, at, inside: !!sheet })
   }
   function actions(ctx: NonNullable<typeof menu>) {
@@ -994,6 +1085,7 @@ export function Prototype(props: PrototypeProps) {
     if (items.length) {
       const block = expanded(page, ids)
       const orderLocked = members(page, block).some((l) => l.locked)
+      if (multiple) options.push(moveItem)
       if (selected && !locked) {
         if (selected.type === 'text' && !selected.effect?.text)
           options.push({ label: '编辑文本', icon: Type, action: () => editText(selected) })
@@ -1129,6 +1221,7 @@ export function Prototype(props: PrototypeProps) {
     action: () => screen.toggle(play),
   }
   const fitCanvas = () => {
+    setFitReference(page.id)
     setZoom(null)
     requestAnimationFrame(() => center(page.id, 0.5, 0.5, true))
   }
@@ -1147,6 +1240,15 @@ export function Prototype(props: PrototypeProps) {
     { label: '适配画布', icon: Proportions, action: fitCanvas },
   ]
   const wireItem = canEdit ? { label: wiring ? '结束连线' : '画板连线', icon: Spline, action: wires } : null
+  const moveItem =
+    multiple && items.length
+      ? {
+          label: '移到其他画板',
+          icon: ArrowRightLeft,
+          disabled: locked,
+          action: () => showDestinations(true),
+        }
+      : null
   const fullMenu = compact && (edit || (play && viewport.w <= 520))
   const fullscreen = (
     <Action title={fullscreenItem.label} icon={fullscreenItem.icon} action={fullscreenItem.action} />
@@ -1165,7 +1267,7 @@ export function Prototype(props: PrototypeProps) {
   const zoomControls = (
     <div className="fp-group">
       <Action title="缩小" icon={Minus} action={() => adjustZoom(0.8)} />
-      <Action title="还原缩放" className="fp-percent" action={() => setZoom(null)}>
+      <Action title="还原缩放" className="fp-percent" action={fitCanvas}>
         {Math.round(scale * 100)}%
       </Action>
       <Action title="放大" icon={Plus} action={() => adjustZoom(1.25)} />
@@ -1199,7 +1301,13 @@ export function Prototype(props: PrototypeProps) {
           action={() => selectTool('marquee')}
         />
       )}
-      <Action title="拖动画布" icon={Hand} active={tool === 'pan'} action={() => selectTool('pan')} />
+      <Action
+        title="拖动画布"
+        shortcut="空格 + 拖动"
+        icon={Hand}
+        active={space || tool === 'pan'}
+        action={() => selectTool('pan')}
+      />
       {review && !compact && wireButton}
       {review && canComment && (
         <Action
@@ -1218,7 +1326,7 @@ export function Prototype(props: PrototypeProps) {
         'fp-root fp-mode-' +
         mode +
         ' fp-tool-' +
-        tool +
+        (space ? 'pan' : tool) +
         (screen.active ? ' fp-window' : '') +
         (presenting ? ' fp-present' : '') +
         (wiring ? ' fp-wiring' : '')
@@ -1340,6 +1448,7 @@ export function Prototype(props: PrototypeProps) {
                           action: newPage,
                         },
                         wireItem,
+                        moveItem,
                         { label: '重做', icon: Redo2, disabled: !edits?.canRedo, action: () => undo(true) },
                       ]
                     : [
@@ -1451,7 +1560,7 @@ export function Prototype(props: PrototypeProps) {
             if (layer) editText(layer)
           }}
           onPointerDown={(e) => {
-            if (!gesture.start(e)) startPan(e)
+            if (space || !gesture.start(e)) startPan(e)
           }}
           onPointerUp={(e) => {
             gesture.move(e, true)
@@ -1482,7 +1591,7 @@ export function Prototype(props: PrototypeProps) {
           }}
         >
           <div
-            className="fp-world"
+            className={'fp-world' + (multiple ? ' fp-multi-edit' : '')}
             style={{ gap, paddingInline: pad, visibility: viewport.w ? 'visible' : 'hidden' }}
           >
             {pages.map((p, i) => (
@@ -1492,9 +1601,11 @@ export function Prototype(props: PrototypeProps) {
                 data-wire-page={p.id}
                 data-size={p.width + ' × ' + p.height}
                 data-active={page === p || undefined}
+                data-drop={gesture.drop?.id === p.id ? (targetPreview ? 'ready' : 'blocked') : undefined}
+                data-transfer-from={targetPreview?.from.id === p.id || undefined}
                 style={{ width: p.width * scale }}
               >
-                {review && (
+                {(review || multiple) && (
                   <div className="fp-label">
                     <button
                       title={tool === 'pin' ? '在此页中心添加批注' : '定位页面'}
@@ -1515,16 +1626,22 @@ export function Prototype(props: PrototypeProps) {
                 )}
                 <Artboard
                   key={play ? playSession : undefined}
-                  page={edit && gesture.preview?.id === p.id ? gesture.preview : p}
-                  selection={page === p ? ids : undefined}
-                  marquee={edit ? gesture.box : undefined}
+                  page={
+                    targetPreview?.to.id === p.id
+                      ? targetPreview.to
+                      : edit && gesture.preview?.id === p.id
+                        ? gesture.preview
+                        : p
+                  }
+                  selection={page === p ? ids : targetPreview?.to.id === p.id ? targetPreview.ids : undefined}
+                  marquee={edit && page === p ? gesture.box : undefined}
                   scale={scale}
                   mode={mode}
                   frameless={presenting}
                   overlay={
                     edit &&
                     canEdit &&
-                    (inline ? (
+                    (inline && inline.pageId === p.id ? (
                       <InlineText
                         key={inline.model.id}
                         page={page}
@@ -1537,7 +1654,13 @@ export function Prototype(props: PrototypeProps) {
                         finish={acceptText}
                       />
                     ) : placement ? (
-                      <PlacementSurface page={page} scale={scale} selection={placement} add={put} />
+                      <PlacementSurface
+                        active={p === page}
+                        page={p}
+                        scale={scale}
+                        selection={placement}
+                        add={(layer) => put(layer, p)}
+                      />
                     ) : null)
                   }
                   tool={tool}
@@ -1596,6 +1719,33 @@ export function Prototype(props: PrototypeProps) {
           </>
         )}
         {program.panel}
+        {moving && edit && canEdit && items.length > 0 && (
+          <Modal title="移到其他画板" close={() => showDestinations(false)}>
+            <div className="fp-destinations">
+              {design.pages.map(
+                (p, i) =>
+                  p !== page && (
+                    <button
+                      type="button"
+                      className="plain"
+                      key={p.id}
+                      onClick={() => {
+                        showDestinations(false)
+                        transfer(transferLayers(page, p, ids))
+                      }}
+                    >
+                      <span className="truncate">
+                        {i + 1}. {p.name}
+                      </span>
+                      <small>
+                        {p.width} × {p.height}
+                      </small>
+                    </button>
+                  ),
+              )}
+            </div>
+          </Modal>
+        )}
         {menu && !play && (!edit || canEdit) && (
           <Suspense fallback={null}>
             <CanvasMenu

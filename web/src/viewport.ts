@@ -55,6 +55,30 @@ export function frame(
   return { gap, pad, scale }
 }
 
+// The selected board changes during a drag. Only explicit navigation or fit
+// changes this reference, so touching an adjacent board cannot move the world.
+export function editingFrame(view: Viewport, pages: Page[], reference: string, zoom: number | null) {
+  const page = pages.find((p) => p.id === reference) ?? pages[0]
+  const gap = view.w < 520 ? 32 : 48
+  const gutter = view.w < 520 ? 24 : 32
+  const height = Math.max(100, view.h - (shortStage(view) ? 132 : 158))
+  const maxScale = Math.max(0.04, Math.min(1.3, height / page.height, (view.w - 2 * gutter) / page.width))
+  let content = page.width
+  let count = 1
+  let scale = zoom ?? maxScale
+  if (!zoom && view.w >= 560 && pages.every((p) => p.width === page.width)) {
+    for (const p of pages.slice(1, 3)) {
+      const fit = (view.w - 2 * gutter - gap * count) / (content + p.width)
+      if (fit < Math.max(0.45, maxScale * 0.84)) break
+      scale = Math.min(maxScale, fit)
+      content += p.width
+      count++
+    }
+  }
+  const pad = Math.max(gutter, (view.w - content * scale - (count - 1) * gap) / 2)
+  return { gap, pad, scale }
+}
+
 // Place the 52 × 44 presentation hint above a tap target that also opens
 // the controls after it fades. Reserve space for conditional interactions
 // even before they appear. A full-bleed link needs a persistent exit.

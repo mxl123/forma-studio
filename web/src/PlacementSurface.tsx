@@ -4,8 +4,14 @@ import { insert, kinds, clamp, bound, type Layer, type Page } from './protoData'
 import { positioned, onPage, type Placement, type XY } from './placement'
 import './placement.css'
 
-type Props = { page: Page; scale: number; selection: Placement; add: (layer: Layer) => void }
-export function PlacementSurface({ page, scale, selection, add }: Props) {
+type Props = {
+  active?: boolean
+  page: Page
+  scale: number
+  selection: Placement
+  add: (layer: Layer) => void
+}
+export function PlacementSurface({ active = true, page, scale, selection, add }: Props) {
   const el = useRef<HTMLDivElement>(null)
   const start = useRef<{ id: number; at: XY; client: XY } | undefined>(undefined)
   const [cursor, move] = useState<XY>()
@@ -14,8 +20,8 @@ export function PlacementSurface({ page, scale, selection, add }: Props) {
     [page, selection],
   )
   useLayoutEffect(() => {
-    el.current?.focus({ preventScroll: true })
-  }, [selection])
+    if (active) el.current?.focus({ preventScroll: true })
+  }, [selection, active])
   const current =
     cursor && positioned(layer, page, selection.icon ? cursor : (start.current?.at ?? cursor), cursor)
   const Glyph = selection.icon ? icons[selection.icon as keyof typeof icons] : undefined
@@ -44,7 +50,7 @@ export function PlacementSurface({ page, scale, selection, add }: Props) {
       className="fp-place"
       data-kind={selection.type}
       ref={el}
-      tabIndex={0}
+      tabIndex={active ? 0 : -1}
       role="button"
       aria-label={'放置' + kinds[selection.type] + '，方向键定位，回车确认，Esc 取消'}
       onPointerDown={down}

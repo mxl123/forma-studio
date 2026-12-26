@@ -231,7 +231,7 @@ const Visual = memo(function Visual({
   )
 })
 
-export function Artboard(props: BoardProps) {
+function ArtboardView(props: BoardProps) {
   const {
     page,
     mode,
@@ -405,3 +405,26 @@ export function Artboard(props: BoardProps) {
     </div>
   )
 }
+
+// Idle editing boards have no play, pin or selection callbacks. Keep their
+// DOM mounted across selection changes so pointer capture survives a drag.
+export const Artboard = memo(
+  ArtboardView,
+  (a, b) =>
+    a.mode === 'edit' &&
+    b.mode === 'edit' &&
+    !a.selection &&
+    !b.selection &&
+    !a.overlay &&
+    !b.overlay &&
+    a.page === b.page &&
+    a.tool === b.tool &&
+    a.scale === b.scale &&
+    a.playback === b.playback &&
+    a.logic === b.logic &&
+    a.busy === b.busy &&
+    !a.selected &&
+    !b.selected &&
+    !a.marquee &&
+    !b.marquee,
+)

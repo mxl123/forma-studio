@@ -2,6 +2,8 @@ import { useEffect, useRef, useState, type PointerEvent } from 'react'
 import { bounds, enclosed, members, pickedIds, translate, type Box } from './layerActions'
 import { clamp, type Page, type Layer } from './protoData'
 import { onPage, type XY } from './placement'
+import { transferLayers, type BoardTransfer } from './boardTransfer'
+import { expanded } from './layerOrder'
 
 type Drag = {
   pointer: number
@@ -14,9 +16,16 @@ type Drag = {
   kind: 'move' | 'resize' | 'marquee'
   add: boolean
   scale: number
+  pages: Page[]
+  stage: HTMLElement
+  crossed?: boolean
+  frame?: number
 }
 type Options = {
   page: Page
+  pages: Page[]
+  focus: (id: string) => void
+  transfer: (result: BoardTransfer | string) => void
   ids: string[]
   enabled: boolean
   marquee: boolean
@@ -26,8 +35,11 @@ type Options = {
   finish: () => void
 }
 export function useBoardGesture({
-  page,
-  ids,
+  page: active,
+  pages,
+  focus,
+  transfer,
+  ids: selected,
   enabled,
   marquee,
   choose,
@@ -38,8 +50,11 @@ export function useBoardGesture({
   const drag = useRef<Drag | undefined>(undefined)
   const [preview, draw] = useState<Page>()
   const [box, outline] = useState<Box>()
+  const [drop, highlight] = useState<{ id: string; result: BoardTransfer | string }>()
   function cancel() {
+    if (drag.current?.frame) cancelAnimationFrame(drag.current.frame)
     drag.current = undefined
+    highlight(undefined)
     draw(undefined)
     outline(undefined)
   }
@@ -59,8 +74,15 @@ export function useBoardGesture({
   })
   // A remote revision, mode switch or page change cancels the preview.
   useEffect(() => {
-    if (!enabled || drag.current?.page !== page) cancel()
-  }, [page, enabled])
+    if (!enabled || drag.current?.page !== active || drag.current?.pages !== pages) cancel()
+  }, [active, pages, enabled])
+  useEffect(
+    () => () => {
+      if (drag.current?.frame) cancelAnimationFrame(drag.current.frame)
+      drag.current = undefined
+    },
+    [],
+  )
   function start(e: PointerEvent<HTMLDivElement>) {
     if (
       !enabled ||
@@ -72,8 +94,11 @@ export function useBoardGesture({
     const target = e.target as HTMLElement
     const resize = !!target.closest('.fp-resize')
     if (!resize && target.closest('button,input,textarea,select,.fp-place')) return false
-    const sheet = e.currentTarget.querySelector<HTMLElement>('.fp-sheet')
-    if (!sheet) return false
+    const sheet = target.closest<HTMLElement>('.fp-sheet')
+    const page = pages.find((p) => p.id === sheet?.dataset.page)
+    if (!sheet || !page) return false
+    const ids = page === active ? selected : []
+    if (page !== active) focus(page.id)
     const rect = sheet.getBoundingClientRect()
     const start = { x: e.clientX, y: e.clientY }
     const at = onPage(page, rect, start)
@@ -112,6 +137,8 @@ export function useBoardGesture({
       pointer: e.pointerId,
       initial: ids,
       page,
+      pages,
+      stage: e.currentTarget,
       ids: next,
       kind,
       at,
@@ -122,15 +149,18 @@ export function useBoardGesture({
     }
     return true
   }
-  function move(e: PointerEvent<HTMLDivElement>, done = false) {
+  function move(e: Pick<PointerEvent<HTMLDivElement>, 'pointerId' | 'clientX' | 'clientY'>, done = false) {
     const d = drag.current
     if (!d || d.pointer !== e.pointerId) return
-    if (!enabled || d.page !== page || !d.sheet.isConnected) {
+    if (d.frame) cancelAnimationFrame(d.frame)
+    if (!enabled || d.page !== active || d.pages !== pages || !d.sheet.isConnected) {
       cancel()
       return
     }
-    const dx = e.clientX - d.start.x,
-      dy = e.clientY - d.start.y
+    const page = d.page
+    const rect = d.sheet.getBoundingClientRect()
+    const dx = e.clientX - rect.left - d.at.x * d.scale,
+      dy = e.clientY - rect.top - d.at.y * d.scale
     if (d.kind === 'marquee') {
       const at = onPage(page, d.sheet.getBoundingClientRect(), { x: e.clientX, y: e.clientY })
       const box = {
@@ -149,7 +179,49 @@ export function useBoardGesture({
     }
     const items = members(page, d.ids)
     let next = page
-    if (Math.hypot(dx, dy) >= 2) {
+    if (Math.hypot(e.clientX - d.start.x, e.clientY - d.start.y) >= 2) {
+      if (d.kind === 'move' && pages.length > 1) {
+        const viewport = d.stage.getBoundingClientRect()
+        const { clientX: x, clientY: y, pointerId } = e
+        if (!done && x >= viewport.left && x <= viewport.right && y >= viewport.top && y <= viewport.bottom) {
+          const speed = (distance: number) => Math.min(18, Math.max(0, (32 - distance) / 2))
+          const left = speed(viewport.right - x) - speed(x - viewport.left)
+          const top = speed(viewport.bottom - y) - speed(y - viewport.top)
+          if (left || top)
+            d.frame = requestAnimationFrame(() => {
+              if (drag.current !== d) return
+              const { scrollLeft, scrollTop } = d.stage
+              d.stage.scrollBy(left, top)
+              if (scrollLeft !== d.stage.scrollLeft || scrollTop !== d.stage.scrollTop)
+                move({ clientX: x, clientY: y, pointerId })
+            })
+        }
+        const sheet = document.elementFromPoint(x, y)?.closest<HTMLElement>('.fp-sheet')
+        const target = sheet && d.stage.contains(sheet) && pages.find((p) => p.id === sheet.dataset.page)
+        if (sheet && target && target !== page) {
+          const b = bounds(members(page, expanded(page, d.ids)))
+          const at = onPage(target, sheet.getBoundingClientRect(), { x, y })
+          const result = transferLayers(page, target, d.ids, {
+            x: at.x - d.at.x + b.x,
+            y: at.y - d.at.y + b.y,
+          })
+          d.crossed = true
+          if (done) {
+            cancel()
+            transfer(result)
+          } else {
+            draw(undefined)
+            highlight({ id: target.id, result })
+          }
+          return
+        }
+        highlight(undefined)
+        if (d.crossed && target !== page) {
+          if (done) cancel()
+          else draw(undefined)
+          return
+        }
+      }
       if (d.kind === 'resize' && items.length === 1) {
         const l = items[0]
         const resized = {
@@ -166,5 +238,5 @@ export function useBoardGesture({
       if (next !== page) commit(next)
     } else draw(next)
   }
-  return { start, move, cancel, box, preview }
+  return { start, move, cancel, box, preview, drop }
 }
