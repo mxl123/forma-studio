@@ -156,7 +156,8 @@
 .bi-binding + .bi-binding {
   margin-top: 2px;
 }
-.bi-binding:has(.fp-check:hover) {
+.bi-binding .fp-check:hover {
+  border-radius: 6px;
   background: var(--hover);
 }
 .bi-binding.is-bound {
@@ -168,7 +169,7 @@
 }
 .bi-binding label:not(:first-child) {
   flex: none;
-  min-height: 42px;
+  min-height: 44px;
 }
 .fp-inspector .bi-binding label span {
   display: block;

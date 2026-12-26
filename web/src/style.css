@@ -146,7 +146,7 @@ label :where(input, textarea) {
   outline: 3px solid var(--blue);
   outline-offset: 2px;
 }
-:where(input, textarea, select):focus-visible {
+:where(input:not([type='checkbox']), textarea):focus-visible {
   border-color: var(--blue);
   box-shadow: 0 0 0 3px var(--tint);
   outline: none;
