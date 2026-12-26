@@ -76,7 +76,7 @@ const Reconcile = lazy(async () => ({ default: (await import('./Delivery')).Reco
 const ReviewModal = lazy(async () => ({ default: (await import('./Delivery')).ReviewModal }))
 
 const tabs: [Tab, string, typeof FileText][] = [
-  ['doc', '需求文档', FileText],
+  ['doc', '需求', FileText],
   ['design', '设计', Layers],
   ['delivery', '交付', PackageCheck],
 ]
@@ -137,16 +137,16 @@ export default function Workspace({
   const [d, modify] = useState(initial)
   const [tab, switchTab] = useState<Tab>(landing)
   const [left, showLeft] = useState(!shared && landing !== 'delivery' && window.innerWidth >= 1180)
-  const [right, showRight] = useState(!shared && landing !== 'delivery' && !floatingDiscussion())
+  const [right, showRight] = useState(false)
   const [readingView, setReadingView] = useState<HTMLDivElement | null>(null)
-  const panels = useRef({ left: window.innerWidth >= 1180, right: !floatingDiscussion() })
+  const panels = useRef({ left: window.innerWidth >= 1180, right: false })
   useEffect(() => {
     if (shared || tab === 'delivery') return
     const wide = matchMedia('(min-width:1180px)')
     const narrow = matchMedia(discussionQuery)
     const sidebar = () => showLeft(wide.matches)
     const chat = () => {
-      showRight(!narrow.matches)
+      if (narrow.matches) showRight(false)
       if (!wide.matches) showLeft(false)
     }
     wide.addEventListener('change', sidebar)
@@ -224,10 +224,9 @@ export default function Workspace({
       className="guide-button"
       aria-haspopup="dialog"
       title={guideSummary(d.design.guide)}
-      aria-label={'设计交付依据，当前为' + guideLabel(d.design.guide)}
+      aria-label={guideLabel(d.design.guide) + '，选择开发用的设计稿'}
       onClick={() => show('guide')}
     >
-      <span>稿件</span>
       {guideLabel(d.design.guide)}
       <ChevronDown size={14} />
     </button>
@@ -699,6 +698,7 @@ export default function Workspace({
               key={key}
               type="button"
               aria-current={key === tab ? 'page' : undefined}
+              title={key === 'doc' ? '需求文档' : key === 'design' ? '设计画板' : '评审与交付'}
               className={key === tab ? 'on' : ''}
               onClick={() => go(key)}
             >
@@ -806,7 +806,7 @@ export default function Workspace({
               )}
               {!phoneToolbar && (
                 <button
-                  className="primary share-btn"
+                  className="icon share-btn"
                   aria-label="分享项目"
                   title="分享项目"
                   onClick={shareProject}
@@ -1239,7 +1239,7 @@ export default function Workspace({
               modalClose()
               if (window.innerWidth < 1180) showLeft(false)
               if (guide?.kind === 'ui') runPage(reviewPage.id, 'edit')
-              else say('已更新交付依据，保存版本后生效。')
+              else say('已选择' + guideLabel(guide) + '，保存版本后生效。')
             }}
           />
         </WorkspaceSection>

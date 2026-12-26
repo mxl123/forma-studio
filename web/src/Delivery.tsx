@@ -227,7 +227,7 @@ export function Delivery({
                     onClick={() => {
                       if (
                         !review ||
-                        confirm('确认以 v' + d.version + ' 作为研发交付依据？确认后修改将生成新版本。')
+                        confirm('确定把 v' + d.version + ' 交给研发？之后的修改会保存在新版本。')
                       )
                         act(() => transition(review ? 'approved' : 'review'))
                     }}
@@ -280,7 +280,7 @@ export function Delivery({
                 )}
                 {!shared && (
                   <button className="plain" onClick={onGuide} aria-haspopup="dialog">
-                    {canEdit ? '设置依据' : '查看依据'}
+                    {canEdit ? '选择设计稿' : '查看设计稿'}
                   </button>
                 )}
               </div>

@@ -41,7 +41,7 @@ test('independent artwork edits retain the design guide, conflicting file choice
   const team = { pages, guide: { ...base.guide, nodeId: '2-19' } }
   const conflict = mergeCanvas(base, mine, team)
   assert.equal(conflict.conflicts[0].path, '/guide')
-  assert.equal(conflictLabel('/guide', base), '设计交付依据')
+  assert.equal(conflictLabel('/guide', base), '开发用的设计稿')
   assert.deepEqual(mergeCanvas(base, mine, team, 'team').design, team)
   const ui = { ...base, guide: { kind: 'ui', sourceVersion: 2 } }
   const rename = { ...base, pages: [{ ...pages[0], name: '主页' }] }

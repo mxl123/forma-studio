@@ -996,6 +996,8 @@
 }
 .topbar .top-tabs button {
   min-height: 36px;
+  flex: 1 1 0;
+  white-space: nowrap;
   border-radius: 8px;
 }
 .topbar :is(.title-btn, .brand-area button, .tools > button) {
@@ -1303,7 +1305,6 @@
 .sidebar .guide-button {
   display: none;
 }
-.guide-button span,
 .guide-button svg {
   color: var(--dim);
 }

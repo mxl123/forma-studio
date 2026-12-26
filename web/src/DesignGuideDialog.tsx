@@ -9,9 +9,9 @@ import './design-guide.css'
 
 type Choice = 'prototype' | DesignGuide['kind']
 const choices = [
-  ['prototype', '直接按原型开发', '沿用现有规范，无需另做 UI 稿。'],
-  ['ui', '在 Forma 制作 UI 稿', '沿用画板和交互，保留原型对照。'],
-  ['figma', '关联 Figma 设计稿', '视觉看 Figma，交互看 Forma。'],
+  ['prototype', '直接用原型', '研发按当前画板实现，样式沿用团队规范。'],
+  ['ui', '在这里做 UI 稿', '继续细化当前画板，保留原型版本供对照。'],
+  ['figma', '使用 Figma 设计稿', '视觉看 Figma，页面跳转和操作看这里。'],
 ] as const
 
 type Props = {
@@ -91,7 +91,7 @@ export function DesignGuideDialog({
     }
   }
   return (
-    <Modal title="设计交付依据" close={close}>
+    <Modal title="开发看哪份设计？" close={close}>
       <div className="stack guide-dialog">
         {editable ? (
           <div className="guide-options" role="radiogroup" aria-label="研发按哪份设计实现">
@@ -164,10 +164,10 @@ export function DesignGuideDialog({
           </div>
         )}
         {changed && initial && choice !== initial.kind && (
-          <small>切换依据会保留当前画板和历史版本，不会还原画面。</small>
+          <small>切换后保留当前画板和历史版本，画面不会回退。</small>
         )}
         {stale && editable ? (
-          <Notice>协作者已更改版本或交付依据。请保留需要的链接，重新打开后核对。</Notice>
+          <Notice>协作者已更改版本或开发用稿。请保留需要的链接，重新打开后核对。</Notice>
         ) : (
           blocked && editable && <Notice>请等待同步完成，或先处理协作冲突。</Notice>
         )}

@@ -80,7 +80,7 @@ function named(id: string, name?: string) {
 
 // Resolve the stable path against the common base first, even on rename or deletion.
 export function conflictLabel(path: string, ...designs: Design[]) {
-  if (path === '/guide') return '设计交付依据'
+  if (path === '/guide') return '开发用的设计稿'
   const [, collection, id, key, layer, field, child, attr] = path.split('/')
   if (!id) return path
   if (collection === 'variables' || collection === 'machines' || collection === 'groups') {

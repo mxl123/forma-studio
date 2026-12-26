@@ -44,13 +44,13 @@ export function figmaURL({ fileKey, nodeId, versionId }: FigmaGuide) {
 }
 
 export function guideLabel(guide?: DesignGuide) {
-  return guide?.kind === 'figma' ? 'Figma 稿' : guide?.kind === 'ui' ? 'UI 稿' : '交互原型'
+  return guide?.kind === 'figma' ? '按 Figma 开发' : guide?.kind === 'ui' ? '按 UI 稿开发' : '按原型开发'
 }
 export function guideSummary(guide?: DesignGuide, detail = false) {
   if (!guide) return '按原型直接开发'
   if (guide.kind === 'ui')
-    return guide.sourceVersion ? 'UI 稿 · 基于原型 v' + guide.sourceVersion : '按 UI 稿开发'
-  const label = guide.versionId ? 'Figma 稿 · 已指定版本' : 'Figma 稿 · 跟随文件更新'
+    return guide.sourceVersion ? '按 UI 稿开发 · 原型 v' + guide.sourceVersion + ' 可对照' : '按 UI 稿开发'
+  const label = '视觉看 Figma，交互看当前画板' + (guide.versionId ? ' · 已指定版本' : ' · 跟随文件更新')
   return detail ? label + '\n' + figmaURL(guide) : label
 }
 
@@ -74,5 +74,5 @@ export function guideChange(before?: DesignGuide, after?: DesignGuide) {
   }
   const from = guideSummary(before),
     to = guideSummary(after)
-  return from === to ? '' : '交付依据从「' + from + '」变更为「' + to + '」'
+  return from === to ? '' : '开发用稿从「' + from + '」改为「' + to + '」'
 }
