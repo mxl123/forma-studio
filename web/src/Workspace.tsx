@@ -665,13 +665,15 @@ export default function Workspace({
               <span className="truncate">{d.title}</span>
               {allowed && <PencilLine size={14} />}
             </button>
-            <button
-              className={'badge ' + (dirty ? 'draft' : d.status)}
-              title="交付状态"
-              onClick={() => go('delivery')}
-            >
-              {dirty ? (demo ? '未保存' : unsynced ? '编辑中' : '协作草稿') : statuses[d.status]}
-            </button>
+            {(dirty || d.status !== 'draft') && (
+              <button
+                className={'badge ' + (dirty ? 'pending' : d.status)}
+                title="交付状态"
+                onClick={() => go('delivery')}
+              >
+                {dirty ? (demo ? '未保存' : unsynced ? '编辑中' : '协作草稿') : statuses[d.status]}
+              </button>
+            )}
           </div>
         </div>
         <nav className="seg top-tabs" aria-label="项目视图">
@@ -793,6 +795,7 @@ export default function Workspace({
               {WorkspaceTopBarExtra && (
                 <WorkspaceTopBarExtra
                   toolsMenu={toolsMenu}
+                  savedDetail={baseline}
                   detail={d}
                   me={me ?? null}
                   shared={shared}

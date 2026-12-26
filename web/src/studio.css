@@ -196,17 +196,22 @@
   background: var(--berry);
   border-color: var(--paper);
 }
-.project-heading .badge {
-  font-size: 11px;
-  padding: 3px 9px;
-  gap: 5px;
+.app .project-heading .badge {
+  min-height: 36px;
+  padding: 0 8px;
+  font-size: 12px;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--secondary);
 }
-.project-heading .badge:before {
-  content: '';
-  width: 5px;
-  height: 5px;
-  border-radius: 50%;
-  background: currentColor;
+.app .project-heading .badge.approved {
+  color: var(--green);
+}
+.app .project-heading .badge.pending {
+  color: var(--blue);
+}
+.app .project-heading .badge:hover {
+  background: var(--hover);
 }
 .title-btn {
   padding-inline: 4px;
@@ -984,12 +989,18 @@
     radial-gradient(circle, var(--dot) 0.82px, transparent 1px) center/13px 13px,
     var(--canvas);
 }
-.top-tabs {
-  border-radius: 13px;
+.topbar .top-tabs {
+  border-radius: 12px;
   background: var(--solid);
   padding: 4px;
 }
-.top-tabs button,
+.topbar .top-tabs button {
+  min-height: 36px;
+  border-radius: 8px;
+}
+.topbar :is(.title-btn, .brand-area button, .tools > button) {
+  min-height: 36px;
+}
 .tools .ai-button,
 .tools .share-btn,
 .tools .save-btn,
