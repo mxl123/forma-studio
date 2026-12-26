@@ -41,18 +41,14 @@ import { figmaURL, guideSummary, guideChange } from './designGuide'
 import './handoff.css'
 
 export async function exportProject(d: Detail, dirty = false) {
-  try {
-    const files = await collectFiles(d)
-    const data = JSON.stringify({ ...exportData(d, dirty), files })
-    if (
-      new Blob([data]).size > 8 * 1024 * 1024 &&
-      !confirm('导出文件超过 8 MiB。可以在本地保存，但无法整包导入。继续下载？')
-    )
-      return
-    download(d.title + (dirty ? '-draft' : '-v' + d.version) + '.json', data)
-  } catch (e) {
-    alert(message(e))
-  }
+  const files = await collectFiles(d)
+  const data = JSON.stringify({ ...exportData(d, dirty), files })
+  if (
+    new Blob([data]).size > 8 * 1024 * 1024 &&
+    !confirm('导出文件超过 8 MiB。可以在本地保存，但无法整包导入。继续下载？')
+  )
+    return
+  download(d.title + (dirty ? '-draft' : '-v' + d.version) + '.json', data)
 }
 type SampleReview = { threads: Thread[]; inspect: (thread: Thread) => void }
 function ReviewPreview({ threads, inspect }: SampleReview) {
@@ -319,7 +315,7 @@ export function Delivery({
                 </p>
               )}
               <div className="handoff-exports">
-                <button className="soft" onClick={() => exportProject(d, dirty)}>
+                <button className="soft" onClick={() => act(() => exportProject(d, dirty))}>
                   <Download />
                   {dirty ? '导出草稿' : '导出项目'}
                 </button>
@@ -450,6 +446,7 @@ export function ReviewModal({ close, ...props }: ReviewProps & { close: () => vo
   )
 }
 function ReviewBody({ past, now, restore, thread, number, comparePage }: ReviewProps) {
+  const [exportError, setExportError] = useState('')
   const a = thread?.anchor
   const pins =
     a?.type === 'page' && thread
@@ -555,10 +552,17 @@ function ReviewBody({ past, now, restore, thread, number, comparePage }: ReviewP
           />
         </div>
       )}
+      <Notice>{exportError}</Notice>
       {!comparePage && (
         <div className="actions">
           <span className={'badge ' + past.status}>{statuses[past.status]}</span>
-          <button className="soft" onClick={() => exportProject(past)}>
+          <button
+            className="soft"
+            onClick={() => {
+              setExportError('')
+              exportProject(past).catch((e) => setExportError(message(e)))
+            }}
+          >
             <Download />
             导出此版本
           </button>
@@ -590,6 +594,7 @@ export function Reconcile({
   accept: (d: Detail) => void
 }) {
   const [comparing, compare] = useState(false)
+  const [exportError, setExportError] = useState('')
   const [choices, choose] = useState<Partial<Record<keyof typeof labels, 'local' | 'remote'>>>({})
   if (comparing)
     return (
@@ -617,11 +622,18 @@ export function Reconcile({
         <button className="soft" onClick={() => compare(true)}>
           查看差异
         </button>
-        <button className="soft" onClick={() => exportProject(local, true)}>
+        <button
+          className="soft"
+          onClick={() => {
+            setExportError('')
+            exportProject(local, true).catch((e) => setExportError(message(e)))
+          }}
+        >
           <Download />
           导出本地草稿
         </button>
       </div>
+      <Notice>{exportError}</Notice>
       {conflicts.map((key) => (
         <div className="row" key={key}>
           <b>{labels[key]}</b>

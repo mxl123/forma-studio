@@ -170,21 +170,6 @@
 .fp-mode-edit .fp-stage.fp-grabbing :is(.fp-layer, .fp-sheet) {
   cursor: grabbing;
 }
-.fp-destinations {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 4px;
-}
-.fp-destinations button {
-  display: flex;
-  justify-content: space-between;
-  min-height: 44px;
-  gap: 12px;
-}
-.fp-destinations button small {
-  flex: none;
-  color: var(--secondary);
-}
 @media (pointer: coarse) {
   .fp-multi-edit .fp-label,
   .fp-multi-edit .fp-label button:first-child {

@@ -1,17 +1,21 @@
-import { useEffectEvent, useLayoutEffect, useRef, type KeyboardEvent } from 'react'
-import type { LucideIcon } from 'lucide-react'
+import { useEffectEvent, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react'
+import { ChevronLeft, ChevronRight, type LucideIcon } from 'lucide-react'
+import { navigateMenu } from './menuKeys'
 import { menuAxis } from './menuPlacement'
 import './canvas-menu.css'
 
 export type CanvasMenuItem = {
   label: string
-  icon: LucideIcon
-  action: () => void
+  icon?: LucideIcon
+  detail?: string
   shortcut?: string
   disabled?: boolean
   danger?: boolean
   keepOpen?: boolean
-}
+} & (
+  | { action: () => void; choices?: never }
+  | { choices: () => { label: string; detail: string; action: () => void }[]; action?: never }
+)
 type Props = {
   trigger?: HTMLButtonElement
   label?: string
@@ -24,20 +28,22 @@ type Props = {
 export function CanvasMenu({ x, y, items, close, trigger, label = '画板快捷操作' }: Props) {
   const root = useRef<HTMLDivElement>(null)
   const dismiss = useEffectEvent(close)
+  const [choosing, setChoosing] = useState<string>()
+  const parent = items.find((item) => item?.choices && !item.disabled && item.label === choosing)
+  const submenu = parent?.label
+  const backTo = useRef<HTMLButtonElement>(null)
+  const visible: Props['items'] = parent?.choices
+    ? [
+        { label: parent.label, icon: ChevronLeft, keepOpen: true, action: () => setChoosing(undefined) },
+        ...parent.choices(),
+      ]
+    : items
   useLayoutEffect(() => {
     const menu = root.current!
     const previous = trigger ?? document.activeElement
     const view = window.visualViewport
-    const width = view?.width ?? document.documentElement.clientWidth
-    const height = view?.height ?? document.documentElement.clientHeight
     // The top layer escapes the canvas overflow clip, including in native fullscreen.
-    menu.style.maxWidth = Math.max(0, width - 16) + 'px'
-    menu.style.maxHeight = Math.max(0, height - 16) + 'px'
     menu.showPopover?.()
-    menu.style.left = menuAxis(x, menu.offsetWidth, view?.offsetLeft ?? 0, width) + 'px'
-    menu.style.top = menuAxis(y, menu.offsetHeight, view?.offsetTop ?? 0, height) + 'px'
-    const first = menu.querySelector<HTMLButtonElement>('button:enabled') ?? menu
-    first.focus({ preventScroll: true })
     function outside(e: Event) {
       // Zoom scrolls the artboard, but the invoking toolbar stays in place.
       if (trigger && e.type === 'scroll' && e.target instanceof Element && !e.target.contains(trigger)) return
@@ -61,6 +67,29 @@ export function CanvasMenu({ x, y, items, close, trigger, label = '画板快捷�
         previous.focus({ preventScroll: true })
     }
   }, [x, y, trigger])
+  useLayoutEffect(() => {
+    const menu = root.current!
+    const view = window.visualViewport
+    const width = view?.width ?? document.documentElement.clientWidth
+    const height = view?.height ?? document.documentElement.clientHeight
+    menu.style.maxWidth = Math.max(0, width - 16) + 'px'
+    menu.style.maxHeight = Math.max(0, Math.min(height - 16, submenu ? 400 : height)) + 'px'
+    menu.style.left =
+      menuAxis(x, menu.offsetWidth, view?.offsetLeft ?? 0, width, submenu ? menu.offsetLeft : undefined) +
+      'px'
+    menu.style.top =
+      menuAxis(y, menu.offsetHeight, view?.offsetTop ?? 0, height, submenu ? menu.offsetTop : undefined) +
+      'px'
+    menu.scrollTop = 0
+    if (!submenu && backTo.current?.isConnected && !backTo.current.disabled) {
+      backTo.current.focus()
+      backTo.current = null
+      return
+    }
+    // The first button in a choice list goes back. Focus the first destination.
+    const first = menu.querySelectorAll<HTMLButtonElement>('button:enabled')[submenu ? 1 : 0] ?? menu
+    first.focus({ preventScroll: true })
+  }, [x, y, trigger, submenu])
   function navigate(e: KeyboardEvent<HTMLDivElement>) {
     if (e.key === 'Tab' || e.metaKey || e.ctrlKey) {
       close()
@@ -68,27 +97,34 @@ export function CanvasMenu({ x, y, items, close, trigger, label = '画板快捷�
     }
     // Canvas shortcuts must not move a selected layer while navigating its menu.
     e.stopPropagation()
+    if (submenu && (e.key === 'ArrowLeft' || e.key === 'Escape')) {
+      e.preventDefault()
+      setChoosing(undefined)
+      return
+    }
+    if (
+      e.key === 'ArrowRight' &&
+      e.target instanceof HTMLButtonElement &&
+      e.target.matches('[aria-haspopup="menu"]')
+    ) {
+      e.preventDefault()
+      e.target.click()
+      return
+    }
     if (e.key === 'Escape') {
       e.preventDefault()
       close()
       return
     }
-    if (!['ArrowUp', 'ArrowDown', 'Home', 'End'].includes(e.key)) return
-    e.preventDefault()
-    const nodes = [...e.currentTarget.querySelectorAll<HTMLButtonElement>('button:enabled')]
-    if (!nodes.length) return
-    const current = nodes.findIndex((node) => node === document.activeElement)
-    let index = current + (e.key === 'ArrowUp' ? -1 : 1)
-    if (e.key === 'Home') index = 0
-    if (e.key === 'End') index = nodes.length - 1
-    nodes[(index + nodes.length) % nodes.length].focus()
+    navigateMenu(e)
   }
   return (
     <div
       ref={root}
       popover="manual"
       role="menu"
-      aria-label={label}
+      aria-label={submenu ?? label}
+      data-choices={submenu ? '' : undefined}
       className="fp-canvas-menu"
       tabIndex={-1}
       onKeyDown={navigate}
@@ -99,9 +135,11 @@ export function CanvasMenu({ x, y, items, close, trigger, label = '画板快捷�
         e.stopPropagation()
       }}
     >
-      {items.map((item, i) => {
+      {visible.map((item, i) => {
         if (!item)
-          return items[i - 1] && items.slice(i + 1).some(Boolean) ? <div role="separator" key={i} /> : null
+          return visible[i - 1] && visible.slice(i + 1).some(Boolean) ? (
+            <div role="separator" key={i} />
+          ) : null
         const Icon = item.icon
         return (
           <button
@@ -110,18 +148,28 @@ export function CanvasMenu({ x, y, items, close, trigger, label = '画板快捷�
             role="menuitem"
             tabIndex={-1}
             disabled={item.disabled}
+            aria-haspopup={item.choices ? 'menu' : undefined}
+            aria-label={submenu && i === 0 ? '返回' + label : undefined}
+            title={item.detail ? item.label : undefined}
             data-danger={item.danger || undefined}
             onPointerMove={(e) => {
               if (e.pointerType === 'mouse' && e.currentTarget !== document.activeElement)
                 e.currentTarget.focus({ preventScroll: true })
             }}
-            onClick={() => {
+            onClick={(e) => {
+              if (item.choices) {
+                backTo.current = e.currentTarget
+                setChoosing(item.label)
+                return
+              }
               if (!item.keepOpen) close()
               item.action()
             }}
           >
-            <Icon size={16} strokeWidth={1.75} aria-hidden="true" />
-            <span>{item.label}</span>
+            {Icon && <Icon size={16} strokeWidth={1.75} aria-hidden="true" />}
+            <span className={item.detail ? 'truncate' : undefined}>{item.label}</span>
+            {item.choices && <ChevronRight size={15} aria-hidden="true" />}
+            {item.detail && <small>{item.detail}</small>}
             {item.shortcut && <kbd aria-hidden="true">{item.shortcut}</kbd>}
           </button>
         )

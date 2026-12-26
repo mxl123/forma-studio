@@ -8,8 +8,6 @@ import {
   Plus,
   FolderOpen,
   X,
-  LogOut,
-  KeyRound,
   SearchX,
   Trash2,
 } from 'lucide-react'
@@ -28,8 +26,8 @@ import {
 } from './core'
 import { edition } from '@edition'
 import { type Design } from './protoData'
-import { Avatar, Logo, Modal, Notice } from './ui'
-import { Password } from './Account'
+import { Logo, Modal, Notice } from './ui'
+import { AccountMenu, PasswordDialog } from './Account'
 import { DeviceIcon } from './ProjectSpace'
 import { ReviewInbox } from './Workflow'
 import { Appearance } from './Appearance'
@@ -109,7 +107,7 @@ export default function ProjectHome({
       return false
     }
   })
-  const [panel, show] = useState<'account' | 'password'>()
+  const [password, showPassword] = useState(false)
   const [deleting, setDeleting] = useState<Project>()
   const [notice, warn] = useState('')
   const [busy, setBusy] = useState('')
@@ -128,6 +126,7 @@ export default function ProjectHome({
         e.key === '/' &&
         input.current &&
         !document.querySelector('dialog[open]') &&
+        !('popover' in HTMLElement.prototype && document.querySelector('[popover]:popover-open')) &&
         !(e.target instanceof HTMLElement && (e.target.matches('input, textarea, select') || e.target.isContentEditable))
       ) {
         e.preventDefault()
@@ -197,14 +196,7 @@ export default function ProjectHome({
             {me && <ReviewInbox hideEmpty open={(id) => visit(id, 'delivery')} />}
             <Appearance />
             {me ? (
-              <button
-                className="ph-user bare"
-                title={me.name}
-                aria-label="我的账号"
-                onClick={() => show('account')}
-              >
-                <Avatar name={me.name} />
-              </button>
+              <AccountMenu name={me.name} password={() => showPassword(true)} logout={logout} />
             ) : (
               <button className="soft" onClick={login}>
                 登录
@@ -377,33 +369,7 @@ export default function ProjectHome({
           </div>
         </Modal>
       )}
-      {panel && me && (
-        <Modal title={panel === 'account' ? '我的账号' : '修改密码'} close={() => show(undefined)}>
-          {panel === 'password' ? (
-            <Password
-              done={() => {
-                show(undefined)
-                window.dispatchEvent(new Event('forma:reauth'))
-              }}
-            />
-          ) : (
-            <div className="stack">
-              <div className="row">
-                <Avatar name={me.name} />
-                <b>{me.name}</b>
-              </div>
-              <button className="soft" onClick={() => show('password')}>
-                <KeyRound />
-                修改密码
-              </button>
-              <button className="soft danger" onClick={logout}>
-                <LogOut />
-                退出登录
-              </button>
-            </div>
-          )}
-        </Modal>
-      )}
+      {password && me && <PasswordDialog close={() => showPassword(false)} />}
     </div>
   )
 }

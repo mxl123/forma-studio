@@ -139,13 +139,14 @@ function LogicDialog({ design, page, selected, connectors, save, close }: Props 
         : (connectorIssue(merged.design, connectors, design) ?? validateLogic(merged.design)),
     }
   }, [base, draft, design, connectors])
+  const error =
+    checked.error ||
+    (dirty && canvasBytes(checked.design, design) > 6 * 1024 * 1024 ? '原型已超过 6 MiB，请精简后重试。' : '')
   function cancel() {
     if (!dirty || confirm('放弃尚未应用的交互设置？')) close()
   }
   function apply() {
-    if (!dirty || checked.error) return
-    if (canvasBytes(checked.design, design) > 6 * 1024 * 1024)
-      return alert('原型已超过 6 MiB，请精简后重试。')
+    if (!dirty || error) return
     save(checked.design)
     close()
   }
@@ -215,13 +216,13 @@ function LogicDialog({ design, page, selected, connectors, save, close }: Props 
             {tab === 'machines' && <MachineEditor cursor={cursor} setCursor={setCursor} />}
           </div>
           <div className="fx-footer">
-            {checked.error ? (
-              <small role="alert">{checked.error}</small>
+            {error ? (
+              <small role="alert">{error}</small>
             ) : (
               <small>应用后可一次撤销。演示时各页面共享状态。</small>
             )}
             <button onClick={cancel}>取消</button>
-            <button className="fp-primary" disabled={!dirty || !!checked.error} onClick={apply}>
+            <button className="fp-primary" disabled={!dirty || !!error} onClick={apply}>
               应用修改
             </button>
           </div>

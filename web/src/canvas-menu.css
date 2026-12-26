@@ -74,3 +74,25 @@
     display: none;
   }
 }
+.fp-canvas-menu [aria-haspopup='menu'] > svg:last-child {
+  margin-left: auto;
+  color: var(--dim);
+}
+.fp-canvas-menu[data-choices] {
+  width: 280px;
+  scroll-padding-top: 50px;
+}
+.fp-canvas-menu[data-choices] button:first-child {
+  position: sticky;
+  top: 5px;
+  background-color: var(--paper);
+  box-shadow:
+    0 -5px var(--paper),
+    0 1px var(--line);
+}
+.fp-canvas-menu[data-choices] small {
+  margin-left: auto;
+  color: var(--dim);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}

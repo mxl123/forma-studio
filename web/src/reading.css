@@ -167,6 +167,11 @@ article.markdown table:not(:has(tr > :nth-child(5), img)) {
   max-height: 62dvh;
   object-fit: contain;
 }
+.modal.wide:has(.picture-full) {
+  width: fit-content;
+  min-width: min(280px, 100% - 32px);
+  max-width: min(830px, 100% - 32px);
+}
 .picture-full {
   display: flex;
   justify-content: center;

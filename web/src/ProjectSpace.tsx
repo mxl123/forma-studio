@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import {
   Archive,
   ArchiveRestore,
@@ -32,6 +32,10 @@ const sections = ['项目', '我负责的', '评审中', '已归档']
 export function ProjectSpace({ projects, current, demo, open, refresh, create, close }: Props) {
   const [tab, select] = useState(projects.find((p) => p.id === current.id)?.archived ? 3 : 0)
   const [filter, search] = useState('')
+  const searchInput = useRef<HTMLInputElement>(null)
+  useEffect(() => {
+    if (matchMedia('(pointer: fine)').matches) searchInput.current?.focus()
+  }, [])
   const [busy, working] = useState(false)
   const [error, warn] = useState('')
   const [notice, say] = useState('')
@@ -59,15 +63,16 @@ export function ProjectSpace({ projects, current, demo, open, refresh, create, c
     }
   }
   return (
-    <Modal title="项目空间" wide close={close}>
+    <Modal title="项目空间" close={close}>
       <div className="project-switcher">
         <div className="row">
           <label className="search">
             <Search size={16} />
             <input
+              ref={searchInput}
               type="search"
               aria-label="搜索项目"
-              placeholder="搜索全部项目，含已归档"
+              placeholder="搜索全部项目"
               value={filter}
               onChange={(e) => search(e.target.value)}
             />

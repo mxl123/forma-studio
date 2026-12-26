@@ -1,7 +1,10 @@
 import { collectFiles } from './assets'
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useId, useState, type FormEvent } from 'react'
 import {
   ArrowRight,
+  ChevronUp,
+  KeyRound,
+  LogOut,
   LockKeyhole,
   Monitor,
   Smartphone,
@@ -23,7 +26,8 @@ import {
 } from './core'
 import { edition } from '@edition'
 import { makePrototype } from './protoData'
-import { Notice } from './ui'
+import { navigateMenu } from './menuKeys'
+import { Avatar, Modal, Notice } from './ui'
 
 export type AuthProps = { done: (u: User) => void; signup: boolean; reauth?: User }
 
@@ -254,6 +258,92 @@ export function Create({ done, example }: { done: (d: Detail) => void; example?:
         创建项目
       </button>
     </form>
+  )
+}
+
+export function AccountMenu({
+  name,
+  sidebar = false,
+  password,
+  logout,
+}: {
+  name: string
+  sidebar?: boolean
+  password: () => void
+  logout: () => void
+}) {
+  const id = useId()
+  return (
+    <>
+      <button
+        type="button"
+        className={sidebar ? 'account' : 'ph-user bare'}
+        title={name}
+        aria-label={'我的账号 · ' + name}
+        aria-haspopup="menu"
+        popoverTarget={id}
+        onKeyDown={(e) => {
+          if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+            e.preventDefault()
+            e.stopPropagation()
+            e.currentTarget.click()
+          }
+        }}
+      >
+        <Avatar name={name} />
+        {sidebar && (
+          <>
+            <span className="truncate">{name}</span>
+            <ChevronUp />
+          </>
+        )}
+      </button>
+      <div
+        id={id}
+        className="account-menu"
+        popover="auto"
+        role="menu"
+        aria-label="我的账号"
+        onToggle={(e) => {
+          if (e.newState === 'open') e.currentTarget.querySelector('button')?.focus({ preventScroll: true })
+        }}
+        onKeyDown={(e) => {
+          if (e.key === 'Tab') e.currentTarget.hidePopover()
+          else navigateMenu(e)
+        }}
+        onClickCapture={(e) => {
+          if ((e.target as Element).closest('button')) e.currentTarget.hidePopover()
+        }}
+      >
+        <div
+          className="account-name"
+          title={sidebar ? '把用户名提供给项目负责人，即可受邀加入其他项目。' : name}
+        >
+          {name}
+        </div>
+        <button type="button" role="menuitem" tabIndex={-1} onClick={password}>
+          <KeyRound />
+          修改密码
+        </button>
+        <button type="button" role="menuitem" tabIndex={-1} className="danger" onClick={logout}>
+          <LogOut />
+          退出登录
+        </button>
+      </div>
+    </>
+  )
+}
+
+export function PasswordDialog({ close }: { close: () => void }) {
+  return (
+    <Modal title="修改密码" close={close}>
+      <Password
+        done={() => {
+          close()
+          window.dispatchEvent(new Event('forma:reauth'))
+        }}
+      />
+    </Modal>
   )
 }
 

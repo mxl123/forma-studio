@@ -14,8 +14,6 @@ import {
   ChevronRight,
   CloudCheck,
   PackageCheck,
-  LogOut,
-  KeyRound,
   LockKeyhole,
   Sparkles,
   PencilLine,
@@ -52,7 +50,7 @@ import { LayerList } from './DesignNav'
 import { ProjectSpace, DeviceIcon } from './ProjectSpace'
 import { invitationThreads } from './invitation'
 import { Avatar, ConfirmAction, Logo, Modal, Notice } from './ui'
-import { Password } from './Account'
+import { AccountMenu, PasswordDialog } from './Account'
 import { Access, AccessPreview, sampleMembers } from './Access'
 import { DocOutline } from './DocOutline'
 import { DocumentView } from './Document'
@@ -102,8 +100,7 @@ type WorkspaceProps = {
   shared: boolean
   privateError: (e: unknown) => void
 }
-type Dialog =
-  'projects' | 'keys' | 'password' | 'share' | 'mcp' | 'save' | 'rename' | 'conflict' | 'account' | 'guide'
+type Dialog = 'projects' | 'password' | 'share' | 'mcp' | 'save' | 'conflict' | 'guide'
 export default function Workspace({
   leaveCheck,
   landing,
@@ -125,6 +122,7 @@ export default function Workspace({
   const demo = !me && !shared
   const WorkspaceTopBarExtra = edition.slots.workspaceTopBarExtra
   const mobileMenuId = useId()
+  const shortcutsId = useId()
   const [phoneToolbar, setPhoneToolbar] = useState(() => matchMedia(phoneToolbarQuery).matches)
   const [toolsMenu, setToolsMenu] = useState<HTMLDivElement | null>(null)
   useEffect(() => {
@@ -162,7 +160,9 @@ export default function Workspace({
   const [compact, setCompact] = useState(false)
   const [members, setMembers] = useState<Member[]>(demo ? sampleMembers : [])
   const [summary, describe] = useState('')
-  const [name, rename] = useState(d.title)
+  const [originalTitle, rename] = useState<string>()
+  const titleButton = useRef<HTMLButtonElement>(null)
+  const titleInput = useRef<HTMLInputElement>(null)
   const [busy, setBusy] = useState(false)
   const [error, warn] = useState('')
   const [toast, say] = useState('')
@@ -255,10 +255,6 @@ export default function Workspace({
     }
   }
   function requireAccount(action: Dialog) {
-    if (demo && action === 'save') {
-      openAuth(d, true)
-      return
-    }
     warn('')
     show(action)
   }
@@ -266,13 +262,16 @@ export default function Workspace({
     modify((prev) => ({ ...prev, ...patch }))
   }
   function openSave() {
-    if (!dirty || !allowed) return
-    if (canvas.conflict) return
+    // The save shortcut can run before an inline rename loses focus.
+    const title = titleInput.current?.value.trim() || d.title
+    titleInput.current?.blur()
+    if ((!dirty && title === d.title) || !allowed || canvas.conflict) return
     if (remote) {
       show('conflict')
       return
     }
-    requireAccount('save')
+    if (demo) openAuth({ ...d, title }, true)
+    else requireAccount('save')
   }
   // Keep navigation inside this mounted workspace. Browser history can change
   // the view without throwing away editor state or reconnecting collaboration.
@@ -669,18 +668,41 @@ export default function Workspace({
             )}
           </div>
           <div className="project-heading">
-            <button
-              className="title-btn"
-              disabled={!allowed}
-              title={allowed ? '编辑项目名称 · ' + d.title : d.title}
-              onClick={() => {
-                rename(d.title)
-                show('rename')
-              }}
-            >
-              <span className="truncate">{d.title}</span>
-              {allowed && <PencilLine size={14} />}
-            </button>
+            {allowed && originalTitle !== undefined ? (
+              <input
+                ref={titleInput}
+                className="title-input"
+                aria-label="项目名称"
+                autoFocus
+                maxLength={100}
+                defaultValue={originalTitle}
+                onFocus={(e) => e.currentTarget.select()}
+                onBlur={(e) => {
+                  const title = e.currentTarget.value.trim()
+                  if (title && title !== originalTitle) change({ title })
+                  rename(undefined)
+                }}
+                onKeyDown={(e) => {
+                  if (e.nativeEvent.isComposing || (e.key !== 'Enter' && e.key !== 'Escape')) return
+                  e.preventDefault()
+                  e.stopPropagation()
+                  if (e.key === 'Escape') e.currentTarget.value = originalTitle
+                  e.currentTarget.blur()
+                  requestAnimationFrame(() => titleButton.current?.focus({ preventScroll: true }))
+                }}
+              />
+            ) : (
+              <button
+                ref={titleButton}
+                className="title-btn"
+                disabled={!allowed}
+                title={allowed ? '编辑项目名称 · ' + d.title : d.title}
+                onClick={() => rename(d.title)}
+              >
+                <span className="truncate">{d.title}</span>
+                {allowed && <PencilLine size={14} />}
+              </button>
+            )}
             {(dirty || d.status !== 'draft') && (
               <button
                 className={'badge ' + (dirty ? 'pending' : d.status)}
@@ -982,10 +1004,47 @@ export default function Workspace({
             ) : (
               <>
                 <div className="links">
-                  <button onClick={() => show('keys')}>
+                  <button popoverTarget={shortcutsId}>
                     <Keyboard />
                     快捷键
                   </button>
+                  <div
+                    id={shortcutsId}
+                    className="key-list"
+                    popover="auto"
+                    role="region"
+                    aria-label="快捷键"
+                    tabIndex={0}
+                  >
+                    {[
+                      ['保存版本', '⌘ S'],
+                      ['发送讨论', '⌘ Enter'],
+                      ['选择工具 / 框选', 'V / M'],
+                      ['平移画布', '空格 + 拖动 / 中键拖动'],
+                      ['移到其他画板', '拖到目标画板 / 右键菜单'],
+                      ['多选 / 单独选中组内图层', 'Shift / Alt + 单击'],
+                      ['全选图层', '⌘ A'],
+                      ['组合 / 取消组合', '⌘ G / ⌘ Shift G'],
+                      ['列表重命名', 'F2'],
+                      ['文本、矩形、图片、图标', 'T / R / I / O'],
+                      ['按钮、输入框、热区', 'B / U / H'],
+                      ['取消工具或退出当前模式', 'Esc'],
+                      ['画板快捷菜单', 'Shift F10'],
+                      ['设计时撤销', '⌘ Z'],
+                      ['设计时重做', '⌘ Shift Z'],
+                      ['创建副本', '⌘ D'],
+                      ['复制、粘贴图层', '⌘ C / ⌘ V'],
+                      ['移动图层 1 像素', '方向键'],
+                      ['移动图层 10 像素', 'Shift 方向键'],
+                      ['删除图层', 'Delete'],
+                    ].map(([label, key]) => (
+                      <div className="row" key={label}>
+                        {label}
+                        <kbd>{key}</kbd>
+                      </div>
+                    ))}
+                    <small>Windows 和 Linux 请用 Ctrl 代替 ⌘。</small>
+                  </div>
                 </div>
                 {demo ? (
                   <div className="demo-invite">
@@ -1003,11 +1062,22 @@ export default function Workspace({
               </>
             )}
             <div className="account-row">
-              <button className="account" onClick={() => (demo ? openAuth() : show('account'))}>
-                <Avatar name={me?.name ?? '访客'} illustrated={demo} />
-                <span className="truncate">{me?.name ?? '登录或注册'}</span>
-                <ChevronRight />
-              </button>
+              {me ? (
+                <AccountMenu
+                  sidebar
+                  name={me.name}
+                  password={() => show('password')}
+                  logout={() => {
+                    if (leave()) logout()
+                  }}
+                />
+              ) : (
+                <button className="account" onClick={() => openAuth()}>
+                  <Avatar name="访客" illustrated={demo} />
+                  <span className="truncate">登录或注册</span>
+                  <ChevronRight />
+                </button>
+              )}
               <Appearance />
             </div>
           </aside>
@@ -1161,40 +1231,6 @@ export default function Workspace({
           }}
         />
       )}
-      {modal === 'keys' && (
-        <Modal title="快捷键" close={modalClose}>
-          <div className="key-list">
-            {[
-              ['保存版本', '⌘ S'],
-              ['发送讨论', '⌘ Enter'],
-              ['选择工具 / 框选', 'V / M'],
-              ['平移画布', '空格 + 拖动 / 中键拖动'],
-              ['移到其他画板', '拖到目标画板 / 右键菜单'],
-              ['多选 / 单独选中组内图层', 'Shift / Alt + 单击'],
-              ['全选图层', '⌘ A'],
-              ['组合 / 取消组合', '⌘ G / ⌘ Shift G'],
-              ['列表重命名', 'F2'],
-              ['文本、矩形、图片、图标', 'T / R / I / O'],
-              ['按钮、输入框、热区', 'B / U / H'],
-              ['取消工具或退出当前模式', 'Esc'],
-              ['画板快捷菜单', 'Shift F10'],
-              ['设计时撤销', '⌘ Z'],
-              ['设计时重做', '⌘ Shift Z'],
-              ['创建副本', '⌘ D'],
-              ['复制、粘贴图层', '⌘ C / ⌘ V'],
-              ['移动图层 1 像素', '方向键'],
-              ['移动图层 10 像素', 'Shift 方向键'],
-              ['删除图层', 'Delete'],
-            ].map(([label, key]) => (
-              <div className="row" key={label}>
-                {label}
-                <kbd>{key}</kbd>
-              </div>
-            ))}
-            <small>Windows 和 Linux 请用 Ctrl 代替 ⌘。</small>
-          </div>
-        </Modal>
-      )}
       {(modal === 'share' || modal === 'mcp') && (
         <Modal title={modal === 'share' ? '分享与权限' : '连接 AI'} close={modalClose}>
           {demo ? (
@@ -1245,29 +1281,6 @@ export default function Workspace({
             }}
           />
         </WorkspaceSection>
-      )}
-      {modal === 'rename' && (
-        <Modal title="项目名称" close={modalClose}>
-          <form
-            className="stack"
-            onSubmit={(e) => {
-              e.preventDefault()
-              if (name.trim() !== d.title) change({ title: name.trim() })
-              modalClose()
-            }}
-          >
-            <input
-              aria-label="项目名称"
-              autoFocus
-              value={name}
-              maxLength={100}
-              onChange={(e) => rename(e.target.value)}
-            />
-            <button className="primary" disabled={!name.trim()}>
-              应用到草稿
-            </button>
-          </form>
-        </Modal>
       )}
       {modal === 'save' && (
         <Modal title={'保存为 v' + (d.version + 1)} close={modalClose}>
@@ -1345,40 +1358,7 @@ export default function Workspace({
           />
         </WorkspaceSection>
       )}
-      {modal === 'password' && (
-        <Modal title="修改密码" close={modalClose}>
-          <Password
-            done={() => {
-              show(undefined)
-              window.dispatchEvent(new Event('forma:reauth'))
-            }}
-          />
-        </Modal>
-      )}
-      {modal === 'account' && me && (
-        <Modal title="我的账号" close={modalClose}>
-          <div className="stack">
-            <div className="row">
-              <Avatar name={me.name} />
-              <b className="fill">{me.name}</b>
-            </div>
-            <p className="muted">把用户名提供给项目负责人，即可受邀加入其他项目。</p>
-            <button className="soft" onClick={() => show('password')}>
-              <KeyRound />
-              修改密码
-            </button>
-            <button
-              className="soft danger"
-              onClick={() => {
-                if (leave()) logout()
-              }}
-            >
-              <LogOut />
-              退出登录
-            </button>
-          </div>
-        </Modal>
-      )}
+      {modal === 'password' && <PasswordDialog close={modalClose} />}
     </div>
   )
 }

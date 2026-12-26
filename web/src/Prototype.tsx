@@ -206,6 +206,7 @@ function ToolbarMenu({
 const layerKinds = Object.keys(kinds) as Kind[]
 function Inspect({ model, above, close }: { model: Layer; above: boolean; close: () => void }) {
   const [copied, setCopied] = useState(false)
+  const [manual, setManual] = useState(false)
   const l = { ...defaults[model.type], ...model }
   const rules = {
     left: l.x + 'px',
@@ -223,28 +224,49 @@ function Inspect({ model, above, close }: { model: Layer; above: boolean; close:
     .join('\n')
   return (
     <div className={'fp-measure' + (above ? ' at-top' : '')} aria-label="图层信息">
-      <strong>{kinds[l.type]}</strong>
-      <code title="图层 ID">{l.id}</code>
-      <span>
-        {l.w} × {l.h}
-      </span>
-      {l.size && <span>{l.size} px</span>}
-      {(l.bg || l.color) && <i style={{ background: l.color || l.bg }} />}
-      <Action
-        title="复制样式"
-        action={async () => {
-          try {
-            await navigator.clipboard.writeText(css)
-            setCopied(true)
-            setTimeout(() => setCopied(false), 1800)
-          } catch {
-            prompt('复制以下样式', css)
-          }
-        }}
-        icon={Copy}
-      >
-        {copied ? '已复制' : 'CSS'}
-      </Action>
+      {manual ? (
+        <textarea
+          autoFocus
+          readOnly
+          aria-label="手动复制样式"
+          value={css}
+          rows={3}
+          onFocus={(e) => e.currentTarget.select()}
+          onBlur={() => setManual(false)}
+          onKeyDown={(e) => {
+            if (e.key === 'Escape') {
+              e.preventDefault()
+              e.stopPropagation()
+              setManual(false)
+            }
+          }}
+        />
+      ) : (
+        <>
+          <strong>{kinds[l.type]}</strong>
+          <code title="图层 ID">{l.id}</code>
+          <span>
+            {l.w} × {l.h}
+          </span>
+          {l.size && <span>{l.size} px</span>}
+          {(l.bg || l.color) && <i style={{ background: l.color || l.bg }} />}
+          <Action
+            title="复制样式"
+            action={async () => {
+              try {
+                await navigator.clipboard.writeText(css)
+                setCopied(true)
+                setTimeout(() => setCopied(false), 1800)
+              } catch {
+                setManual(true)
+              }
+            }}
+            icon={Copy}
+          >
+            {copied ? '已复制' : 'CSS'}
+          </Action>
+        </>
+      )}
       <Action title="取消选择" icon={X} action={close} />
     </div>
   )
@@ -263,7 +285,6 @@ export function Prototype(props: PrototypeProps) {
   const [zoom, setZoom] = useState<CanvasZoom>(null)
   const [space, holdSpace] = useState(false)
   const [fitReference, setFitReference] = useState('')
-  const [moving, showDestinations] = useState(false)
   const [pageId, selectPage] = useState(focusPage?.id ?? design.pages[0].id)
   const [selection, setSelection] = useState<string[]>([])
   const anchor = useRef<string | undefined>(undefined)
@@ -578,7 +599,6 @@ export function Prototype(props: PrototypeProps) {
     if (next === 'review') setPreview(new Map())
     setMode(next)
     holdSpace(false)
-    showDestinations(false)
     setConnecting(false)
     setTrial(undefined)
     notify('')
@@ -1294,12 +1314,23 @@ export function Prototype(props: PrototypeProps) {
   ]
   const wireItem = canEdit ? { label: wiring ? '结束连线' : '画板连线', icon: Spline, action: wires } : null
   const moveItem =
-    multiple && items.length
+    multiple && canEdit && items.length
       ? {
           label: '移到其他画板',
           icon: ArrowRightLeft,
           disabled: locked,
-          action: () => showDestinations(true),
+          choices: () =>
+            pages.flatMap((p, i) =>
+              p === page
+                ? []
+                : [
+                    {
+                      label: `${i + 1}. ${p.name}`,
+                      detail: `${p.width} × ${p.height}`,
+                      action: () => transfer(transferLayers(page, p, ids)),
+                    },
+                  ],
+            ),
         }
       : null
   const fullMenu = compact && (editingLayers || (play && viewport.w <= 520))
@@ -1827,33 +1858,6 @@ export function Prototype(props: PrototypeProps) {
           </>
         )}
         {program.panel}
-        {moving && edit && canEdit && items.length > 0 && (
-          <Modal title="移到其他画板" close={() => showDestinations(false)}>
-            <div className="fp-destinations">
-              {design.pages.map(
-                (p, i) =>
-                  p !== page && (
-                    <button
-                      type="button"
-                      className="plain"
-                      key={p.id}
-                      onClick={() => {
-                        showDestinations(false)
-                        transfer(transferLayers(page, p, ids))
-                      }}
-                    >
-                      <span className="truncate">
-                        {i + 1}. {p.name}
-                      </span>
-                      <small>
-                        {p.width} × {p.height}
-                      </small>
-                    </button>
-                  ),
-              )}
-            </div>
-          </Modal>
-        )}
         {menu && !play && (!edit || canEdit) && (
           <Suspense fallback={null}>
             <CanvasMenu
