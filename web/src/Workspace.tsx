@@ -1,7 +1,8 @@
 import { CanvasConflict } from './CanvasConflict'
-import { useEffect, useLayoutEffect, useRef, useState, Fragment, lazy } from 'react'
+import { useEffect, useId, useLayoutEffect, useRef, useState, Fragment, lazy } from 'react'
 import type { WorkspaceView } from './workspaceRoute'
 import {
+  Ellipsis,
   PanelLeft,
   MessagesSquare,
   Share,
@@ -74,6 +75,7 @@ const tabs: [Tab, string, typeof FileText][] = [
   ['doc', '需求文档', FileText],
   ['delivery', '交付', PackageCheck],
 ]
+const phoneToolbarQuery = '(max-width: 479px)'
 const discussionQuery = '(max-width: 1280px)'
 const floatingDiscussion = () => matchMedia(discussionQuery).matches
 
@@ -116,6 +118,15 @@ export default function Workspace({
 }: WorkspaceProps) {
   const demo = !me && !shared
   const WorkspaceTopBarExtra = edition.slots.workspaceTopBarExtra
+  const mobileMenuId = useId()
+  const [phoneToolbar, setPhoneToolbar] = useState(() => matchMedia(phoneToolbarQuery).matches)
+  const [toolsMenu, setToolsMenu] = useState<HTMLDivElement | null>(null)
+  useEffect(() => {
+    const query = matchMedia(phoneToolbarQuery)
+    const update = () => setPhoneToolbar(query.matches)
+    query.addEventListener('change', update)
+    return () => query.removeEventListener('change', update)
+  }, [])
   const [baseline, base] = useState(initial)
   const [d, modify] = useState(initial)
   const [tab, switchTab] = useState<Tab>(landing)
@@ -570,6 +581,13 @@ export default function Workspace({
       }
     }
     const key = (event: KeyboardEvent) => {
+      if (
+        event.defaultPrevented ||
+        (event.key === 'Escape' &&
+          'popover' in HTMLElement.prototype &&
+          document.querySelector('[popover]:popover-open'))
+      )
+        return
       if ((event.metaKey || event.ctrlKey) && event.key === 's') {
         event.preventDefault()
         if (!modal && !document.querySelector('dialog[open]')) openSave()
@@ -601,6 +619,8 @@ export default function Workspace({
       y: anchor.y!,
       number: threads.length + 1,
     })
+  const connectAI = () => requireAccount('mcp')
+  const shareProject = () => requireAccount('share')
   const toggleLeft = () => {
     showLeft(!left)
     if (floatingDiscussion()) showRight(false)
@@ -711,15 +731,44 @@ export default function Workspace({
                   {demo ? '示例' : <CloudCheck />} v{d.version}
                 </button>
               )}
-              <button
-                className="ai-button"
-                aria-label="连接 AI"
-                title="连接 AI 客户端"
-                onClick={() => requireAccount('mcp')}
-              >
-                <Sparkles />
-                <span>连接 AI</span>
-              </button>
+              {phoneToolbar ? (
+                <>
+                  <button
+                    type="button"
+                    className="icon project-menu-toggle"
+                    popoverTarget={mobileMenuId}
+                    title="项目工具"
+                    aria-label="项目工具"
+                  >
+                    <Ellipsis />
+                  </button>
+                  <div
+                    popover="auto"
+                    id={mobileMenuId}
+                    className="mobile-project-menu"
+                    role="group"
+                    aria-label="项目工具"
+                    onClick={(e) => {
+                      if ((e.target as Element).closest('button:enabled')) e.currentTarget.hidePopover()
+                    }}
+                  >
+                    <button type="button" onClick={shareProject}>
+                      <Share />
+                      分享项目
+                    </button>
+                    <button type="button" onClick={connectAI}>
+                      <Sparkles />
+                      连接 AI
+                    </button>
+                    <div ref={setToolsMenu} />
+                  </div>
+                </>
+              ) : (
+                <button className="ai-button" aria-label="连接 AI" title="连接 AI 客户端" onClick={connectAI}>
+                  <Sparkles />
+                  <span>连接 AI</span>
+                </button>
+              )}
               {!immersive && !!members.length && (
                 <button
                   className="people"
@@ -742,6 +791,7 @@ export default function Workspace({
               )}
               {WorkspaceTopBarExtra && (
                 <WorkspaceTopBarExtra
+                  toolsMenu={toolsMenu}
                   detail={d}
                   me={me ?? null}
                   shared={shared}
@@ -750,14 +800,16 @@ export default function Workspace({
                   navigate={navigate}
                 />
               )}
-              <button
-                className="primary share-btn"
-                aria-label="分享项目"
-                title="分享项目"
-                onClick={() => requireAccount('share')}
-              >
-                <Share />
-              </button>
+              {!phoneToolbar && (
+                <button
+                  className="primary share-btn"
+                  aria-label="分享项目"
+                  title="分享项目"
+                  onClick={shareProject}
+                >
+                  <Share />
+                </button>
+              )}
               {!immersive && (
                 <button
                   title="项目讨论"

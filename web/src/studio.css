@@ -473,11 +473,15 @@
     min-height: 44px;
     min-width: 44px;
   }
-  .topbar .tools {
+  .app .topbar .tools {
     gap: 1px;
   }
   .brand-area .side-toggle {
-    width: 32px;
+    width: 44px;
+    height: 44px;
+  }
+  .topbar .brand {
+    justify-content: center;
   }
   .brand-area .side-toggle svg {
     width: 17px;
@@ -1243,5 +1247,44 @@
   }
   .fp-root :is(button, summary) {
     touch-action: manipulation;
+  }
+}
+
+.topbar .mobile-project-menu {
+  position: fixed;
+  inset: 54px 12px auto auto;
+  width: min(240px, 100vw - 24px);
+  max-height: calc(100dvh - 68px);
+  overscroll-behavior: contain;
+  margin: 0;
+  padding: 6px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  box-shadow: var(--float);
+  background: var(--paper);
+  color: var(--ink);
+}
+.topbar .mobile-project-menu button {
+  width: 100%;
+  gap: 12px;
+  padding-inline: 12px;
+  justify-content: flex-start;
+  font-size: 14px;
+  color: inherit;
+}
+.topbar .mobile-project-menu button svg {
+  width: 17px;
+  height: 17px;
+}
+.topbar .mobile-project-menu button:enabled:hover,
+.topbar .project-menu-toggle:has(+ :popover-open) {
+  background: var(--solid);
+}
+@media (max-width: 479px) {
+  .topbar .brand-area {
+    padding: 0 0 0 4px;
+  }
+  .topbar .title-btn {
+    padding-inline: 0;
   }
 }

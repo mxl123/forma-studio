@@ -40,6 +40,8 @@ export type HomeSlotProps = {
 }
 
 export type WorkspaceTopBarSlotProps = {
+  // Optional target for menu buttons only. Keep dialogs and overlays mounted outside it.
+  toolsMenu?: HTMLDivElement | null
   detail: Detail
   me: User | null
   shared: boolean

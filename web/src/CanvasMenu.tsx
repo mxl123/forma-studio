@@ -39,6 +39,8 @@ export function CanvasMenu({ x, y, items, close, trigger, label = '画板快捷�
     const first = menu.querySelector<HTMLButtonElement>('button:enabled') ?? menu
     first.focus({ preventScroll: true })
     function outside(e: Event) {
+      // Zoom scrolls the artboard, but the invoking toolbar stays in place.
+      if (trigger && e.type === 'scroll' && e.target instanceof Element && !e.target.contains(trigger)) return
       if (trigger && (e.type === 'pointerdown' || e.type === 'focusin') && e.composedPath().includes(trigger))
         return
       if (!e.composedPath().includes(menu)) dismiss()

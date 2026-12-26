@@ -789,6 +789,7 @@ export function Prototype(props: PrototypeProps) {
         e.isComposing ||
         !(e.target instanceof HTMLElement) ||
         e.target.closest('input,textarea,select,[contenteditable="true"],dialog,[role="dialog"]') ||
+        ('popover' in HTMLElement.prototype && document.querySelector('[popover]:popover-open')) ||
         document.querySelector('dialog[open],[aria-modal="true"]')
       )
         return
