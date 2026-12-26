@@ -293,7 +293,7 @@ func (e *designEditor) apply(op designOperation) (string, error) {
 	case "update_layer":
 		for key, value := range op.Set {
 			if value == nil {
-				if !oneOf(key, "name locked hidden groupId text color bg size weight radius align src shade link icon behavior visibleWhen effect") {
+				if !oneOf(key, "name locked hidden groupId text color bg size weight radius align src shade link icon behavior visibleWhen effect animation") {
 					return "", fmt.Errorf("不允许删除属性 %.64s", key)
 				}
 				delete(layer, key)

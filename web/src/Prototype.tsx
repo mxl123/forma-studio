@@ -243,6 +243,7 @@ export function Prototype(props: PrototypeProps) {
     props
   const DesignTools = edition.slots.designTools
   const [mode, setMode] = useState<Mode>('review')
+  const [playSession, replay] = useState(0)
   const [tool, setTool] = useState<Tool>('select')
   const [viewport, measure] = useState<Viewport>({ w: 0, h: 0 })
   const [zoom, setZoom] = useState<number | null>(null)
@@ -1132,6 +1133,7 @@ export function Prototype(props: PrototypeProps) {
     requestAnimationFrame(() => center(page.id, 0.5, 0.5, true))
   }
   const restart = () => {
+    replay((n) => n + 1)
     program.reset()
     setTrial(undefined)
     notify('')
@@ -1512,6 +1514,7 @@ export function Prototype(props: PrototypeProps) {
                   </div>
                 )}
                 <Artboard
+                  key={play ? playSession : undefined}
                   page={edit && gesture.preview?.id === p.id ? gesture.preview : p}
                   selection={page === p ? ids : undefined}
                   marquee={edit ? gesture.box : undefined}

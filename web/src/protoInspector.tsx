@@ -456,9 +456,11 @@ export function Inspector(props: PanelProps) {
           onClick={() => showInteractions(true)}
         >
           交互
-          {(props.preview.size > 0 || selected?.behavior || selected?.visibleWhen || selected?.effect) && (
-            <i className="bi-dot" title="已设置交互" />
-          )}
+          {(props.preview.size > 0 ||
+            selected?.behavior ||
+            selected?.visibleWhen ||
+            selected?.effect ||
+            selected?.animation) && <i className="bi-dot" title="已设置交互" />}
         </button>
         {!props.wide && (
           <button

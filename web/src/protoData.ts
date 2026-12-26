@@ -25,6 +25,22 @@ export type Variable = { id: string; name: string; initial: Scalar }
 export type Rule = { from: string; event: string; to: string; guard?: string; set?: Record<string, string> }
 export type Machine = { id: string; name: string; initial: string; states: string[]; rules: Rule[] }
 export type Motion = { kind: 'fade' | 'left' | 'right' | 'up' | 'down' | 'scale'; duration: number }
+export type AnimationFrame = {
+  at: number
+  x: number
+  y: number
+  scale: number
+  rotate: number
+  opacity: number
+}
+export type LayerAnimation = {
+  trigger: 'enter' | 'tap'
+  duration: number
+  delay: number
+  iterations: number
+  easing: 'linear' | 'ease-in' | 'ease-out' | 'ease-in-out'
+  frames: AnimationFrame[]
+}
 export type RequestAction = {
   api: string
   params?: Record<string, string>
@@ -75,6 +91,7 @@ export interface Layer {
   behavior?: Behavior
   visibleWhen?: Visibility
   effect?: Effect
+  animation?: LayerAnimation
   shade?: boolean
 }
 export interface Page {

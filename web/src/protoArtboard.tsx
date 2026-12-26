@@ -2,7 +2,8 @@ import { display, inputValue, invalidInput, type Logic } from './logic'
 import { present, visible, type Playback } from './behavior'
 import { phoneChrome } from './phoneChrome'
 import { assetURL } from './assets'
-import { memo, type CSSProperties } from 'react'
+import { memo, useMemo, type CSSProperties } from 'react'
+import { playLayer } from './layerAnimation'
 import { bounds, members, type Box } from './layerActions'
 import {
   House,
@@ -184,8 +185,20 @@ const Visual = memo(function Visual({
       l.align === 'right' ? 'flex-end' : l.align === 'center' || l.type === 'icon' ? 'center' : 'flex-start',
   }
   const Glyph = icons[l.icon as keyof typeof icons] ?? Heart
+  // A stable ref starts only on entry or when a conditional layer reappears.
+  // Animate the hit area and the visual together, in artboard coordinates.
+  const entry = mode === 'play' && model.animation?.trigger === 'enter' ? model.animation : undefined
+  const onEntry = useMemo(
+    () =>
+      entry
+        ? (node: HTMLDivElement | null) => {
+            if (node?.parentElement) return playLayer(node.parentElement, entry)
+          }
+        : undefined,
+    [entry],
+  )
   return (
-    <div className={'fp-visual fp-' + l.type} style={style}>
+    <div ref={onEntry} className={'fp-visual fp-' + l.type} style={style}>
       {l.type === 'image' ? (
         <>
           {l.src && <img alt={l.text || ''} draggable={false} src={assetURL(l.src)} />}
@@ -284,7 +297,8 @@ export function Artboard(props: BoardProps) {
               : behavior.text !== undefined
                 ? { ...view.layer, text: behavior.text }
                 : view.layer
-            const interactive = view.interactive || behavior.interactive
+            const action = view.interactive || behavior.interactive
+            const interactive = action || l.animation?.trigger === 'tap'
             const actionable = play && interactive
             const disabled = !!view.disabled || !behavior.enabled || busy
             const binding = l.effect?.bind
@@ -327,8 +341,10 @@ export function Artboard(props: BoardProps) {
                   }
                 }}
                 onClick={(e) => {
-                  if (actionable && !busy && behavior.enabled) trigger(l)
-                  else if (tool === 'select' && !play) {
+                  if (actionable && !busy && behavior.enabled) {
+                    if (!disabled && l.animation?.trigger === 'tap') playLayer(e.currentTarget, l.animation)
+                    if (action) trigger(l)
+                  } else if (tool === 'select' && !play) {
                     e.stopPropagation()
                     if (!edit) choose(l.id)
                   }

@@ -27,6 +27,7 @@ import {
 } from './protoData'
 import { Modal } from './ui'
 import { LogicEditor, MotionControl } from './LogicEditor'
+import { LayerAnimationControl } from './LayerAnimationControl'
 import './behavior-inspector.css'
 
 type Props = {
@@ -293,6 +294,7 @@ function LayerBehavior({ design, page, model, changeLayer, states }: LayerProps 
       </div>
       <JumpControl {...{ model, page, design, changeLayer }} />
       <MotionControl model={model} changeLayer={changeLayer} />
+      {model.type !== 'hotspot' && <LayerAnimationControl {...{ design, page, model, changeLayer }} />}
       {model.effect?.bind && <small>已绑定输入。解除后才能设置跳转和选择组行为。</small>}
       {!model.link && !model.effect?.bind && design.pages.length > 1 && (
         <small>也可以点击「连线」，将图层边缘的闪电拖到目标画板。</small>

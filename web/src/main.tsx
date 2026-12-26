@@ -13,7 +13,7 @@ import {
   type User,
   type Tab,
 } from './core'
-import { makePrototype } from './protoData'
+import { travelDesign } from './travelExample'
 import { invitationDesign, invitationDoc } from './invitation'
 import { Logo, Loading, Modal, Notice } from './ui'
 import { Auth, Create } from './Account'
@@ -51,7 +51,7 @@ const travelExample: Detail = {
   author: '林远',
   updatedAt: new Date().toISOString(),
   document: sampleDoc,
-  design: makePrototype('app'),
+  design: travelDesign(),
 }
 const examples: Detail[] = [example, travelExample]
 function App() {

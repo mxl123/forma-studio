@@ -117,7 +117,7 @@ func (c mcpCall) inspectPrototype(ctx context.Context, raw json.RawMessage, page
 			behavior, _ := layer["behavior"].(mcpObject)
 			visibility, _ := layer["visibleWhen"].(mcpObject)
 			effect, _ := layer["effect"].(mcpObject)
-			if behavior == nil && visibility == nil && effect == nil {
+			if behavior == nil && visibility == nil && effect == nil && layer["animation"] == nil {
 				continue
 			}
 			lid := str(layer["id"])
@@ -152,7 +152,7 @@ func (c mcpCall) inspectPrototype(ctx context.Context, raw json.RawMessage, page
 				continue
 			}
 			binding := mcpObject{"pageId": id, "layerId": lid}
-			for _, key := range []string{"behavior", "visibleWhen", "effect", "link", "name", "groupId", "locked", "hidden"} {
+			for _, key := range []string{"behavior", "visibleWhen", "effect", "animation", "link", "name", "groupId", "locked", "hidden"} {
 				if value, ok := layer[key]; ok && value != "" {
 					binding[key] = value
 				}
@@ -171,6 +171,9 @@ func (c mcpCall) inspectPrototype(ctx context.Context, raw json.RawMessage, page
 		}
 	}
 	report := mcpObject{"entryPageId": entry, "pageCount": len(pages), "layerCount": total}
+	if design["guide"] != nil {
+		report["guide"] = design["guide"]
+	}
 	list := []mcpObject{}
 	issues := []designIssue{}
 	count := 0
@@ -233,7 +236,7 @@ func (c mcpCall) inspectPrototype(ctx context.Context, raw json.RawMessage, page
 			continue
 		}
 		elements := p["elements"].([]any)
-		hidden, locked := 0, 0
+		hidden, locked, animated := 0, 0, 0
 		layerGroups := map[string][]string{}
 		for _, el := range elements {
 			layer := el.(mcpObject)
@@ -242,6 +245,9 @@ func (c mcpCall) inspectPrototype(ctx context.Context, raw json.RawMessage, page
 			}
 			if layer["locked"] == true {
 				locked++
+			}
+			if layer["animation"] != nil {
+				animated++
 			}
 			if group := str(layer["groupId"]); pageID != "" && group != "" {
 				layerGroups[group] = append(layerGroups[group], str(layer["id"]))
@@ -252,7 +258,7 @@ func (c mcpCall) inspectPrototype(ctx context.Context, raw json.RawMessage, page
 		}
 		list = append(list, mcpObject{
 			"pageId": id, "name": p["name"], "device": p["device"], "reachable": reached[id], "targets": routes[id],
-			"layerCount": len(elements), "hiddenLayerCount": hidden, "lockedLayerCount": locked,
+			"layerCount": len(elements), "hiddenLayerCount": hidden, "lockedLayerCount": locked, "animatedLayerCount": animated,
 		})
 		if len(elements) == hidden {
 			add("empty_page", id, "", "", "该页没有可见内容")
@@ -304,7 +310,8 @@ func (c mcpCall) inspectPrototype(ctx context.Context, raw json.RawMessage, page
 			if layer["hidden"] == true {
 				continue
 			}
-			active := link != "" || behaviorAction(behavior["kind"]) || request != nil || effect["machine"] != nil || len(set) > 0
+			motion, _ := layer["animation"].(mcpObject)
+			active := motion["trigger"] == "tap" || link != "" || behaviorAction(behavior["kind"]) || request != nil || effect["machine"] != nil || len(set) > 0
 			if !active && layer["type"] == "hotspot" {
 				add("inactive_hotspot", id, lid, "", "透明热区没有点击行为或跳转目标")
 			}

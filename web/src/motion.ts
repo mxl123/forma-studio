@@ -26,6 +26,7 @@ export function captureMotion(stage: HTMLElement | null, motion?: Motion) {
     const runs: Animation[] = []
     const stale: HTMLElement[] = []
     function animate(el: HTMLElement, out: boolean, full = false) {
+      if (!out && !full && el.getAnimations?.().some((a) => a.id === 'forma-layer')) return
       const frames = [
         {
           opacity: 0,

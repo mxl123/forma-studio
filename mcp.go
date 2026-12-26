@@ -121,7 +121,7 @@ type mcpUpdate struct {
 	Summary     string    `json:"summary" jsonschema:"Describe the change in 1 to 500 characters"`
 	Title       *string   `json:"title,omitempty" jsonschema:"New project title"`
 	Document    *string   `json:"document,omitempty" jsonschema:"Complete replacement Markdown. Empty string clears it."`
-	Design      mcpObject `json:"design,omitempty" jsonschema:"Complete replacement including pages, groups, variables and machines. See design_schema. Keep forma-image references unchanged."`
+	Design      mcpObject `json:"design,omitempty" jsonschema:"Complete replacement including pages, guide, groups, variables, machines and layer animations. See design_schema. Keep forma-image references unchanged."`
 	Page        mcpObject `json:"page,omitempty" jsonschema:"Replace only one existing complete page by id. Do not combine with design."`
 }
 

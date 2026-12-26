@@ -66,7 +66,16 @@ export function revealPosition(view: Viewport, page: Page, scale: number) {
     const x = (view.w * percent) / 100
     if (x < 26 || x + 26 > view.w) return false
     return !page.elements.some((layer) => {
-      if (layer.hidden || !(layer.link || layer.behavior || layer.effect || layer.type === 'input'))
+      if (
+        layer.hidden ||
+        !(
+          layer.link ||
+          layer.behavior ||
+          layer.effect ||
+          layer.animation?.trigger === 'tap' ||
+          layer.type === 'input'
+        )
+      )
         return false
       const start = left + layer.x * scale
       return start < x + 26 && start + layer.w * scale > x - 26 && top + layer.y * scale < 44

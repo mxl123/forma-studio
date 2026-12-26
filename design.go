@@ -124,6 +124,8 @@ func validateDesignAt(raw json.RawMessage, baseVersion int) error {
 					_, ok = v.(bool)
 				case "link":
 					ok = ids[str(v)] || v == ""
+				case "animation":
+					ok = validLayerAnimation(v, str(e["type"]))
 				case "behavior":
 					if err := groups.bind(id, v); err != nil {
 						return fmt.Errorf("%s/%s 的 behavior 无效，%w", p["id"], id, err)

@@ -26,6 +26,7 @@ const conditionNames: Record<Visibility['condition'], string> = {
   filled: '已选择至少一项',
 }
 const labels: Record<string, string> = {
+  animation: '图层动画',
   name: '页面名称',
   hidden: '隐藏',
   locked: '锁定',
@@ -180,6 +181,7 @@ export function conflictPreview(text: string, other: string) {
 const describe = (value: unknown, design: Design, path: string) => {
   if (path === '/guide') return guideSummary(value as Design['guide'], true)
   if (value === undefined) return '已移除'
+  if (path.endsWith('/animation')) return JSON.stringify(value)
   const [, collection, , key] = path.split('/')
   if (collection === 'variables') {
     if (key === 'initial') return initial(value)
@@ -314,7 +316,8 @@ export function mergeCanvas(
     }
     // Each binding or visibility rule is atomic. Mixing its group and value
     // across edits could silently select or test a different option.
-    if (/^\/pages\/[^/]+\/elements\/[^/]+\/(behavior|visibleWhen)$/.test(path)) return conflict(path, a, b)
+    if (/^\/pages\/[^/]+\/elements\/[^/]+\/(behavior|visibleWhen|animation)$/.test(path))
+      return conflict(path, a, b)
     if (Array.isArray(o) && Array.isArray(a) && Array.isArray(b)) {
       const [x, y, z] = [o, a, b].map((entries) => new Map<string, Item>(entries.map((v) => [v.id, v])))
       const items = new Map<string, unknown>()

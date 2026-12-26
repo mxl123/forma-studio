@@ -1,0 +1,174 @@
+.anim-editor {
+  display: grid;
+  grid-template-columns: minmax(0, 0.86fr) minmax(0, 1.14fr);
+  align-items: start;
+  gap: 22px;
+}
+.anim-preview,
+.anim-controls {
+  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+.anim-preview {
+  position: sticky;
+  top: 0;
+  gap: 7px;
+}
+.anim-preview .anim-stage {
+  align-items: center;
+  justify-content: center;
+  padding: 12px;
+  border-radius: 12px;
+  background:
+    radial-gradient(circle, var(--dot) 0.8px, transparent 1px) 0 0/16px 16px,
+    var(--canvas);
+  height: clamp(180px, calc(88dvh - 225px), 410px);
+}
+.anim-stage .fp-sheet {
+  box-shadow:
+    0 0 0 1px var(--line),
+    0 2px 4px #0001;
+}
+.anim-transport,
+.anim-heading,
+.anim-stops {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.anim-transport button {
+  padding: 0;
+  width: 38px;
+  flex: none;
+}
+.anim-transport input[type='range'] {
+  min-width: 44px;
+  width: 100%;
+  padding: 0;
+  accent-color: var(--blue2);
+  margin: 0;
+  cursor: ew-resize;
+}
+.anim-transport output {
+  font-variant-numeric: tabular-nums;
+  color: var(--secondary);
+  font-size: 12px;
+  white-space: nowrap;
+}
+.anim-editor small {
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--secondary);
+}
+.anim-grid,
+.anim-pair,
+.anim-presets {
+  display: grid;
+  gap: 9px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.anim-presets {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 5px;
+}
+.anim-pair {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.anim-editor label {
+  font-size: 13px;
+  min-width: 0;
+  color: var(--secondary);
+}
+.anim-editor label :is(input, select) {
+  min-width: 0;
+  width: 100%;
+  font-size: 14px;
+  height: 36px;
+  padding: 0 8px;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+.anim-editor label input:disabled {
+  color: var(--dim);
+  opacity: 1;
+  cursor: default;
+}
+.anim-heading {
+  border-top: 1px solid var(--line);
+  padding-top: 10px;
+  gap: 5px;
+}
+.anim-heading strong {
+  margin-right: auto;
+  font-size: 14px;
+}
+.anim-heading button,
+.anim-presets button,
+.anim-stops button {
+  padding: 0 7px;
+  font-size: 13px;
+  min-height: 34px;
+}
+.anim-stops {
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.anim-stops button {
+  border: 1px solid var(--line);
+  min-width: 47px;
+  font-variant-numeric: tabular-nums;
+}
+.anim-stops button[aria-pressed='true'] {
+  border-color: var(--blue);
+  color: var(--blue);
+  background: var(--tint);
+}
+.anim-buttons .plain {
+  margin-right: auto;
+}
+@media (pointer: coarse), (max-width: 690px) {
+  .anim-editor :is(button, select, input),
+  .anim-buttons button {
+    min-height: 44px;
+  }
+  .anim-heading button {
+    min-width: 44px;
+  }
+}
+@media (max-width: 760px) {
+  .anim-editor {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+  }
+  .anim-preview {
+    position: static;
+  }
+  .anim-preview .anim-stage {
+    height: clamp(148px, 34dvh, 322px);
+  }
+  .anim-editor label :is(input, select) {
+    font-size: 16px;
+  }
+}
+@media (max-width: 430px) {
+  .anim-presets {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .anim-pair {
+    grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+  }
+  .anim-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .anim-buttons {
+    gap: 4px;
+  }
+  .anim-buttons button {
+    padding: 0 9px;
+  }
+  .anim-buttons .plain {
+    padding: 0;
+  }
+}

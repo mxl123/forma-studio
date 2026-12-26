@@ -73,8 +73,40 @@
 | link | 点击后跳转的页面 ID，演示模式生效，空值请省略该字段 |
 | behavior | 选择组绑定，可与 link 共存，见下表 |
 | visibleWhen | 仅在条件成立时显示图层，可独立使用，也可与 behavior、link 同时使用 |
+| animation | 图层进入、显示或点击时播放的有限关键帧动画，见下节 |
 | effect | 绑定变量、计算文案和条件、触发状态机、调用已配置的接口或设置转场 |
 | icon | House Compass Search Map MapPin Heart Bookmark User CircleUser Clock Calendar CalendarDays Sun Cloud Camera Image Star Plane Coffee ShoppingBag ShoppingCart Gift Bike Car Building2 Globe Bell Mail MessageCircle Settings Menu ChevronLeft ChevronRight ArrowLeft ArrowRight ArrowUpRight X Plus Check Share SquarePen Ellipsis Sparkles Eye Lock Play |
+
+## 图层关键帧
+
+`animation` 和 `effect.transition` 可以独立使用。前者作用于一个图层，后者针对画板跳转或交互引起的显示变化。例如让标题延迟 120 毫秒出现，先略微放大再回到原尺寸，可在 `apply_design` 的 `operations` 中使用以下操作。
+
+```json
+{
+  "op": "update_layer",
+  "pageId": "home",
+  "layerId": "title",
+  "set": {
+    "animation": {
+      "trigger": "enter",
+      "duration": 520,
+      "delay": 120,
+      "iterations": 1,
+      "easing": "ease-out",
+      "frames": [
+        { "at": 0, "x": 0, "y": 16, "scale": 80, "rotate": -8, "opacity": 0 },
+        { "at": 75, "x": 0, "y": 0, "scale": 106, "rotate": 2, "opacity": 100 },
+        { "at": 100, "x": 0, "y": 0, "scale": 100, "rotate": 0, "opacity": 100 }
+      ]
+    }
+  }
+}
+```
+
+- 所示字段全部必填，数字均为整数。`enter` 用于进入画板和条件满足后重新出现，`tap` 用于点击或键盘激活。点击跳转照常执行，无须等动画结束。热区不支持动画，输入框只支持入场。
+- 每次时长为 160–10000 毫秒，起始延迟为 0–5000 毫秒，播放 1–3 次。每段缓动可取 `linear`、`ease-in`、`ease-out` 或 `ease-in-out`，整条轨道采用同一曲线。
+- 关键帧为 2–12 个。`at` 是时间百分比，首尾为 0 和 100，必须递增。`x`、`y` 是相对设计坐标的位移，各限 ±3000 像素。缩放为 1–300%，旋转为 ±1080 度，不透明度为 0–100%。末帧必须和示例的末帧相同，最终位置、大小和可见性由设计稿决定。
+- 将 `set.animation` 设为 `null` 可移除动画。多人同时调整同一条轨道时，按完整轨道处理冲突。`inspect_design` 的页面摘要提供 `animatedLayerCount`。网页与离线演示都遵循系统的减少动态效果设置。
 
 ## 组织图层
 

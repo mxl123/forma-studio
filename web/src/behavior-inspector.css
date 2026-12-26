@@ -251,3 +251,8 @@
     padding-inline: 8px;
   }
 }
+
+.fp-inspector .fp-block .frame-launch {
+  margin: 0;
+  width: 100%;
+}
