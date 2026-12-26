@@ -53,3 +53,26 @@ export function guideSummary(guide?: DesignGuide, detail = false) {
   const label = guide.versionId ? 'Figma 稿 · 已指定版本' : 'Figma 稿 · 跟随文件更新'
   return detail ? label + '\n' + figmaURL(guide) : label
 }
+
+export function guideChange(before?: DesignGuide, after?: DesignGuide) {
+  if (before?.kind === 'figma' && after?.kind === 'figma') {
+    const changes = []
+    if (before.fileKey !== after.fileKey) changes.push('更换 Figma 文件')
+    if (before.nodeId !== after.nodeId)
+      changes.push(
+        '画框从「' + (before.nodeId ?? '整个文件') + '」改为「' + (after.nodeId ?? '整个文件') + '」',
+      )
+    if (before.versionId !== after.versionId)
+      changes.push(
+        'Figma 版本从「' +
+          (before.versionId ?? '跟随更新') +
+          '」改为「' +
+          (after.versionId ?? '跟随更新') +
+          '」',
+      )
+    return changes.join('，')
+  }
+  const from = guideSummary(before),
+    to = guideSummary(after)
+  return from === to ? '' : '交付依据从「' + from + '」变更为「' + to + '」'
+}

@@ -1212,7 +1212,6 @@ export default function Workspace({
       {modal === 'guide' && !shared && (
         <WorkspaceSection key="guide">
           <DesignGuideDialog
-            key={JSON.stringify([baseline.version, d.design.guide])}
             baseline={baseline}
             initial={d.design.guide}
             demo={demo}

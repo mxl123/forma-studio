@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { figmaGuide, figmaURL, guideSummary } from './designGuide.ts'
+import { figmaGuide, figmaURL, guideSummary, guideChange } from './designGuide.ts'
 import { conflictLabel, mergeCanvas } from './canvasMerge.ts'
 import { canvasBytes } from './canvasBytes.ts'
 
@@ -47,4 +47,15 @@ test('independent artwork edits retain the design guide, conflicting file choice
   const rename = { ...base, pages: [{ ...pages[0], name: '主页' }] }
   assert.deepEqual(mergeCanvas(base, ui, rename).design, { ...rename, guide: ui.guide })
   assert.equal(canvasBytes(ui), Buffer.byteLength(JSON.stringify(ui)))
+})
+
+test('version history distinguishes two pinned files and changes within the same Figma file', () => {
+  const a = { kind: 'figma', fileKey: 'FileA12', nodeId: '12-3', versionId: '973' }
+  assert.equal(guideChange(a, { ...a }), '')
+  assert.equal(guideChange(a, { ...a, fileKey: 'FileB89' }), '更换 Figma 文件')
+  assert.match(guideChange(a, { ...a, nodeId: '14-5' }), /12-3.*14-5/)
+  assert.match(guideChange(a, { ...a, versionId: '984' }), /973.*984/)
+  assert.match(guideChange(a, { ...a, versionId: undefined }), /973.*跟随更新/)
+  assert.equal(guideChange(), '')
+  assert.match(guideChange(undefined, { kind: 'ui', sourceVersion: 2 }), /UI 稿.*v2/)
 })

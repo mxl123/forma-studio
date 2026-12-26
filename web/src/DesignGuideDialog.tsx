@@ -9,9 +9,9 @@ import './design-guide.css'
 
 type Choice = 'prototype' | DesignGuide['kind']
 const choices = [
-  ['prototype', '直接按原型开发', '适合已有组件规范，或无须另做视觉稿的项目。'],
-  ['ui', '在 Forma 制作 UI 稿', '沿用当前画板、交互和批注，保留原型版本供对照。'],
-  ['figma', '关联 Figma 设计稿', '按 Figma 实现视觉，按 Forma 验收需求和交互。'],
+  ['prototype', '直接按原型开发', '沿用现有规范，无需另做 UI 稿。'],
+  ['ui', '在 Forma 制作 UI 稿', '沿用画板和交互，保留原型对照。'],
+  ['figma', '关联 Figma 设计稿', '视觉看 Figma，交互看 Forma。'],
 ] as const
 
 type Props = {
@@ -39,6 +39,9 @@ export function DesignGuideDialog({
   save,
   apply,
 }: Props) {
+  const [opening] = useState({ version: baseline.version, guide: initial })
+  const stale = baseline.version !== opening.version || !equalDesign(initial, opening.guide)
+  const destination = useRef<HTMLDivElement>(null)
   const [choice, select] = useState<Choice>(initial?.kind ?? 'prototype')
   const [link, input] = useState(initial?.kind === 'figma' ? figmaURL(initial) : '')
   const [busy, wait] = useState(false)
@@ -62,6 +65,13 @@ export function DesignGuideDialog({
       : external
   const changed = !equalDesign(next, initial)
   const invalid = choice === 'figma' && !external
+  const canApply = editable && (changed || invalid || choice === 'ui')
+  function choose(next: Choice) {
+    select(next)
+    report('')
+    if (next === 'figma')
+      requestAnimationFrame(() => destination.current?.scrollIntoView({ block: 'nearest' }))
+  }
 
   async function viewSource() {
     if (!source || busy) return
@@ -92,7 +102,7 @@ export function DesignGuideDialog({
                   name="guide-kind"
                   value={key}
                   checked={choice === key}
-                  onChange={() => select(key)}
+                  onChange={() => choose(key)}
                 />
                 <span>
                   <strong>{label}</strong>
@@ -106,7 +116,7 @@ export function DesignGuideDialog({
         )}
         {choice === 'ui' &&
           (source ? (
-            <button className="soft" disabled={busy} onClick={viewSource}>
+            <button className="soft" disabled={busy || stale} onClick={viewSource}>
               <FileClock />
               对照原型 v{source} 与 UI 稿
             </button>
@@ -120,7 +130,7 @@ export function DesignGuideDialog({
             <p className="muted">此稿来自其他项目，本项目没有对应的原型版本。</p>
           ))}
         {choice === 'figma' && (
-          <div className="guide-figma">
+          <div className="guide-figma" ref={destination}>
             {editable && (
               <label>
                 Figma 文件或画框链接
@@ -144,28 +154,32 @@ export function DesignGuideDialog({
                 <small>
                   {external.versionId
                     ? '已指定 Figma 版本 ' + external.versionId
-                    : '此链接随文件更新。定稿时建议粘贴版本历史里的链接。'}
+                    : '链接会随文件更新，定稿时请关联历史版本。'}
                 </small>
               </>
             ) : (
               link && <Notice>请输入 figma.com 的设计文件链接，检查画框和版本编号。</Notice>
             )}
-            <small>项目和分享页的读者都能看到链接。查看设计仍需 Figma 权限。</small>
+            <small>项目和分享页会显示链接，查看设计仍需 Figma 权限。</small>
           </div>
         )}
         {changed && initial && choice !== initial.kind && (
           <small>切换依据会保留当前画板和历史版本，不会还原画面。</small>
         )}
-        {blocked && editable && <Notice>请等待同步完成，或先处理协作冲突。</Notice>}
+        {stale && editable ? (
+          <Notice>协作者已更改版本或交付依据。请保留需要的链接，重新打开后核对。</Notice>
+        ) : (
+          blocked && editable && <Notice>请等待同步完成，或先处理协作冲突。</Notice>
+        )}
         <Notice>{error}</Notice>
         <div className="actions">
           <button className="soft" onClick={close}>
-            {editable ? '取消' : '关闭'}
+            {canApply ? '取消' : '关闭'}
           </button>
-          {editable && (
+          {canApply && (
             <button
               className="primary"
-              disabled={blocked || invalid || busy || (!changed && choice !== 'ui')}
+              disabled={blocked || invalid || busy || stale}
               onClick={() => (unsaved ? save() : apply(next))}
             >
               {unsaved

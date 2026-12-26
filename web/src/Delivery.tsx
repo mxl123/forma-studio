@@ -37,7 +37,7 @@ import { Article } from './Document'
 import { mergeDraft, exportData } from './revisions'
 import { Prototype } from './Prototype'
 import { GuideComparison } from './GuideComparison'
-import { figmaURL, guideSummary } from './designGuide'
+import { figmaURL, guideSummary, guideChange } from './designGuide'
 import './handoff.css'
 
 export async function exportProject(d: Detail, dirty = false) {
@@ -469,10 +469,8 @@ function ReviewBody({ past, now, restore, thread, number, comparePage }: ReviewP
       return type && type + '页面「' + (b ?? a)?.name + '」'
     })
     .filter(Boolean)
-  if (!equalDesign(past.design.guide, now.design.guide))
-    changes.push(
-      '交付依据从「' + guideSummary(past.design.guide) + '」变更为「' + guideSummary(now.design.guide) + '」',
-    )
+  const basis = guideChange(past.design.guide, now.design.guide)
+  if (basis) changes.push(basis)
   for (const [field, label] of [
     ['groups', '选择组'],
     ['variables', '变量'],
