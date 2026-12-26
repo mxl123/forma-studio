@@ -48,7 +48,7 @@ export function useCanvasFullscreen(notify: (message: string) => void) {
     // Apps already have their own window and might not expose Fullscreen.
     if (stage) setFocus(true)
     const standalone = stage && installed(window)
-    const success = !standalone && (await requestScreen(el))
+    const success = await requestScreen(el)
     if (id !== request.current || root.current !== el || !wanted.current) {
       if (success && (!wanted.current || root.current !== el)) await exitScreen(el)
       return
@@ -58,8 +58,7 @@ export function useCanvasFullscreen(notify: (message: string) => void) {
       setFocus(false)
     } else {
       setFocus(true)
-      if (!standalone)
-        notify(stage ? '已铺满浏览器窗口，轻点空白处显示工具' : '浏览器未允许全屏，已铺满当前窗口')
+      if (!standalone) notify(stage ? '窗口演示 · 轻点空白处显示工具' : '浏览器未允许全屏，已铺满当前窗口')
     }
   }
 

@@ -71,6 +71,13 @@
 
 连线操作参考[墨刀的组件交互](https://modao.cc/hc/articles/334)和[页面交互](https://modao.cc/hc/articles/353)。全屏按钮使用浏览器的 [Fullscreen API](https://developer.mozilla.org/zh-CN/docs/Web/API/Fullscreen_API)。浏览器拒绝请求时会铺满当前窗口并说明原因。「适配画布」只调整画板缩放与位置。
 
+## 手机演示
+
+1. 在原型或设计画布轻点「演示原型」或「演示此页」。触屏设备在 1366 像素及以下宽度会在本次手势内[申请全屏](https://developer.mozilla.org/zh-CN/docs/Web/API/Element/requestFullscreen)。桌面仍需主动点「全屏」。
+2. 演示采用安全区域内的最大等比尺寸，隐藏模拟机框、模拟状态栏与手势条。长宽比不同时保留空白，避免裁掉按钮。点可操作的图层会直接触发原型动作。轻点空白处或顶部「…」可从底边唤出工具，不影响当前输入和演示步骤。
+3. 「上一步」回到上个交互页面。点左侧箭头返回原来的设计或评审。用系统手势退出全屏后仍停在演示中。如果从已全屏的工作区开始演示，返回时保留原有的全屏状态。
+4. 浏览器拒绝请求或不支持普通网页全屏时，使用当前窗口演示。系统状态栏、地址栏与导航条由设备决定。iPhone 可在 Safari 中选择[添加到主屏幕并作为网页 App 打开](https://support.apple.com/zh-cn/guide/iphone/iphea86e5236/27/ios/27)。主屏幕入口从站点首页启动，不保存具体的分享地址。可能需要重新登录打开项目。该入口不提供离线缓存。
+
 ## 让 AI 和人修改同一份规则
 
 AI 通过 [MCP](mcp.md) 读取 `design_schema` 和 `read_project`。在 `apply_design` 中设置 `groups`、图层 `behavior`、`visibleWhen` 和 `link`。省略 `groups` 会保留所有已定义的组。先预检，再显式提交，最后用 `inspect_design` 检查绑定、悬空引用和跳转。完整字段见[原型契约](design.md)。
@@ -89,7 +96,7 @@ AI 通过 [MCP](mcp.md) 读取 `design_schema` 和 `read_project`。在 `apply_d
 
 ![在画板上预览预约冲突](rooms-preview.png)
 
-演示时点顶部的「查看运行状态」，检查变量、状态机和最近一次请求结果。多人编辑时，协作者改动原型将重置这次演示。不同人的输入不会互相覆盖。用[研讨室联调示例](rooms.md)验证真实服务拒绝、重新查询和取消。
+演示时点工具栏的「查看运行状态」，检查变量、状态机和最近一次请求结果。多人编辑时，协作者改动原型将重置这次演示。不同人的输入不会互相覆盖。用[研讨室联调示例](rooms.md)验证真实服务拒绝、重新查询和取消。
 
 AI 可以用 `apply_design` 一次提交顶层 `variables`、`machines` 和图层 `effect`。在 `inspect_design` 中检查变量类型、状态机可达性、接口标识与页面连线。预检不会发送请求。需要调用接口时，打开工作台核对请求参数并手动确认。
 

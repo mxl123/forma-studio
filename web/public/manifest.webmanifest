@@ -1,0 +1,12 @@
+{
+  "id": "/",
+  "name": "Forma 原型协作",
+  "short_name": "Forma",
+  "lang": "zh-CN",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "icons": [
+    { "src": "/mark.svg", "type": "image/svg+xml", "sizes": "any" }
+  ]
+}

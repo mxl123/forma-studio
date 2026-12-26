@@ -16,6 +16,7 @@ import {
 import {
   ChevronLeft,
   ChevronDown,
+  Info,
   BringToFront,
   Group,
   Ungroup,
@@ -1119,7 +1120,7 @@ export function Prototype(props: PrototypeProps) {
     return options
   }
   const fullscreenItem = {
-    label: screen.focus ? '退出窗口铺满' : screen.active ? '退出全屏' : '全屏',
+    label: screen.focus ? '恢复工具栏' : screen.active ? '退出全屏' : '全屏',
     icon: screen.active ? Minimize : Maximize,
     action: () => screen.toggle(play),
   }
@@ -1342,6 +1343,16 @@ export function Prototype(props: PrototypeProps) {
                       ]),
                   ...(fullMenu && !presenting ? [null, ...zoomItems] : []),
                   null,
+                  presenting && screen.focus
+                    ? {
+                        label: '怎样隐藏地址栏',
+                        icon: Info,
+                        action: () => {
+                          screen.setTools(false)
+                          notify('浏览器限制了全屏。可将站点添加到主屏幕，作为网页 App 打开。')
+                        },
+                      }
+                    : null,
                   fullscreenItem,
                 ]}
               />
