@@ -1,5 +1,6 @@
-import { api, ApiError, download, type Detail } from './core'
-import { uuid } from './uuid'
+import { api, ApiError, download, type Detail } from './core.ts'
+import { uuid } from './uuid.ts'
+import { workspaceRoute } from './workspaceRoute.ts'
 
 const temporary = new Map<string, string>()
 const pathPattern = /^\/api\/projects\/([\w-]{1,64})\/assets\/([\w-]{1,64})$/
@@ -14,10 +15,10 @@ export function assetURL(src?: string) {
     return src
   const m = pathPattern.exec(src)
   if (!m) return
-  const share = /^#share\/([\w-]+)$/.exec(location.hash)
-  if (share) return '/api/shared/' + share[1] + '/assets/' + m[2]
+  const workspace = workspaceRoute(location.hash)
+  if (workspace?.route === 'share') return '/api/shared/' + workspace.code + '/assets/' + m[2]
   if (m[1] === 'sample') return temporary.get(src)
-  if (location.hash !== '#project/' + m[1]) return
+  if (workspace?.route !== 'project' || workspace.code !== m[1]) return
   return src
 }
 
