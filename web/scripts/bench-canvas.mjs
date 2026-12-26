@@ -49,8 +49,9 @@ function measure(base, fn, count) {
   let sink = 0
   const start = performance.now()
   for (let i = 0; i < count; i++) {
+    const previous = d
     d = move(d, i)
-    sink += fn(d)
+    sink += fn(d, previous)
   }
   return { us: ((performance.now() - start) * 1000) / count, sink }
 }

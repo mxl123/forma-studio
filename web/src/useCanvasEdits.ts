@@ -24,7 +24,7 @@ export function useCanvasEdits(
   }, [design, external, allowed])
   function save(next: Design, key?: string, navigation?: PageNavigation) {
     if (!allowed) return false
-    if (canvasBytes(next) > 6 * 1024 * 1024) {
+    if (canvasBytes(next, design) > 6 * 1024 * 1024) {
       notify('原型已超过 6 MiB，请减少图片或页面数量。')
       return false
     }

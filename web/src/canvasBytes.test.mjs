@@ -27,14 +27,22 @@ test('sizing handles independent edits, undo, moves and replacement of a rule', 
   check({ pages: [first] })
   const a = { ...first, elements: [{ ...text, effect: { show: 'true' } }, other] }
   check({ pages: [a, second] })
-  check({ pages: [{ ...a, elements: [other] }, { ...second, elements: [a.elements[0]] }] })
+  check({
+    pages: [
+      { ...a, elements: [other] },
+      { ...second, elements: [a.elements[0]] },
+    ],
+  })
   check({ pages: [first, second] })
 })
 
 test('the 6 MiB boundary is inclusive after a single-layer edit', () => {
   const limit = 6 * 1024 * 1024
   const pages = Array.from({ length: 5 }, (_, p) =>
-    page('p' + p, Array.from({ length: 300 }, (_, i) => layer('l' + i, ''))),
+    page(
+      'p' + p,
+      Array.from({ length: 300 }, (_, i) => layer('l' + i, '')),
+    ),
   )
   const room = limit - new Blob([JSON.stringify({ pages })]).size
   const even = Math.floor(room / 1500)
@@ -52,9 +60,7 @@ test('the 6 MiB boundary is inclusive after a single-layer edit', () => {
         ? p
         : {
             ...p,
-            elements: p.elements.map((l, i) =>
-              i ? l : { ...l, text: 'x'.repeat(l.text.length + delta) },
-            ),
+            elements: p.elements.map((l, i) => (i ? l : { ...l, text: 'x'.repeat(l.text.length + delta) })),
           },
     ),
   })
@@ -78,4 +84,32 @@ test('a new collection is measured on edits to groups, variables and machines', 
   check({ ...before, groups: [], machines: undefined })
   check({ ...before, machines: [{ ...before.machines[0], states: ['编辑', '提交'] }] })
   check(before)
+})
+
+test('incremental counts remain exact across moves, replacement, undo, shared lists and UTF-8 boundary cases', () => {
+  const empty = []
+  let design = { pages: [page('p', empty)], variables: empty }
+  const verify = (next) => {
+    assert.equal(canvasBytes(next, design), new Blob([JSON.stringify(next)]).size)
+    design = next
+  }
+  verify(design)
+  const layers = Array.from({ length: 300 }, (_, i) => layer('l' + i, '草稿' + i))
+  verify({ pages: [page('p', layers)] })
+  const before = design
+  for (let i = 0; i < 80; i++) {
+    const elements = [...design.pages[0].elements]
+    const k = (i * 13) % elements.length
+    elements[k] = {
+      ...elements[k],
+      text: '字'.repeat(1250 + i * 5) + '💡\\t' + i,
+      name: i % 3 ? '' : undefined,
+    }
+    if (i % 9 === 3) elements.reverse()
+    if (i % 11 === 0) elements.pop()
+    verify({ pages: [{ ...design.pages[0], elements, name: '编辑 ' + i }] })
+  }
+  verify(before)
+  verify({ pages: [page('p', layers.slice().reverse()), page('q', empty)], groups: empty })
+  verify({ pages: [design.pages[1], { ...design.pages[0], name: '另一个页面' }] })
 })

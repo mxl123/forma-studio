@@ -212,7 +212,7 @@ function LogicDialog({ design, page, selected, connectors, save, close }: Props 
   }
   function apply() {
     if (!dirty || checked.error) return
-    if (canvasBytes(checked.design) > 6 * 1024 * 1024)
+    if (canvasBytes(checked.design, design) > 6 * 1024 * 1024)
       return alert('原型已超过 6 MiB，请精简后重试。')
     save(checked.design)
     close()
