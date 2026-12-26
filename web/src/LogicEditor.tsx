@@ -4,11 +4,11 @@ import { ChevronRight, RotateCcw, SlidersHorizontal } from 'lucide-react'
 import { equalDesign, mergeCanvas } from './canvasMerge'
 import { validateLogic } from './logic'
 import type { StatePreview } from './previewStates'
-import { connectorIssue, patchLayer, withEffect } from './logicEditorModel'
+import { connectorIssue, patchLayer } from './logicEditorModel'
 import { ActionEditor, RequestEditor } from './LogicActions'
 import { MachineEditor, VariableEditor, type MachineCursor } from './LogicDefinitions'
 import { EditorContext, type EditorTab } from './LogicInputs'
-import { kinds, type Connector, type Design, type Layer, type Motion, type Page } from './protoData'
+import { kinds, type Connector, type Design, type Layer, type Page } from './protoData'
 import { Modal } from './ui'
 import './logic-editor.css'
 
@@ -61,74 +61,6 @@ export function PreviewControl({ design, preview, previewChange }: PreviewProps 
         </div>
       )}
     </section>
-  )
-}
-
-const motions: Record<Motion['kind'], string> = {
-  fade: '淡入淡出',
-  left: '向左滑动',
-  right: '向右滑动',
-  up: '向上滑动',
-  down: '向下滑动',
-  scale: '缩放',
-}
-
-export function MotionControl({
-  model,
-  changeLayer,
-}: {
-  model: Layer
-  changeLayer: (layer: Layer, key?: string) => void
-}) {
-  const motion = model.effect?.transition
-  return (
-    <div className={motion ? 'fp-pair' : ''}>
-      <label>
-        转场动效
-        <select
-          value={motion?.kind ?? ''}
-          onChange={(e) => {
-            const kind = e.target.value as Motion['kind']
-            changeLayer(
-              withEffect(model, {
-                transition: kind ? { kind, duration: motion?.duration ?? 280 } : undefined,
-              }),
-            )
-          }}
-        >
-          <option value="">无动效</option>
-          {Object.entries(motions).map(([id, label]) => (
-            <option value={id} key={id}>
-              {label}
-            </option>
-          ))}
-        </select>
-      </label>
-      {motion && (
-        <label>
-          时长（毫秒）
-          <input
-            type="number"
-            min={80}
-            max={1200}
-            key={motion.duration}
-            defaultValue={motion.duration}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter') e.currentTarget.blur()
-            }}
-            onBlur={(e) => {
-              const field = e.currentTarget
-              const duration = field.value
-                ? Math.max(80, Math.min(1200, Math.round(field.valueAsNumber)))
-                : motion.duration
-              field.value = String(duration)
-              if (duration !== motion.duration)
-                changeLayer(withEffect(model, { transition: { ...motion, duration } }), 'transition')
-            }}
-          />
-        </label>
-      )}
-    </div>
   )
 }
 

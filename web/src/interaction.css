@@ -218,3 +218,152 @@
 .fp-tree-items [aria-label='已绑定交互'] {
   color: var(--blue2);
 }
+
+.fp-flow-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 4px;
+}
+.fp-flow-row button {
+  min-width: 0;
+  min-height: 34px;
+}
+.fp-flow-row svg {
+  flex: none;
+}
+.fp-bridge .fp-bridge-hit {
+  stroke: transparent;
+  stroke-width: 20px;
+  pointer-events: stroke;
+  cursor: pointer;
+}
+.fp-bridge:has(.fp-bridge-hit:hover, button:hover, button:focus-visible),
+.fp-frame[data-active] .fp-bridge {
+  color: var(--blue);
+}
+.fp-bridge:has(.fp-bridge-hit:hover, button:hover, button:focus-visible) svg {
+  stroke-width: 2.5px;
+}
+.fp-bridge button {
+  min-height: 26px;
+  min-width: min(44px, 100% - 4px);
+  top: -13px;
+}
+.fp-wirebar > select {
+  max-width: 158px;
+  flex: 1;
+  min-width: 86px;
+  text-overflow: ellipsis;
+}
+.fp-wirebar > select.fp-wire-source {
+  color: var(--ink);
+  background: var(--paper);
+}
+.fp-wire-motion,
+.fp-wire-motion label {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+}
+.fp-wire-motion label {
+  font-size: 12px;
+  font-weight: 450;
+  color: var(--secondary);
+}
+.fp-wire-motion :is(input, select) {
+  min-height: 34px;
+  padding: 0 6px;
+  font-size: 13px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--paper);
+  color: var(--ink);
+  min-width: 0;
+}
+.fp-wire-motion select {
+  width: 102px;
+}
+.fp-wire-motion input {
+  width: 58px;
+  font-variant-numeric: tabular-nums;
+  appearance: textfield;
+}
+.fp-wire-motion input::-webkit-inner-spin-button {
+  appearance: none;
+}
+.fp-wirebar .fp-action {
+  flex: none;
+}
+@container fp (max-width:800px) {
+  .fp-wirebar > span,
+  .fp-wirebar > svg,
+  .fp-wirebar > i {
+    display: none;
+  }
+}
+@container fp (max-width:650px) {
+  .fp-wirebar:has(.fp-wire-source) {
+    display: grid;
+    width: min(410px, 100% - 16px);
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 4px;
+    padding: 5px;
+  }
+  .fp-wirebar > select {
+    grid-column: span 3;
+    max-width: none;
+    min-width: 0;
+    width: 100%;
+  }
+  .fp-wirebar:has(.fp-wire-motion) .fp-wire-source {
+    grid-column: span 2;
+  }
+  .fp-wirebar:has(.fp-wire-motion) .fp-action:first-of-type {
+    grid-row: 1;
+    grid-column: 6;
+  }
+  .fp-wire-motion {
+    grid-column: span 3;
+    grid-row: 2;
+    gap: 3px;
+  }
+  .fp-wire-motion label:first-child {
+    flex: 1;
+  }
+  .fp-wire-motion select {
+    width: 100%;
+    padding-inline: 2px;
+  }
+  .fp-wire-motion input {
+    width: 42px;
+    padding-inline: 2px;
+    text-align: center;
+  }
+  .fp-wire-motion label span {
+    font-size: 10px;
+  }
+  .fp-wiring .fp-work .fp-world {
+    padding-top: 108px;
+  }
+  .fp-wirebar:not(:has(.fp-wire-motion)) .fp-wire-source {
+    grid-column: span 2;
+  }
+  .fp-wirebar:not(:has(.fp-wire-motion)) .fp-wire-source + span + select {
+    grid-column: span 4;
+  }
+  .fp-wirebar:has(.fp-wire-source):not(:has(.fp-wire-motion)) .fp-action:first-of-type {
+    grid-column: 4;
+  }
+}
+@media (pointer: coarse) {
+  .fp-flow-row button,
+  .fp-wirebar button.fp-action,
+  .fp-wirebar :is(input, select) {
+    min-height: 44px;
+  }
+  .fp-wiring .fp-work:has(.fp-wire-source) .fp-world {
+    padding-top: 122px;
+  }
+}

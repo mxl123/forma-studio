@@ -90,7 +90,8 @@ import {
   type Layer,
   type Page,
 } from './protoData'
-import { Bridge, FlowMenu, MiniMap } from './Flow'
+import { Bridge, FlowMenu, MiniMap, sourceLabel } from './Flow'
+import { MotionControl } from './MotionControl'
 import {
   editingFrame,
   focusScroll,
@@ -389,7 +390,14 @@ export function Prototype(props: PrototypeProps) {
   const presenting = play && screen.presentation
   const { gap, pad, scale } = multiple
     ? editingFrame(viewport, pages, fitReference, zoom)
-    : frame(viewport, pages, review, zoom, play, presenting)
+    : frame(
+        wiring && viewport.w <= 650 ? { ...viewport, h: viewport.h - 108 } : viewport,
+        pages,
+        review,
+        zoom,
+        play,
+        presenting,
+      )
   const hint = presenting && !screen.tools ? revealPosition(viewport, page, scale) : undefined
 
   useLayoutEffect(() => {
@@ -586,6 +594,18 @@ export function Prototype(props: PrototypeProps) {
     setConnecting(!wiring)
     notify('')
   }
+  function editLink(source: Page, layer: Layer) {
+    if (!canEdit || !review || layer.locked || layer.hidden || !layer.link || layer.effect?.bind) return
+    disarm()
+    setTool('select')
+    selectPage(source.id)
+    selectLayer(layer.id)
+    setConnecting(true)
+    requestAnimationFrame(() =>
+      center(source.id, (layer.x + layer.w / 2) / source.width, (layer.y + layer.h / 2) / source.height),
+    )
+  }
+  const chooseLink = canEdit && tool === 'select' ? editLink : undefined
   function connect(link?: string) {
     if (!selected || selected.hidden || selected.locked || !canEdit || !review || link === selected.link)
       return
@@ -1496,33 +1516,76 @@ export function Prototype(props: PrototypeProps) {
                   新建画板
                 </Action>
               </>
+            ) : selected?.locked ? (
+              <b>图层已锁定，请先解锁</b>
             ) : selected?.effect?.bind ? (
               <b>输入框已绑定变量，请选择其他图层</b>
             ) : selected ? (
               <>
-                <b title={selected.text || selected.id}>
-                  {selected.text || selected.icon || kinds[selected.type]}
-                </b>
+                <select
+                  className="fp-wire-source"
+                  aria-label="起点图层"
+                  title="选择要编辑的跳转"
+                  value={selected.id}
+                  onChange={(e) => selectLayer(e.target.value)}
+                >
+                  {page.elements
+                    .filter((l) => l === selected || (l.link && !l.locked && !l.hidden && !l.effect?.bind))
+                    .map((l) => (
+                      <option key={l.id} value={l.id}>
+                        {sourceLabel(l)}
+                        {l.link && selected !== l
+                          ? ' → ' + (pages.find((p) => p.id === l.link)?.name ?? '')
+                          : ''}
+                      </option>
+                    ))}
+                </select>
                 <span>{selected.behavior?.kind === 'submit' ? '提交后跳转至' : '跳转至'}</span>
                 <select
                   aria-label="连线目标画板"
+                  title="跳转到哪个画板"
                   value={selected.link ?? ''}
                   onChange={(e) => connect(e.target.value || undefined)}
                 >
                   <option value="">拖动闪电或选择画板</option>
                   {pages.map(
                     (p, i) =>
-                      p.id !== page.id && (
+                      (p.id !== page.id || selected.link === p.id) && (
                         <option key={p.id} value={p.id}>
                           {i + 1}. {p.name}
                         </option>
                       ),
                   )}
                 </select>
-                {selected.link && <Action title="移除连线" icon={Unlink} action={() => connect()} />}
+                {selected.link && (
+                  <>
+                    <MotionControl
+                      key={page.id + '/' + selected.id}
+                      model={selected}
+                      changeLayer={changeLayer}
+                      compact
+                    />
+                    <Action title="移除连线" icon={Unlink} action={() => connect()} />
+                  </>
+                )}
               </>
+            ) : page.elements.some((l) => l.link && !l.hidden && !l.locked && !l.effect?.bind) ? (
+              <select
+                value=""
+                aria-label="选择已有跳转"
+                onChange={(e) => selectLayer(e.target.value || undefined)}
+              >
+                <option value="">选已有跳转或点图层</option>
+                {page.elements
+                  .filter((l) => l.link && !l.hidden && !l.locked && !l.effect?.bind)
+                  .map((l) => (
+                    <option key={l.id} value={l.id}>
+                      {sourceLabel(l)} → {pages.find((p) => p.id === l.link)?.name}
+                    </option>
+                  ))}
+              </select>
             ) : (
-              <b>选择图层，拖动闪电到目标画板</b>
+              <b>选择图层，再拖到目标画板</b>
             )}
             <i />
             <Action title="撤销" icon={Undo2} disabled={!edits?.canUndo} action={() => undo()} />
@@ -1684,7 +1747,14 @@ export function Prototype(props: PrototypeProps) {
                   openPin={onPin}
                 />
                 {review && !wiring && pages[i + 1] && (
-                  <Bridge page={p} next={pages[i + 1]} scale={scale} gap={gap} focus={locatePage} />
+                  <Bridge
+                    page={p}
+                    next={pages[i + 1]}
+                    scale={scale}
+                    gap={gap}
+                    focus={locatePage}
+                    editLink={chooseLink}
+                  />
                 )}
               </div>
             ))}
@@ -1711,7 +1781,7 @@ export function Prototype(props: PrototypeProps) {
         </div>
         {review && !wiring && viewport.w >= 600 && (
           <>
-            {!selected && <FlowMenu pages={pages} page={page} focus={locatePage} />}
+            {!selected && <FlowMenu pages={pages} page={page} focus={locatePage} editLink={chooseLink} />}
             {!selected && props.guideButton}
             {pages.length > 1 && viewport.w >= 900 && (
               <MiniMap pages={pages} page={page} focus={locatePage} />

@@ -26,7 +26,8 @@ import {
   type Visibility,
 } from './protoData'
 import { Modal } from './ui'
-import { LogicEditor, MotionControl } from './LogicEditor'
+import { LogicEditor } from './LogicEditor'
+import { MotionControl } from './MotionControl'
 import { LayerAnimationControl } from './LayerAnimationControl'
 import './behavior-inspector.css'
 
@@ -104,28 +105,31 @@ function RolePicker({
 
 export function JumpControl({ page, model, design, changeLayer }: LayerProps) {
   return (
-    <label>
-      <span>
-        <Link size={13} /> 点击跳转
-      </span>
-      <select
-        value={model.link ?? ''}
-        disabled={!!model.effect?.bind}
-        title={model.effect?.bind ? '请先解除输入绑定' : undefined}
-        onChange={(e) => {
-          const { link: _, ...layer } = model
-          changeLayer(e.target.value ? { ...layer, link: e.target.value } : layer)
-        }}
-      >
-        <option value="">无跳转</option>
-        {design.pages.map((p) => (
-          <option key={p.id} value={p.id}>
-            {p.name}
-            {p === page ? '（本页）' : ''}
-          </option>
-        ))}
-      </select>
-    </label>
+    <>
+      <label>
+        <span>
+          <Link size={13} /> 点击跳转
+        </span>
+        <select
+          value={model.link ?? ''}
+          disabled={!!model.effect?.bind}
+          title={model.effect?.bind ? '请先解除输入绑定' : undefined}
+          onChange={(e) => {
+            const { link: _, ...layer } = model
+            changeLayer(e.target.value ? { ...layer, link: e.target.value } : layer)
+          }}
+        >
+          <option value="">无跳转</option>
+          {design.pages.map((p) => (
+            <option key={p.id} value={p.id}>
+              {p.name}
+              {p === page ? '（本页）' : ''}
+            </option>
+          ))}
+        </select>
+      </label>
+      {model.link && <MotionControl model={model} changeLayer={changeLayer} />}
+    </>
   )
 }
 
@@ -293,7 +297,7 @@ function LayerBehavior({ design, page, model, changeLayer, states }: LayerProps 
         <small>{kinds[model.type]}</small>
       </div>
       <JumpControl {...{ model, page, design, changeLayer }} />
-      <MotionControl model={model} changeLayer={changeLayer} />
+      {!model.link && <MotionControl model={model} changeLayer={changeLayer} />}
       {model.type !== 'hotspot' && <LayerAnimationControl {...{ design, page, model, changeLayer }} />}
       {model.effect?.bind && <small>已绑定输入。解除后才能设置跳转和选择组行为。</small>}
       {!model.link && !model.effect?.bind && design.pages.length > 1 && (

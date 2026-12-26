@@ -1,8 +1,18 @@
 import { useRef, useEffect } from 'react'
-import { Workflow, ChevronDown, ArrowRight, ChevronLeft, ChevronRight } from 'lucide-react'
-import { kinds, type Page } from './protoData'
+import { Workflow, ChevronDown, ArrowRight, ChevronLeft, ChevronRight, Pencil } from 'lucide-react'
+import { kinds, type Layer, type Page } from './protoData'
 
-export function FlowMenu({ pages, page, focus }: { pages: Page[]; page: Page; focus: (p: Page) => void }) {
+type LinkEdit = { editLink?: (page: Page, layer: Layer) => void }
+export function sourceLabel(layer: Layer) {
+  return layer.name || layer.text || kinds[layer.type] + ' · ' + layer.id
+}
+
+export function FlowMenu({
+  pages,
+  page,
+  focus,
+  editLink,
+}: { pages: Page[]; page: Page; focus: (p: Page) => void } & LinkEdit) {
   const menu = useRef<HTMLDetailsElement>(null)
   const destinations = new Map(pages.map((p, i) => [p.id, { page: p, index: i }]))
   const links = page.elements.flatMap((l) => {
@@ -34,54 +44,79 @@ export function FlowMenu({ pages, page, focus }: { pages: Page[]; page: Page; fo
         <b>{page.name}</b>
         <small>{links.length ? '点击图层查看目标画板' : '当前页面还没有设置跳转'}</small>
         {links.map(({ layer, page: target, index }) => (
-          <button
-            key={layer.id}
-            title={layer.id + ' → ' + target.name}
-            onClick={() => {
-              menu.current!.open = false
-              focus(target)
-            }}
-          >
-            <span>{layer.text || layer.icon || kinds[layer.type]}</span>
-            <ArrowRight size={14} />
-            <span>
-              P-{String(index + 1).padStart(2, '0')} {target.name}
-            </span>
-          </button>
+          <div key={layer.id} className="fp-flow-row">
+            <button
+              title={layer.id + ' → ' + target.name}
+              onClick={() => {
+                menu.current!.open = false
+                focus(target)
+              }}
+            >
+              <span>{sourceLabel(layer)}</span>
+              <ArrowRight size={14} />
+              <span>
+                P-{String(index + 1).padStart(2, '0')} {target.name}
+              </span>
+            </button>
+            {editLink && !layer.locked && !layer.effect?.bind && (
+              <button
+                title={'编辑跳转 ' + sourceLabel(layer) + ' → ' + target.name}
+                onClick={() => {
+                  menu.current!.open = false
+                  editLink(page, layer)
+                }}
+              >
+                <Pencil size={14} />
+              </button>
+            )}
+          </div>
         ))}
       </div>
     </details>
   )
 }
 
-// Only draw links that exist in the design. Other routes, including loops
-// and backward jumps, stay accessible in the flow menu without crossing pages.
+// Group connections between the same two boards. The source selector and
+// flow menu expose every route, including reverse links and loops.
 export function Bridge({
   page,
   next,
   scale,
   gap,
   focus,
+  editLink,
 }: {
   page: Page
   next: Page
   scale: number
   gap: number
   focus: (p: Page) => void
-}) {
-  const layer = page.elements.find((l) => !l.hidden && l.link === next.id)
+} & LinkEdit) {
+  const routes = page.elements.filter((l) => !l.hidden && l.link === next.id)
+  const layer = (editLink && routes.find((l) => !l.locked && !l.effect?.bind)) || routes[0]
   if (!layer) return null
   const start = (layer.y + layer.h / 2 - page.height / 2) * scale
-  const label = layer.type === 'button' && layer.text ? layer.text : '跳转'
+  const editable = editLink && !layer.locked && !layer.effect?.bind
+  const label =
+    routes.length > 1 ? '跳转 ×' + routes.length : layer.type === 'button' && layer.text ? layer.text : '跳转'
+  const path = ['M', 0, start, 'C', gap * 0.52, start, gap * 0.48, 0, gap - 5, 0].join(' ')
+  function open() {
+    if (editable) editLink?.(page, layer)
+    else focus(next)
+  }
+  const title = (editable ? '编辑跳转' : '定位画板') + ' · ' + page.name + ' → ' + next.name
   return (
-    <div className="fp-bridge" style={{ width: gap }}>
+    <div className="fp-bridge" style={{ width: gap }} onClick={(e) => e.stopPropagation()}>
       <svg width={gap} height="1" aria-hidden="true">
-        <path d={['M', 0, start, 'C', gap * 0.52, start, gap * 0.48, 0, gap - 5, 0].join(' ')} />
+        <path d={path} />
         <path d={'M' + (gap - 11) + ' -4l6 4-6 4'} />
         <circle cx={0} cy={start} r={3} />
+        <path d={path} className="fp-bridge-hit" onClick={open}>
+          <title>{title}</title>
+        </path>
       </svg>
       {gap >= 50 && (
-        <button title={label + ' → ' + next.name} onClick={() => focus(next)}>
+        <button title={title} aria-label={title} onClick={open}>
           <span>{label}</span>
         </button>
       )}
