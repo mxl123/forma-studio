@@ -163,6 +163,11 @@
 .handoff-exports button {
   flex: 1 0 auto;
 }
+.handoff .export-note {
+  margin-top: 10px;
+  font-size: 12px;
+  line-height: 1.6;
+}
 .handoff .handoff-log .history-head {
   padding: 0;
   border: 0;

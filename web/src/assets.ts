@@ -17,7 +17,7 @@ export function assetURL(src?: string) {
   if (!m) return
   const workspace = workspaceRoute(location.hash)
   if (workspace?.route === 'share') return '/api/shared/' + workspace.code + '/assets/' + m[2]
-  if (m[1] === 'sample') return temporary.get(src)
+  if (m[1] === 'sample' || m[1] === 'sample-travel') return temporary.get(src)
   if (workspace?.route !== 'project' || workspace.code !== m[1]) return
   return src
 }
@@ -67,8 +67,8 @@ async function prepareImage(file: File) {
 export async function uploadImage(d: Detail, file: File) {
   const data = await prepareImage(file)
   let src = ''
-  if (d.id === 'sample') {
-    src = '/api/projects/sample/assets/' + uuid()
+  if (d.id === 'sample' || d.id === 'sample-travel') {
+    src = '/api/projects/' + d.id + '/assets/' + uuid()
     temporary.set(src, data)
   } else {
     src = (await api<{ src: string }>('/projects/' + d.id + '/assets', { data })).src
@@ -80,6 +80,18 @@ export async function uploadImage(d: Detail, file: File) {
   return '![' + (name || '图片') + '](' + src + ')'
 }
 
+export async function imageData(projectId: string, src: string) {
+  const url = assetURL(src)
+  if (!url || (!src.startsWith('/images/') && pathPattern.exec(src)?.[1] !== projectId))
+    throw new ApiError('文档含其他项目的图片，请重新上传', 400)
+  const local = temporary.get(src)
+  if (local) return local
+  const response = await fetch(url, { redirect: 'error', signal: AbortSignal.timeout(20000) })
+  if (!response.ok || !/^image\/(jpeg|png|webp)$/.test(response.headers.get('Content-Type') || ''))
+    throw new ApiError('图片已失效或无权读取，请重新打开项目', 403)
+  return asData(await response.blob())
+}
+
 export async function collectFiles(d: Detail, onlyMarkdown = false) {
   const sources = new Set(Array.from(d.document.matchAll(markdownPattern), (m) => m[1]))
   if (!onlyMarkdown)
@@ -87,18 +99,7 @@ export async function collectFiles(d: Detail, onlyMarkdown = false) {
       for (const l of p.elements) if (l.src && pathPattern.test(l.src)) sources.add(l.src)
   if (sources.size > 128) throw new ApiError('单个版本最多引用 128 张图片', 400)
   const files: Record<string, string> = {}
-  for (const src of sources) {
-    const url = assetURL(src)
-    if (!url || pathPattern.exec(src)?.[1] !== d.id)
-      throw new ApiError('文档含其他项目的图片，请重新上传', 400)
-    if (temporary.has(src)) files[src] = temporary.get(src)!
-    else {
-      const response = await fetch(url, { redirect: 'error', signal: AbortSignal.timeout(20000) })
-      if (!response.ok || !/^image\/(jpeg|png|webp)$/.test(response.headers.get('Content-Type') || ''))
-        throw new ApiError('图片已失效或无权读取，请重新打开项目', 403)
-      files[src] = await asData(await response.blob())
-    }
-  }
+  for (const src of sources) files[src] = await imageData(d.id, src)
   return files
 }
 

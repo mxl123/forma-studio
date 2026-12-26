@@ -1,0 +1,128 @@
+:root {
+  --paper: #222321;
+  --canvas: #171816;
+  --ink: #faf9f5;
+  --blue2: #c61e56;
+  --blue: #ff91b3;
+  --line: #393a37;
+  --tint: #502435;
+  --solid: #333431;
+  color-scheme: dark;
+}
+body {
+  margin: 0;
+  background: var(--canvas);
+  color: var(--ink);
+}
+#show {
+  height: 100dvh;
+  width: 100%;
+  box-sizing: border-box;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom)
+    env(safe-area-inset-left);
+  background: var(--canvas);
+}
+#show .fp-root {
+  flex-direction: column;
+}
+#show nav {
+  display: flex;
+  align-items: center;
+  padding: 4px 8px;
+  background: var(--paper);
+  border-bottom: 1px solid var(--line);
+}
+#show nav strong {
+  max-width: 55%;
+  margin: 0 auto 0 8px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#show nav select {
+  max-width: 240px;
+  min-width: 0;
+  flex: 1;
+  height: 44px;
+  border: 0;
+  border-radius: 8px;
+  padding-inline: 8px;
+  background: var(--solid);
+  color: var(--ink);
+  text-overflow: ellipsis;
+}
+#show button {
+  min-width: 44px;
+  height: 44px;
+  border-radius: 8px;
+  touch-action: manipulation;
+}
+#show button svg {
+  width: 18px;
+  height: 18px;
+}
+#show nav button:hover {
+  background: var(--solid);
+}
+#show button[aria-pressed='true'] {
+  color: var(--blue);
+  background: var(--tint);
+}
+#show .show-tools {
+  position: absolute;
+  z-index: 2;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  color: white;
+  filter: drop-shadow(0 1px 1px #000);
+  opacity: 0.55;
+}
+#show .show-tools:is(:hover, :focus-visible) {
+  opacity: 1;
+  background: var(--paper);
+}
+.show-stage {
+  min-height: 0;
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+#show :is(.fp-sheet, .fp-art) {
+  border-radius: 0;
+  box-shadow: none;
+}
+.show-message {
+  position: absolute;
+  bottom: 18px;
+  left: 50%;
+  transform: translateX(-50%);
+  border-radius: 10px;
+  background: var(--paper);
+  color: var(--ink);
+  padding: 12px 16px;
+  width: max-content;
+  max-width: calc(100% - 32px);
+  pointer-events: none;
+}
+@media (max-width: 720px) {
+  #show nav strong {
+    display: none;
+  }
+  #show nav select {
+    max-width: none;
+    font-size: 16px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #show * {
+    transition: none;
+  }
+}
+.show-overlay {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}

@@ -1,3 +1,4 @@
+import { edition } from '@edition'
 import { collectFiles, downloadMarkdown } from './assets'
 import { equalDesign } from './canvasMerge'
 import { Workflow } from './Workflow'
@@ -10,6 +11,7 @@ import {
   GitCompare,
   ArrowRight,
   Download,
+  FileCode2,
   FileText,
   CheckCircle2,
   CircleDashed,
@@ -134,6 +136,7 @@ export function Delivery({
   transition,
   restore,
 }: Props) {
+  const [exporting, setExporting] = useState(false)
   const [blocked, setBlocked] = useState(!demo && !shared)
   const [history, setHistory] = useState<Version[]>([])
   const [logs, setLogs] = useState<Log[]>([])
@@ -146,7 +149,13 @@ export function Delivery({
     if (shared) return
     if (demo) {
       setHistory([
-        { version: 1, author: d.author, summary: '邀请流程首版评审', title: d.title, createdAt: d.updatedAt },
+        {
+          version: 1,
+          author: d.author,
+          summary: d.id === 'sample-travel' ? '旅行流程演示' : '邀请流程首版评审',
+          title: d.title,
+          createdAt: d.updatedAt,
+        },
       ])
       return
     }
@@ -166,6 +175,18 @@ export function Delivery({
       setError(message(e))
     } finally {
       set(false)
+    }
+  }
+  const canExportShow = canEdit && !shared
+  async function exportShow() {
+    if (!canExportShow || exporting) return
+    setExporting(true)
+    try {
+      const options = !demo ? await edition.prepareOfflineExport?.(d.id) : undefined
+      const { downloadShow } = await import('./offline/export')
+      await downloadShow(d, dirty, options?.overlay)
+    } finally {
+      setExporting(false)
     }
   }
   const allowed = canEdit && !dirty && !busy
@@ -289,7 +310,23 @@ export function Delivery({
                   <FileText />
                   Markdown
                 </button>
+                {canExportShow && (
+                  <button
+                    className="soft"
+                    disabled={busy}
+                    title="下载可离线打开的交互演示，不调用业务接口"
+                    onClick={() => act(exportShow)}
+                  >
+                    <FileCode2 />
+                    {exporting ? '正在打包图片…' : '导出交互 HTML'}
+                  </button>
+                )}
               </div>
+              {canExportShow && (
+                <p className="muted export-note">
+                  HTML 包含画板、图片和交互变量。可离线演示，不调用业务接口，下载后无法撤回。
+                </p>
+              )}
             </section>
             {shared ? (
               <small>固定版本的只读副本，不包含项目讨论或历史版本。</small>

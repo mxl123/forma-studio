@@ -1049,7 +1049,7 @@ export default function Workspace({
             <WorkspaceSection key="delivery">
               <Delivery
                 preview={
-                  demo
+                  demo && threads.length > 0
                     ? {
                         threads,
                         inspect: (thread) => {

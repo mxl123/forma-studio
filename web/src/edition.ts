@@ -79,6 +79,8 @@ export type AccessSlotProps = {
 
 export type EditionConfig = {
   name: string
+  // An optional presentation overlay is an inline raster, never markup or executable code.
+  prepareOfflineExport?: (projectId: string) => Promise<{ overlay?: string }>
   routes: EditionRoute[]
   slots: {
     authMethods?: ComponentType<AuthSlotProps>
