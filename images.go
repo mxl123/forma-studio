@@ -201,45 +201,71 @@ func imageReferences(document string, raw json.RawMessage) (map[string]bool, err
 	return refs, nil
 }
 
+// Only call this on validated canvases. Without either the literal asset
+// path or a JSON escape a layer cannot refer to a project asset. Keep the
+// document scan and reference limit even when the canvas is image-free.
+func validatedImageIDs(project, document string, raw json.RawMessage) ([]any, error) {
+	if !bytes.Contains(raw, []byte("/assets/")) && bytes.IndexByte(raw, '\\') < 0 {
+		if document == "" {
+			return nil, nil
+		}
+		raw = json.RawMessage(`{}`)
+	}
+	refs, err := imageReferences(document, raw)
+	if err != nil {
+		return nil, err
+	}
+	ids := make([]any, 0, len(refs))
+	prefix := imagePrefix(project)
+	for src := range refs {
+		id, ok := strings.CutPrefix(src, prefix)
+		if !ok {
+			return nil, bad("图片不属于本项目，请重新上传")
+		}
+		ids = append(ids, id)
+	}
+	return ids, nil
+}
+
+// The IN list is bounded by imageReferences. Identifiers are always parameters.
+func imagePlaceholders(ids []any) string {
+	return strings.TrimSuffix(strings.Repeat("?,", len(ids)), ",")
+}
+
 // A shared canvas may show staged uploads, but only from the same project.
 func (q *request) validateCanvasImages(raw json.RawMessage) error {
-	refs, err := imageReferences("", raw)
-	if err != nil {
+	ids, err := validatedImageIDs(q.project, "", raw)
+	if err != nil || len(ids) == 0 {
 		return err
 	}
-	for src := range refs {
-		id, ok := strings.CutPrefix(src, imagePrefix(q.project))
-		if !ok {
-			return bad("图片不属于本项目，请重新上传")
-		}
-		var found bool
-		if err := q.tx.QueryRow("SELECT EXISTS(SELECT 1 FROM images WHERE project=? AND id=?)", q.project, id).Scan(&found); err != nil {
-			return err
-		}
-		if !found {
-			return bad("找不到项目图片，请重新上传")
-		}
+	var found int
+	args := append([]any{q.project}, ids...)
+	if err := q.tx.QueryRow("SELECT count(*) FROM images WHERE project=? AND id IN ("+imagePlaceholders(ids)+")", args...).Scan(&found); err != nil {
+		return err
+	}
+	if found != len(ids) {
+		return bad("找不到项目图片，请重新上传")
 	}
 	return nil
 }
 
 func (q *request) pinImages(c change, n int) error {
-	refs, err := imageReferences(*c.Document, c.Design)
+	ids, err := validatedImageIDs(q.project, *c.Document, c.Design)
+	if err != nil || len(ids) == 0 {
+		return err
+	}
+	args := append([]any{n, q.project}, ids...)
+	query := `INSERT INTO revision_images(project,version,image_id)
+ SELECT i.project,?,i.id FROM images i WHERE i.project=? AND i.id IN (` + imagePlaceholders(ids) + `)`
+	if q.tokenID != "" {
+		query += ` AND EXISTS(SELECT 1 FROM revision_images v WHERE v.project=i.project AND v.image_id=i.id)`
+	}
+	result, err := q.tx.Exec(query, args...)
 	if err != nil {
 		return err
 	}
-	for src := range refs {
-		id, ok := strings.CutPrefix(src, imagePrefix(q.project))
-		if !ok {
-			return bad("图片不属于本项目，请重新上传")
-		}
-		result, err := q.tx.Exec(`INSERT INTO revision_images(project,version,image_id) SELECT project,?,id FROM images WHERE project=? AND id=? AND (? OR EXISTS(SELECT 1 FROM revision_images WHERE project=? AND image_id=?))`, n, q.project, id, q.tokenID == "", q.project, id)
-		if err != nil {
-			return err
-		}
-		if count, err := result.RowsAffected(); err != nil || count != 1 {
-			return bad("找不到项目图片，请重新上传")
-		}
+	if count, err := result.RowsAffected(); err != nil || count != int64(len(ids)) {
+		return bad("找不到项目图片，请重新上传")
 	}
 	return nil
 }
