@@ -429,8 +429,10 @@ export function Inspector(props: PanelProps) {
   const { controls, setInteractions } = props
   const items = members(page, controls.ids)
   const special = items.length > 1 || !!selected?.hidden || !!selected?.locked
-  const [tools, setTools] = useState(false)
-  const showTools = !!props.extra && tools && !layers && !props.interactions
+  // On an empty selection, surface any installed tools. Selecting a layer
+  // opens its properties until a tool is deliberately activated.
+  const [tools, setTools] = useState<boolean>()
+  const showTools = !!props.extra && (tools ?? (!selected && !special)) && !layers && !props.interactions
   const interactions = props.interactions && !special
   function showInteractions(enabled: boolean) {
     setTools(false)
@@ -443,6 +445,7 @@ export function Inspector(props: PanelProps) {
         <button
           className={!showTools && !interactions && !layers && (special || selected) ? 'is-current' : ''}
           onClick={() => showInteractions(false)}
+          aria-pressed={!!(!showTools && !interactions && !layers && (special || selected))}
           disabled={!selected && !special}
         >
           {special ? '选区' : selected ? kinds[selected.type] : '属性'}
@@ -461,6 +464,7 @@ export function Inspector(props: PanelProps) {
         {!props.wide && (
           <button
             className={layers ? 'is-current' : ''}
+            aria-pressed={layers}
             onClick={() => {
               setTools(false)
               setLayers(true)
@@ -471,6 +475,7 @@ export function Inspector(props: PanelProps) {
         )}
         <button
           className={!showTools && !interactions && !layers && !special && !selected ? 'is-current' : ''}
+          aria-pressed={!showTools && !interactions && !layers && !special && !selected}
           onClick={() => {
             showInteractions(false)
             select()
@@ -499,6 +504,7 @@ export function Inspector(props: PanelProps) {
       {interactions && !layers && !!props.design.machines?.length && <PreviewControl {...props} />}
       <div
         className="fp-inside"
+        onFocusCapture={showTools ? () => setTools(true) : undefined}
         key={showTools ? 'tools' : [page.id, layers ? '' : selected?.id, layers, interactions].join(':')}
       >
         {showTools ? (
