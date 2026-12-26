@@ -70,3 +70,18 @@ test('small toolbars fit the selection tools and every visible insertion target'
   assert.deepEqual(toolbarLayout(390, 7), { compact: true, visibleKinds: 3 })
   assert.deepEqual(toolbarLayout(720, 7), { compact: false, visibleKinds: 7 })
 })
+
+test('mobile presentation uses the full safe rectangle, including after rotation, without cropping', () => {
+  assert.deepEqual(frame({ w: 390, h: 844 }, phones, false, null, true, true), { gap: 0, pad: 0, scale: 1 })
+  for (const [w, h] of [
+    [320, 568],
+    [390, 763],
+    [844, 390],
+    [768, 1024],
+    [1366, 1024],
+  ]) {
+    const { scale } = frame({ w, h }, phones, false, null, true, true)
+    assert.ok(390 * scale <= w + 0.01 && 844 * scale <= h + 0.01)
+    assert.ok(Math.abs(390 * scale - w) < 0.01 || Math.abs(844 * scale - h) < 0.01)
+  }
+})

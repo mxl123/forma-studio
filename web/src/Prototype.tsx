@@ -15,6 +15,7 @@ import {
 } from 'react'
 import {
   ChevronLeft,
+  ChevronDown,
   BringToFront,
   Group,
   Ungroup,
@@ -96,6 +97,7 @@ import { useCanvasFullscreen } from './useCanvasFullscreen'
 import { Wiring } from './Wiring'
 import './prototype.css'
 import './interaction.css'
+import './presentation.css'
 
 const IconPalette = lazy(async () => ({ default: (await import('./IconPalette')).IconPalette }))
 const Inspector = lazy(async () => ({ default: (await import('./protoInspector')).Inspector }))
@@ -356,7 +358,8 @@ export function Prototype(props: PrototypeProps) {
     )
   const backToEdit = play && !!priorEdit.current && canEdit
   const pages = review ? design.pages : [page]
-  const { gap, pad, scale } = frame(viewport, pages, review, zoom, play)
+  const presenting = play && screen.presentation
+  const { gap, pad, scale } = frame(viewport, pages, review, zoom, play, presenting)
 
   useLayoutEffect(() => {
     const el = stage.current!
@@ -511,6 +514,8 @@ export function Prototype(props: PrototypeProps) {
     setTool('select')
     record([])
     setLinks(false)
+    if (next === 'play' && !play) screen.startPlay()
+    if (play && next !== 'play') screen.endPlay()
     onImmersive(next !== 'review', next)
     go(id)
     if (next === 'edit') {
@@ -811,7 +816,7 @@ export function Prototype(props: PrototypeProps) {
           return
         }
         if (screen.active) {
-          if (screen.focus) screen.toggle()
+          if (screen.focus) screen.toggle(play)
           return
         }
         if (wiring) setConnecting(false)
@@ -1114,9 +1119,9 @@ export function Prototype(props: PrototypeProps) {
     return options
   }
   const fullscreenItem = {
-    label: screen.active ? '退出全屏' : '全屏',
+    label: screen.focus ? '退出窗口铺满' : screen.active ? '退出全屏' : '全屏',
     icon: screen.active ? Minimize : Maximize,
-    action: screen.toggle,
+    action: () => screen.toggle(play),
   }
   const fitCanvas = () => {
     setZoom(null)
@@ -1208,7 +1213,8 @@ export function Prototype(props: PrototypeProps) {
         mode +
         ' fp-tool-' +
         tool +
-        (screen.focus ? ' fp-window' : '') +
+        (screen.active ? ' fp-window' : '') +
+        (presenting ? ' fp-present' : '') +
         (wiring ? ' fp-wiring' : '')
       }
     >
@@ -1233,7 +1239,17 @@ export function Prototype(props: PrototypeProps) {
         />
       )}
       <div className="fp-work" data-short={shortStage(viewport) || undefined} ref={workspace}>
-        {!review && (
+        {presenting && !screen.tools && (
+          <button
+            type="button"
+            aria-label="显示演示工具"
+            className="fp-reveal"
+            onClick={() => screen.setTools(true)}
+          >
+            <Ellipsis size={18} aria-hidden="true" />
+          </button>
+        )}
+        {!review && (!presenting || screen.tools) && (
           <div className="fp-head">
             <Action
               title={backToEdit ? '返回设计' : play ? '退出演示' : '退出设计'}
@@ -1304,6 +1320,7 @@ export function Prototype(props: PrototypeProps) {
             {compact ? (
               <ToolbarMenu
                 key={mode}
+                above={presenting}
                 title={edit ? '更多设计操作' : '更多演示操作'}
                 items={[
                   ...(edit
@@ -1323,13 +1340,16 @@ export function Prototype(props: PrototypeProps) {
                           ? { label: '设计原型', icon: Pencil, action: () => switchMode('edit') }
                           : null,
                       ]),
-                  ...(fullMenu ? [null, ...zoomItems] : []),
+                  ...(fullMenu && !presenting ? [null, ...zoomItems] : []),
                   null,
                   fullscreenItem,
                 ]}
               />
             ) : (
               fullscreen
+            )}
+            {presenting && (
+              <Action title="收起演示工具" icon={ChevronDown} action={() => screen.setTools(false)} />
             )}
           </div>
         )}
@@ -1423,6 +1443,16 @@ export function Prototype(props: PrototypeProps) {
               e.currentTarget.scrollTo(pan.current.x - e.clientX, pan.current.y - e.clientY)
           }}
           onClick={(e) => {
+            if (presenting) {
+              // An interaction must never also toggle the presentation controls.
+              if (
+                !(e.target as Element).closest(
+                  '.fp-link,.fp-live,button,input,select,textarea,a,[contenteditable]',
+                )
+              )
+                screen.setTools(!screen.tools)
+              return
+            }
             if (!edit && !(e.target as HTMLElement).closest('.fp-sheet,button') && tool === 'select')
               selectLayer(undefined)
           }}
@@ -1465,6 +1495,7 @@ export function Prototype(props: PrototypeProps) {
                   marquee={edit ? gesture.box : undefined}
                   scale={scale}
                   mode={mode}
+                  frameless={presenting}
                   overlay={
                     edit &&
                     canEdit &&

@@ -110,6 +110,7 @@ export type Tool = 'select' | 'pan' | 'pin' | 'marquee'
 export type Point = { pageId: string; x: number; y: number }
 export type Pin = Point & { id: string; number: number }
 type BoardProps = {
+  frameless?: boolean
   overlay?: React.ReactNode
   page: Page
   scale: number
@@ -348,7 +349,7 @@ export function Artboard(props: BoardProps) {
               </div>
             )
           })}
-          {page.device === 'app' && <StatusBar {...phoneChrome(page, playback, logic)} />}
+          {page.device === 'app' && !props.frameless && <StatusBar {...phoneChrome(page, playback, logic)} />}
         </div>
       </div>
       {props.overlay}

@@ -1,0 +1,73 @@
+/* Application controls are absent from the artboard, even on a landscape phone. */
+.fp-root.fp-present {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  height: 100dvh;
+  z-index: 1000;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom)
+    env(safe-area-inset-left);
+  background: var(--fp-paper);
+}
+.fp-root.fp-present .fp-stage {
+  background: var(--fp-paper);
+  overflow: hidden;
+}
+.fp-root.fp-present .fp-work .fp-world {
+  padding: 0;
+  width: 100%;
+  height: 100%;
+}
+.fp-present .fp-sheet,
+.fp-present .fp-art {
+  border-radius: 0;
+  box-shadow: none;
+}
+.fp-root.fp-present .fp-dock {
+  display: none;
+}
+/* A tap on empty space also opens these controls. Move them to the
+   opposite edge, so every hotspot remains available in one of the views. */
+.fp-root .fp-reveal {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 52px;
+  height: 44px;
+  padding: 0;
+  z-index: 3;
+  background: transparent;
+  touch-action: manipulation;
+}
+.fp-reveal svg {
+  box-sizing: content-box;
+  color: #fff;
+  background: rgb(30 30 30 / 62%);
+  border: 1px solid rgb(255 255 255 / 36%);
+  border-radius: 20px;
+  padding: 1px 9px;
+}
+.fp-root.fp-present .fp-head {
+  position: absolute;
+  inset: auto 0 0;
+  z-index: 3;
+  min-height: 54px;
+  border: 0;
+  border-top: 1px solid var(--fp-rule);
+  box-shadow: 0 -5px 20px rgb(0 0 0 / 7%);
+}
+.fp-root.fp-present .fp-head .fp-action {
+  min-width: 44px;
+  min-height: 44px;
+}
+.fp-present .fp-head select {
+  font-size: 16px;
+}
+.fp-root.fp-present .fp-message {
+  text-align: center;
+  z-index: 2;
+  pointer-events: none;
+  width: max-content;
+}
