@@ -760,12 +760,13 @@ function Workspace({
       const current = await canvas.flush()
       if (live?.text !== d.document || !equalDesign(current.design, d.design))
         throw new ApiError('其他成员更新了草稿，请先核对最新内容再保存。', 409)
-      const next = await api<Detail>(
+      const reuse = config?.canvasReferences === true
+      const next = await api<Omit<Detail, 'design'> & { design: Detail['design'] | null }>(
         path,
         {
           title: d.title,
           document: d.document,
-          design: d.design,
+          ...(reuse ? { useSyncedCanvas: true } : { design: d.design }),
           summary,
           baseVersion: d.version,
           liveRevision: live?.revision,
@@ -773,7 +774,7 @@ function Workspace({
         },
         'PUT',
       )
-      replace(next)
+      replace({ ...next, design: next.design ?? current.design })
       show(undefined)
       describe('')
       say('已保存 v' + next.version)

@@ -81,7 +81,14 @@ func (q *request) canvasPending() (bool, error) {
 	return pending, err
 }
 
-func (q *request) commitCanvas(base int, design json.RawMessage, expected *int) error {
+// The version and sequence are compared under the same writer lock as the
+// revision insert. Clients can only reuse data already validated for this
+// project. Inline writes retain the original semantic equality check.
+func (q *request) commitCanvas(base int, c *change, expected *int, reuse bool) error {
+	if reuse && q.tokenID != "" {
+		return forbidden
+	}
+
 	var seq, version int
 	var draft string
 	var dirty bool
@@ -92,7 +99,21 @@ func (q *request) commitCanvas(base int, design json.RawMessage, expected *int) 
 	if (expected != nil && *expected != seq) || (seq > 0 && version != base) {
 		return staleCanvas
 	}
-	if dirty && (q.tokenID != "" || expected == nil || !sameCanvas(design, []byte(draft))) {
+	if reuse {
+		if expected == nil || c.Design != nil {
+			return staleCanvas
+		}
+		if seq == 0 {
+			if err = q.tx.QueryRow("SELECT design FROM revisions WHERE project=? AND version=?", q.project, base).Scan(&draft); err != nil {
+				return err
+			}
+		}
+		if len(draft) == 0 || len(draft) > 6<<20 {
+			return staleCanvas
+		}
+		c.Design = json.RawMessage(draft)
+		c.reusedCanvas = true
+	} else if dirty && (q.tokenID != "" || expected == nil || !sameCanvas(c.Design, []byte(draft))) {
 		return staleCanvas
 	}
 	if seq > 0 {

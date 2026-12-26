@@ -120,18 +120,36 @@ func (q *request) checkVersion(base int) (string, error) {
 }
 
 type change struct {
-	Title    string
-	Design   json.RawMessage
-	Document *string
+	Title        string
+	Design       json.RawMessage
+	Document     *string
+	reusedCanvas bool
 }
 
-func (c *change) validate() error {
+func (c *change) validateText() error {
 	c.Title = strings.TrimSpace(c.Title)
 	if !validText(c.Title, 100) {
 		return bad("项目名需要 1–100 个字符")
 	}
 	if c.Document == nil || len(*c.Document) > 512<<10 || strings.ContainsRune(*c.Document, 0) {
 		return bad("请提供 Markdown 字符串，最大为 512 KiB")
+	}
+	return nil
+}
+
+func (c *change) validateSave(reuse bool, revision *int) error {
+	if !reuse {
+		return c.validate()
+	}
+	if c.Design != nil || revision == nil || *revision < 0 {
+		return bad("引用已同步画布时必须提供画布序号并省略设计内容")
+	}
+	return c.validateText()
+}
+
+func (c *change) validate() error {
+	if err := c.validateText(); err != nil {
+		return err
 	}
 	if len(c.Design) > 6<<20 {
 		return bad("原型大小不能超过 6 MiB")
@@ -177,10 +195,11 @@ func createProject(q *request) (any, error) {
 func saveProject(q *request) (any, error) {
 	var in struct {
 		change
-		BaseVersion    int
-		Summary        string
-		LiveRevision   *int
-		CanvasRevision *int
+		BaseVersion     int
+		Summary         string
+		LiveRevision    *int
+		CanvasRevision  *int
+		UseSyncedCanvas bool
 	}
 	if err := decode(q.Request, &in); err != nil {
 		return nil, err
@@ -188,13 +207,13 @@ func saveProject(q *request) (any, error) {
 	if _, err := q.checkVersion(in.BaseVersion); err != nil {
 		return nil, err
 	}
-	if err := in.validate(); err != nil {
+	if err := in.validateSave(in.UseSyncedCanvas, in.CanvasRevision); err != nil {
 		return nil, err
 	}
 	if err := q.commitLive(in.BaseVersion, *in.Document, in.LiveRevision); err != nil {
 		return nil, err
 	}
-	if err := q.commitCanvas(in.BaseVersion, in.Design, in.CanvasRevision); err != nil {
+	if err := q.commitCanvas(in.BaseVersion, &in.change, in.CanvasRevision, in.UseSyncedCanvas); err != nil {
 		return nil, err
 	}
 	in.Summary = strings.TrimSpace(in.Summary)
@@ -227,7 +246,7 @@ func (q *request) insertRevision(c change, n int, note, at string) (any, error) 
 	if err := q.event(fmt.Sprintf("保存版本 v%d", n)); err != nil {
 		return nil, err
 	}
-	return q.readVersion(n)
+	return q.readProjectVersion(n, c.reusedCanvas)
 }
 
 func listVersions(q *request) (any, error) {

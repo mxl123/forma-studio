@@ -5,6 +5,7 @@ export type Kind = 'app' | 'h5' | 'web'
 export type User = { id: string; name: string }
 export type AppConfig = {
   registrationCode: boolean
+  canvasReferences?: boolean
   user: User | null
   edition?: string
   features?: Record<string, boolean>
