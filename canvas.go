@@ -177,7 +177,7 @@ func writeCanvas(q *request) (any, error) {
 			return nil, err
 		}
 	}
-	if err := validateDesign(in.Design); err != nil {
+	if err := validateDesignAt(in.Design, in.BaseVersion); err != nil {
 		return nil, bad(err.Error())
 	}
 	if err := q.validateCanvasImages(in.Design); err != nil {

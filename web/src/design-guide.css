@@ -1,0 +1,61 @@
+.guide-options,
+.guide-figma {
+  display: grid;
+  gap: 10px;
+}
+.guide-dialog label.guide-choice {
+  display: flex;
+  flex-direction: row;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  cursor: pointer;
+}
+.guide-choice:has(input:checked) {
+  border-color: var(--blue);
+  background: var(--tint);
+}
+.guide-choice:hover {
+  border-color: var(--blue);
+}
+.guide-choice input[type='radio'] {
+  flex: none;
+  min-height: 0;
+  width: 17px;
+  height: 17px;
+  margin: 2px 0 0;
+  accent-color: var(--blue2);
+}
+.guide-choice strong {
+  display: block;
+  font-size: 14px;
+  font-weight: 600;
+}
+.guide-choice small,
+.guide-figma small {
+  display: block;
+  margin-top: 3px;
+  color: var(--secondary);
+  font-weight: 400;
+  font-size: 13px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+.guide-figma a {
+  display: inline-flex;
+  width: fit-content;
+  gap: 4px;
+  align-items: center;
+  color: var(--blue);
+  font-size: 14px;
+  min-height: 32px;
+}
+@media (pointer: coarse) {
+  .guide-figma a,
+  .guide-dialog button,
+  .guide-figma input {
+    min-height: 44px;
+  }
+}

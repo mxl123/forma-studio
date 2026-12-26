@@ -1299,3 +1299,23 @@
     padding-inline: 0;
   }
 }
+
+.sidebar .guide-button {
+  display: none;
+}
+.guide-button span,
+.guide-button svg {
+  color: var(--dim);
+}
+@media (max-width: 1179px) {
+  .sidebar .guide-button {
+    display: flex;
+    min-height: 44px;
+    justify-content: flex-start;
+    gap: 10px;
+    padding: 0 9px;
+  }
+  .sidebar .guide-button svg {
+    margin-left: auto;
+  }
+}

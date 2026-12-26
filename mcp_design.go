@@ -487,7 +487,7 @@ func mcpApplyDesign(ctx context.Context, c mcpCall, in designBatch) (any, error)
 		return nil, err
 	}
 	proposal := change{Title: current.Title, Document: &current.Document, Design: bytes.TrimSpace(raw.Bytes())}
-	if err := proposal.validate(); err != nil {
+	if err := proposal.validateAt(in.BaseVersion); err != nil {
 		return nil, fmt.Errorf("批处理结果无效: %w", err)
 	}
 	report, err := c.inspectPrototype(ctx, proposal.Design, "", "", true)

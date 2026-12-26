@@ -64,6 +64,11 @@ import { equalDesign } from './canvasMerge'
 import { Appearance, Thumbnail } from './Appearance'
 import { edition } from '@edition'
 import { WorkspaceSection } from './WorkspaceSection'
+import { guideLabel, guideSummary } from './designGuide'
+
+const DesignGuideDialog = lazy(async () => ({
+  default: (await import('./DesignGuideDialog')).DesignGuideDialog,
+}))
 
 const Prototype = lazy(async () => ({ default: (await import('./Prototype')).Prototype }))
 const Delivery = lazy(async () => ({ default: (await import('./Delivery')).Delivery }))
@@ -97,7 +102,8 @@ type WorkspaceProps = {
   shared: boolean
   privateError: (e: unknown) => void
 }
-type Dialog = 'projects' | 'keys' | 'password' | 'share' | 'mcp' | 'save' | 'rename' | 'conflict' | 'account'
+type Dialog =
+  'projects' | 'keys' | 'password' | 'share' | 'mcp' | 'save' | 'rename' | 'conflict' | 'account' | 'guide'
 export default function Workspace({
   leaveCheck,
   landing,
@@ -213,6 +219,19 @@ export default function Workspace({
       commentsByPage.set(t.anchor.pageId, (commentsByPage.get(t.anchor.pageId) ?? 0) + 1)
   }
   const visibleLeft = left && !immersive
+  const guideButton = !shared && (
+    <button
+      className="guide-button"
+      aria-haspopup="dialog"
+      title={guideSummary(d.design.guide)}
+      aria-label={'设计交付依据，当前为' + guideLabel(d.design.guide)}
+      onClick={() => show('guide')}
+    >
+      <span>稿件</span>
+      {guideLabel(d.design.guide)}
+      <ChevronDown size={14} />
+    </button>
+  )
   const visibleRight = right && !immersive
   const activeThumbnail = useRef<HTMLButtonElement>(null)
   useEffect(() => {
@@ -876,6 +895,7 @@ export default function Workspace({
                 }}
               />
             )}
+            {tab === 'design' && guideButton}
             <div className="row side-head">
               <h3>
                 设计画板 <small>{d.design.pages.length}</small>
@@ -996,6 +1016,7 @@ export default function Workspace({
           {tab === 'design' ? (
             <WorkspaceSection key="design">
               <Prototype
+                guideButton={guideButton}
                 projectId={editing && !demo ? d.id : undefined}
                 design={d.design}
                 edits={edits}
@@ -1048,6 +1069,7 @@ export default function Workspace({
           ) : (
             <WorkspaceSection key="delivery">
               <Delivery
+                onGuide={() => show('guide')}
                 preview={
                   demo && threads.length > 0
                     ? {
@@ -1187,6 +1209,42 @@ export default function Workspace({
           )}
         </Modal>
       )}
+      {modal === 'guide' && !shared && (
+        <WorkspaceSection key="guide">
+          <DesignGuideDialog
+            key={JSON.stringify([baseline.version, d.design.guide])}
+            baseline={baseline}
+            initial={d.design.guide}
+            demo={demo}
+            dirty={dirty}
+            editable={allowed}
+            blocked={!!canvas.conflict || !!remote || busy}
+            close={modalClose}
+            compare={(past) => {
+              modalClose()
+              pointTo(undefined)
+              preview(past)
+            }}
+            save={() => {
+              modalClose()
+              openSave()
+            }}
+            apply={(guide) => {
+              if (!allowed || canvas.conflict || remote || busy) return
+              if (!equalDesign(guide, d.design.guide)) {
+                const next = { ...d.design }
+                if (guide) next.guide = guide
+                else delete next.guide
+                if (!edits.save(next)) return
+              }
+              modalClose()
+              if (window.innerWidth < 1180) showLeft(false)
+              if (guide?.kind === 'ui') runPage(reviewPage.id, 'edit')
+              else say('已更新交付依据，保存版本后生效。')
+            }}
+          />
+        </WorkspaceSection>
+      )}
       {modal === 'rename' && (
         <Modal title="项目名称" close={modalClose}>
           <form
@@ -1275,6 +1333,7 @@ export default function Workspace({
         <WorkspaceSection key="review">
           <ReviewModal
             past={old}
+            comparePage={!historical ? reviewPage.id : undefined}
             now={d}
             thread={historical}
             number={threads.findIndex((t) => t.id === historical?.id) + 1}

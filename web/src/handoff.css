@@ -324,3 +324,121 @@
     min-height: 44px;
   }
 }
+
+.handoff-guide {
+  display: flex;
+  gap: 4px 12px;
+  flex-wrap: wrap;
+  align-items: center;
+  border-bottom: 1px solid var(--line);
+  padding: 9px 0;
+  margin-top: 5px;
+  font-size: 13px;
+}
+.handoff-guide a,
+.handoff-guide button.plain {
+  display: inline-flex;
+  color: var(--blue);
+  font-size: 13px;
+  padding: 0;
+  min-height: 32px;
+  align-items: center;
+}
+.handoff-guide button {
+  margin-left: auto;
+}
+@media (pointer: coarse) {
+  .handoff-guide a,
+  .handoff-guide button.plain {
+    min-height: 44px;
+  }
+}
+
+.guide-compare {
+  display: grid;
+  gap: 10px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.guide-compare select {
+  width: 100%;
+  min-width: 0;
+  text-overflow: ellipsis;
+}
+.guide-compare .guide-stage {
+  height: clamp(190px, min(54dvh, 88dvh - 260px), 650px);
+  justify-content: center;
+  align-items: center;
+  padding: 12px;
+  border-radius: 12px;
+  background:
+    radial-gradient(circle, var(--dot) 0.8px, transparent 1px) 0 0/16px 16px,
+    var(--canvas);
+}
+.guide-frames {
+  position: relative;
+}
+.guide-board,
+.guide-cut,
+.guide-frames input[type='range'] {
+  position: absolute;
+  inset: 0;
+}
+.guide-board .fp-sheet {
+  box-shadow: none;
+}
+.guide-cut {
+  background: var(--canvas);
+}
+.guide-line {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--blue2);
+  box-shadow: 0 0 0 1px #ffffff88;
+  pointer-events: none;
+}
+.guide-line svg {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  background: var(--blue2);
+  color: #fff;
+  border-radius: 50%;
+  box-sizing: content-box;
+  padding: 5px;
+  box-shadow: 0 1px 6px #18151226;
+}
+.guide-frames input[type='range'] {
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  margin: 0;
+  cursor: ew-resize;
+  opacity: 0;
+  touch-action: pan-y;
+}
+.guide-frames:focus-within {
+  outline: 2px solid var(--blue);
+  outline-offset: 4px;
+}
+.guide-legend {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.guide-legend button {
+  padding: 0 10px;
+  min-height: 40px;
+  font-size: 13px;
+}
+@media (pointer: coarse) {
+  .guide-legend button,
+  .guide-compare select {
+    min-height: 44px;
+  }
+}

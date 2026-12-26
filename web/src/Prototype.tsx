@@ -104,6 +104,7 @@ const IconPalette = lazy(async () => ({ default: (await import('./IconPalette'))
 const Inspector = lazy(async () => ({ default: (await import('./protoInspector')).Inspector }))
 export { makePrototype, type Design } from './protoData'
 export type PrototypeProps = {
+  guideButton?: ReactNode
   designSession?: DesignSession
   projectId?: string
   design: Design
@@ -1585,6 +1586,7 @@ export function Prototype(props: PrototypeProps) {
         {review && !wiring && viewport.w >= 600 && (
           <>
             {!selected && <FlowMenu pages={pages} page={page} focus={locatePage} />}
+            {!selected && props.guideButton}
             {pages.length > 1 && viewport.w >= 900 && (
               <MiniMap pages={pages} page={page} focus={locatePage} />
             )}

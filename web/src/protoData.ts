@@ -85,7 +85,11 @@ export interface Page {
   height: number
   elements: Layer[]
 }
+export type DesignGuide =
+  | { kind: 'ui'; sourceVersion?: number }
+  | { kind: 'figma'; fileKey: string; nodeId?: string; versionId?: string }
 export interface Design {
+  guide?: DesignGuide
   pages: Page[]
   groups?: ChoiceGroup[]
   variables?: Variable[]

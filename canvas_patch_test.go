@@ -75,12 +75,12 @@ func TestCanvasLayerPatchChecksAuthorVersionAndImages(t *testing.T) {
 }
 
 func TestCanvasLayerPatchKeepsOtherSections(t *testing.T) {
-	raw := []byte(`{"pages":[{"id":"p1","device":"app","width":390,"height":844,"name":"主页","elements":[{"id":"a","text":"old"}]}],"machines":[{"id":"m"}],"groups":[],"variables":[{"name":"<a>"}]}`)
+	raw := []byte(`{"pages":[{"id":"p1","device":"app","width":390,"height":844,"name":"主页","elements":[{"id":"a","text":"old"}]}],"guide":{"kind":"ui","sourceVersion":1},"machines":[{"id":"m"}],"groups":[],"variables":[{"name":"<a>"}]}`)
 	next := json.RawMessage(`{"id":"a","text":"new"}`)
 	zero := 0
 	p := canvasLayerPatch{Page: &zero, PageID: "p1", Layers: []json.RawMessage{next}}
 	got, _, err := p.apply(raw)
-	want := []byte(`{"pages":[{"id":"p1","device":"app","width":390,"height":844,"name":"主页","elements":[{"id":"a","text":"new"}]}],"machines":[{"id":"m"}],"groups":[],"variables":[{"name":"<a>"}]}`)
+	want := []byte(`{"pages":[{"id":"p1","device":"app","width":390,"height":844,"name":"主页","elements":[{"id":"a","text":"new"}]}],"guide":{"kind":"ui","sourceVersion":1},"machines":[{"id":"m"}],"groups":[],"variables":[{"name":"<a>"}]}`)
 	if err != nil || !sameCanvas(got, want) {
 		t.Fatal("lost design metadata", err, string(got))
 	}

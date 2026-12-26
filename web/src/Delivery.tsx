@@ -36,6 +36,8 @@ import { Avatar, ConfirmAction, Modal, Notice } from './ui'
 import { Article } from './Document'
 import { mergeDraft, exportData } from './revisions'
 import { Prototype } from './Prototype'
+import { GuideComparison } from './GuideComparison'
+import { figmaURL, guideSummary } from './designGuide'
 import './handoff.css'
 
 export async function exportProject(d: Detail, dirty = false) {
@@ -111,6 +113,7 @@ function ReviewPreview({ threads, inspect }: SampleReview) {
   )
 }
 type Props = {
+  onGuide: () => void
   preview?: SampleReview
   d: Detail
   demo: boolean
@@ -124,6 +127,7 @@ type Props = {
   restore: (v: Detail) => void
 }
 export function Delivery({
+  onGuide,
   preview,
   d,
   demo,
@@ -267,6 +271,19 @@ export function Delivery({
                 <ClipboardCheck size={18} aria-hidden />
                 交付检查
               </h2>
+              <div className="handoff-guide">
+                <span>{guideSummary(d.design.guide)}</span>
+                {d.design.guide?.kind === 'figma' && (
+                  <a href={figmaURL(d.design.guide)} target="_blank" rel="noopener noreferrer">
+                    打开 Figma ↗
+                  </a>
+                )}
+                {!shared && (
+                  <button className="plain" onClick={onGuide} aria-haspopup="dialog">
+                    {canEdit ? '设置依据' : '查看依据'}
+                  </button>
+                )}
+              </div>
               <div className="checks" role="list" aria-label="交付检查项">
                 {[
                   [!!d.document.trim(), d.document.trim() ? '已附需求文档' : '缺少需求正文'],
@@ -419,6 +436,7 @@ export function Delivery({
 type ReviewProps = {
   past: Detail
   now: Detail
+  comparePage?: string
   restore?: () => void
   thread?: Thread
   number?: number
@@ -430,13 +448,17 @@ export function ReviewModal({ close, ...props }: ReviewProps & { close: () => vo
     </Modal>
   )
 }
-function ReviewBody({ past, now, restore, thread, number }: ReviewProps) {
+function ReviewBody({ past, now, restore, thread, number, comparePage }: ReviewProps) {
   const a = thread?.anchor
   const pins =
     a?.type === 'page' && thread
       ? [{ id: thread.id, pageId: a.pageId!, x: a.x!, y: a.y!, number: number ?? 1 }]
       : []
-  const [tab, switchTab] = useState(a?.type === 'page' ? 2 : a?.type === 'document' ? 1 : 0)
+  const [tab, switchTab] = useState(comparePage ? 3 : a?.type === 'page' ? 2 : a?.type === 'document' ? 1 : 0)
+  const tabs = comparePage
+    ? (['画面对照', '演示原型', '变更记录'] as const)
+    : (['与当前比较', '查看文档', '演示画板'] as const)
+  const order = comparePage ? [3, 2, 0] : [0, 1, 2]
   const pageIDs = new Set([...past.design.pages, ...now.design.pages].map((p) => p.id))
   const changes = Array.from(pageIDs)
     .map((id) => {
@@ -446,6 +468,10 @@ function ReviewBody({ past, now, restore, thread, number }: ReviewProps) {
       return type && type + '页面「' + (b ?? a)?.name + '」'
     })
     .filter(Boolean)
+  if (!equalDesign(past.design.guide, now.design.guide))
+    changes.push(
+      '交付依据从「' + guideSummary(past.design.guide) + '」变更为「' + guideSummary(now.design.guide) + '」',
+    )
   for (const [field, label] of [
     ['groups', '选择组'],
     ['variables', '变量'],
@@ -481,8 +507,8 @@ function ReviewBody({ past, now, restore, thread, number }: ReviewProps) {
   return (
     <div className="stack">
       <div className="seg">
-        {['与当前比较', '查看文档', '演示画板'].map((t, i) => (
-          <button key={t} className={tab === i ? 'on' : ''} onClick={() => switchTab(i)}>
+        {tabs.map((t, i) => (
+          <button key={t} className={tab === order[i] ? 'on' : ''} onClick={() => switchTab(order[i])}>
             {t}
           </button>
         ))}
@@ -493,7 +519,9 @@ function ReviewBody({ past, now, restore, thread, number }: ReviewProps) {
           {thread.messages[0].author} 提问　{thread.messages[0].body}
         </div>
       )}
-      {tab === 0 ? (
+      {tab === 3 && comparePage ? (
+        <GuideComparison past={past} now={now} initialPage={comparePage} />
+      ) : tab === 0 ? (
         <>
           <p className="muted">
             {changes.join('，') || '画板内容相同'}
@@ -528,22 +556,24 @@ function ReviewBody({ past, now, restore, thread, number }: ReviewProps) {
           />
         </div>
       )}
-      <div className="actions">
-        <span className={'badge ' + past.status}>{statuses[past.status]}</span>
-        <button className="soft" onClick={() => exportProject(past)}>
-          <Download />
-          导出此版本
-        </button>
-        {restore && (
-          <ConfirmAction
-            danger={false}
-            label="恢复为新草稿"
-            question={'将 v' + past.version + ' 恢复为所有编辑成员的共享草稿？'}
-            confirm="恢复草稿"
-            onConfirm={restore}
-          />
-        )}
-      </div>
+      {!comparePage && (
+        <div className="actions">
+          <span className={'badge ' + past.status}>{statuses[past.status]}</span>
+          <button className="soft" onClick={() => exportProject(past)}>
+            <Download />
+            导出此版本
+          </button>
+          {restore && (
+            <ConfirmAction
+              danger={false}
+              label="恢复为新草稿"
+              question={'将 v' + past.version + ' 恢复为所有编辑成员的共享草稿？'}
+              confirm="恢复草稿"
+              onConfirm={restore}
+            />
+          )}
+        </div>
+      )}
     </div>
   )
 }

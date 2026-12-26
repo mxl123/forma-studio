@@ -158,7 +158,9 @@ export function Create({ done, example }: { done: (d: Detail) => void; example?:
           ? sampleDoc.replace(/^# .*/, '# ' + name)
           : initialDoc(name))
       const files = mode === 'import' ? source?.files : data ? await collectFiles(data) : undefined
-      done(await api<Detail>('/projects', { title: name, kind: device, document, design, files }))
+      // The copy gets its own history, beginning at v1.
+      const copy = design.guide?.kind === 'ui' ? { ...design, guide: { kind: 'ui' } } : design
+      done(await api<Detail>('/projects', { title: name, kind: device, document, design: copy, files }))
     } catch (err) {
       setError(message(err))
     } finally {

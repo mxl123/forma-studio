@@ -1254,3 +1254,33 @@
     width: min(300px, 100% - 16px);
   }
 }
+
+.fp-work .guide-button {
+  position: absolute;
+  right: 18px;
+  top: 16px;
+  font-size: 13px;
+  font-weight: 560;
+  gap: 9px;
+  min-height: 36px;
+  padding-inline: 11px;
+  color: var(--ink);
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  box-shadow:
+    0 2px 4px #3125080a,
+    0 7px 16px -6px #3125081a;
+}
+.fp-work .guide-button:hover {
+  color: var(--blue);
+}
+.fp-work[data-short] .guide-button {
+  top: 8px;
+  right: 12px;
+}
+@media (pointer: coarse) {
+  .fp-work .guide-button {
+    min-height: 44px;
+  }
+}

@@ -77,6 +77,7 @@ func (p *canvasLayerPatch) apply(raw []byte) (json.RawMessage, bool, error) {
 		Groups    json.RawMessage   `json:"groups,omitempty"`
 		Variables json.RawMessage   `json:"variables,omitempty"`
 		Machines  json.RawMessage   `json:"machines,omitempty"`
+		Guide     json.RawMessage   `json:"guide,omitempty"`
 	}
 	var page struct {
 		ID       string            `json:"id"`

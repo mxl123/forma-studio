@@ -46,12 +46,20 @@ func validImage(src string) bool {
 // Check exact JSON keys (including case) so browsers and the API interpret
 // the same object. Only declarative styles and local raster assets are allowed.
 func validateDesign(raw json.RawMessage) error {
+	return validateDesignAt(raw, math.MaxInt32)
+}
+
+func validateDesignAt(raw json.RawMessage, baseVersion int) error {
 	var root map[string]any
 	if len(raw) > 6<<20 || json.Unmarshal(raw, &root) != nil {
 		return errors.New("请检查原型格式，文件不能超过 6 MiB")
 	}
 	for key := range root {
-		if key != "pages" && key != "groups" && key != "variables" && key != "machines" {
+		if key == "guide" {
+			if !validDesignGuide(root[key], baseVersion) {
+				return errors.New("请检查设计稿来源、原型版本或 Figma 文件标识")
+			}
+		} else if key != "pages" && key != "groups" && key != "variables" && key != "machines" {
 			return fmt.Errorf("原型不支持 %.32s 属性", key)
 		}
 	}

@@ -1,5 +1,6 @@
 import type { Behavior, Design, Effect, Machine, Motion, Rule, Visibility } from './protoData'
 import { validateLogic } from './logic.ts'
+import { guideSummary } from './designGuide.ts'
 export type Decision = 'mine' | 'team'
 export type Comparison = { path: string; mine: string; team: string }
 export type Collision = Comparison & { full?: boolean; differences?: Comparison[]; reason?: string }
@@ -78,6 +79,7 @@ function named(id: string, name?: string) {
 
 // Resolve the stable path against the common base first, even on rename or deletion.
 export function conflictLabel(path: string, ...designs: Design[]) {
+  if (path === '/guide') return '设计交付依据'
   const [, collection, id, key, layer, field, child, attr] = path.split('/')
   if (!id) return path
   if (collection === 'variables' || collection === 'machines' || collection === 'groups') {
@@ -176,6 +178,7 @@ export function conflictPreview(text: string, other: string) {
 }
 
 const describe = (value: unknown, design: Design, path: string) => {
+  if (path === '/guide') return guideSummary(value as Design['guide'], true)
   if (value === undefined) return '已移除'
   const [, collection, , key] = path.split('/')
   if (collection === 'variables') {
@@ -291,6 +294,8 @@ export function mergeCanvas(
   function visit(path: string, o: unknown, a: unknown, b: unknown): unknown {
     if (equalDesign(o, a) || equalDesign(a, b)) return b
     if (equalDesign(o, b)) return a
+    // A node or version is only meaningful in its own file.
+    if (path === '/guide') return conflict(path, a, b)
     // Optional collections can receive their first entries concurrently.
     if (path === '/groups' || path === '/variables' || path === '/machines') {
       o ??= []

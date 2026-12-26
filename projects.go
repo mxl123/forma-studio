@@ -137,9 +137,9 @@ func (c *change) validateText() error {
 	return nil
 }
 
-func (c *change) validateSave(reuse bool, revision *int) error {
+func (c *change) validateSave(reuse bool, revision *int, baseVersion int) error {
 	if !reuse {
-		return c.validate()
+		return c.validateAt(baseVersion)
 	}
 	if c.Design != nil || revision == nil || *revision < 0 {
 		return bad("引用已同步画布时必须提供画布序号并省略设计内容")
@@ -148,13 +148,17 @@ func (c *change) validateSave(reuse bool, revision *int) error {
 }
 
 func (c *change) validate() error {
+	return c.validateAt(0)
+}
+
+func (c *change) validateAt(baseVersion int) error {
 	if err := c.validateText(); err != nil {
 		return err
 	}
 	if len(c.Design) > 6<<20 {
 		return bad("原型大小不能超过 6 MiB")
 	}
-	if err := validateDesign(c.Design); err != nil {
+	if err := validateDesignAt(c.Design, baseVersion); err != nil {
 		return bad(err.Error())
 	}
 	return nil
@@ -207,7 +211,7 @@ func saveProject(q *request) (any, error) {
 	if _, err := q.checkVersion(in.BaseVersion); err != nil {
 		return nil, err
 	}
-	if err := in.validateSave(in.UseSyncedCanvas, in.CanvasRevision); err != nil {
+	if err := in.validateSave(in.UseSyncedCanvas, in.CanvasRevision, in.BaseVersion); err != nil {
 		return nil, err
 	}
 	if err := q.commitLive(in.BaseVersion, *in.Document, in.LiveRevision); err != nil {
