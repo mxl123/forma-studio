@@ -2,11 +2,23 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
-import { playerAssets } from './offline/build.mjs'
+import { isAbsolute } from 'node:path'
+import { playerAssets, playerBundle } from './offline/build.mjs'
 import { packShow, showHTML, unpackShow } from './offline/format.ts'
 import { invitationDesign } from './invitation.ts'
 import { makePrototype } from './protoData.ts'
 import { imageData } from './assets.ts'
+
+test('the Vite player plugin watches local inputs by absolute path', async () => {
+  const plugin = playerBundle()
+  const files = []
+  await plugin.load.call(
+    { addWatchFile: (file) => files.push(file) },
+    plugin.resolveId('virtual:forma-player'),
+  )
+  assert.ok(files.length > 0)
+  assert.ok(files.every(isAbsolute))
+})
 
 test('the standalone player packages each image once and can restore the original artboards', async () => {
   const design = makePrototype('app')

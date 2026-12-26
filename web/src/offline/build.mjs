@@ -1,5 +1,6 @@
 import { build } from 'esbuild'
 import { createHash } from 'node:crypto'
+import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 // Bundle only the read-only player. It must work from file:// with no server,
@@ -37,7 +38,7 @@ export function playerBundle() {
     async load(id) {
       if (id !== '\0' + name) return
       const { assets, inputs } = await playerAssets()
-      for (const file of inputs) if (!file.includes('node_modules/')) this.addWatchFile(file)
+      for (const file of inputs) if (!file.includes('node_modules/')) this.addWatchFile(resolve(file))
       return 'export default ' + JSON.stringify(assets)
     },
   }
