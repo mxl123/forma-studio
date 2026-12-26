@@ -112,10 +112,10 @@ func (q *request) putImage(data string) (assetMeta, error) {
 		return info, err
 	}
 	hash := sha256.Sum256(img.data)
-	// Re-uploading a staged image renews its retention window. A published
-	// image is permanently pinned and keeps its original attribution.
+	// A duplicate upload may renew a staged image's retention window.
+	// The first uploader remains the author, including before publication.
 	if _, err = q.tx.Exec(`INSERT INTO images(project,id,hash,mime,content,uploaded_by,created)
- VALUES(?,?,?,?,?,?,?) ON CONFLICT(project,hash) DO UPDATE SET created=excluded.created,uploaded_by=excluded.uploaded_by
+ VALUES(?,?,?,?,?,?,?) ON CONFLICT(project,hash) DO UPDATE SET created=excluded.created
  WHERE NOT EXISTS(SELECT 1 FROM revision_images r WHERE r.project=images.project AND r.image_id=images.id)`, q.project, rand.Text(), hash[:], img.mime, img.data, q.user.ID, timestamp()); err != nil {
 		return info, err
 	}

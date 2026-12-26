@@ -227,6 +227,11 @@ func TestImageVersionAndShareIsolation(t *testing.T) {
 	if src != "/api"+path+private || owner.read("POST", path+"/assets", request)["id"] != id || owner.read("POST", other+"/assets", request)["id"] == id {
 		t.Fatal("asset path or project-specific deduplication failed")
 	}
+	var uploader string
+	if err := f.s.db.QueryRow(`SELECT u.name FROM images i JOIN users u ON u.id=i.uploaded_by
+WHERE i.id=? AND i.project=?`, id, strings.TrimPrefix(path, "/projects/")).Scan(&uploader); err != nil || uploader != "评审同事" {
+		t.Fatalf("re-upload changed original attribution: %s, %v", uploader, err)
+	}
 	requireImage(t, member, path+private, "image/png")
 	requireImage(t, owner, path+private, "image/png")
 	// An editor's draft can use a staged image, but it must not confer
