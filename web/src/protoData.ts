@@ -134,11 +134,11 @@ export function bound(l: Layer, page: Page): Layer {
 export function insert(type: Kind, page: Page): Layer {
   const props: Record<Kind, Partial<Layer>> = {
     text: { text: '新建文本' },
-    button: { text: '继续' },
+    button: { text: '继续', bg: '#0065d5' },
     rect: { radius: 12, h: 108 },
     image: { src: imageURL('alps'), w: 220, h: 150, radius: 14 },
     icon: { w: 48 },
-    input: { text: '请输入内容', w: 240 },
+    input: { text: '请输入内容', w: 240, color: '#525d71' },
     hotspot: { text: '跳转区域', w: 140, h: 72 },
   }
   const model = { id: uid(), type, x: 0, y: 0, w: 160, h: 48, ...props[type] }

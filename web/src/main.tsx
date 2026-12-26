@@ -55,6 +55,7 @@ import {
   type Status,
 } from './core'
 import { uuid } from './uuid'
+import type { Mode } from './protoArtboard'
 import { makePrototype } from './protoData'
 import type { LayerControls } from './layerActions'
 import { PageRow } from './PageRow'
@@ -557,7 +558,9 @@ function Workspace({
       narrow.removeEventListener('change', chat)
     }
   }, [shared, tab])
-  const [immersive, full] = useState(false)
+  const [canvasMode, setCanvasMode] = useState<Mode>('review')
+  const immersive = canvasMode !== 'review'
+  const editingDesign = canvasMode === 'edit' && !!edition.slots.designTools
   const [modal, show] = useState<Dialog>()
   const [query, findPage] = useState('')
   const [compact, setCompact] = useState(false)
@@ -573,7 +576,7 @@ function Workspace({
   const [anchorVersion, markVersion] = useState(0)
   const [historical, pointTo] = useState<Thread>()
   const currentArchived = !!projects.find((p) => p.id === d.id)?.archived
-  const [page, select] = useState<{ id: string; tick: number; layer?: string; mode?: 'edit' | 'play' }>()
+  const [page, select] = useState<{ id: string; tick: number; layer?: string; mode?: Mode }>()
   const [tree, showTree] = useState(false)
   const [picked, pick] = useState<string[]>([])
   const layerControls = useRef<LayerControls>(null)
@@ -663,7 +666,7 @@ function Workspace({
   function go(next: Tab) {
     switchTab(next)
     if (next !== tab) {
-      full(false)
+      setCanvasMode('review')
       // Switching tabs remounts the canvas. Restore the last viewed board,
       // including navigation via a link or the pager, not an old sidebar click.
       if (next === 'design') {
@@ -1052,15 +1055,26 @@ function Workspace({
           {tabs.map(([key, label, Icon]) => (
             <Fragment key={key}>
               <button
-                aria-current={key === tab ? 'page' : undefined}
-                className={key === tab ? 'on' : ''}
-                onClick={() => go(key)}
+                aria-current={key === tab && !editingDesign ? 'page' : undefined}
+                className={key === tab && !editingDesign ? 'on' : ''}
+                onClick={() => {
+                  if (key === 'design' && editingDesign) {
+                    select({ id: reviewPage.id, tick: Date.now(), mode: 'review' })
+                  } else go(key)
+                }}
               >
                 <Icon />
                 {label}
               </button>
-              {key === 'design' && allowed && !immersive && edition.slots.designTools && (
-                <button type="button" className="design-entry" onClick={() => runPage(reviewPage.id, 'edit')}>
+              {key === 'design' && allowed && edition.slots.designTools && (
+                <button
+                  type="button"
+                  aria-current={editingDesign ? 'page' : undefined}
+                  className={editingDesign ? 'design-entry on' : 'design-entry'}
+                  onClick={() => {
+                    if (!editingDesign) runPage(reviewPage.id, 'edit')
+                  }}
+                >
                   <PencilLine />
                   UI 设计
                 </button>
@@ -1374,7 +1388,7 @@ function Workspace({
                   discussion()
                 }}
                 onAddPin={(point) => mark({ type: 'page', ...point })}
-                onImmersive={full}
+                onImmersive={(_, mode) => setCanvasMode(mode)}
                 focusPage={page}
                 onPage={setSelectedPage}
                 layerControls={layerControls}

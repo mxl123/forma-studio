@@ -111,9 +111,9 @@ export type PrototypeProps = {
   activePin?: string
   onPin: (id: string) => void
   onAddPin: (point: Point) => void
-  onImmersive: (yes: boolean) => void
+  onImmersive: (yes: boolean, mode: Mode) => void
   onPage?: (id: string) => void
-  focusPage?: { id: string; tick: number; layer?: string; mode?: 'edit' | 'play' }
+  focusPage?: { id: string; tick: number; layer?: string; mode?: Mode }
   onLayer?: (ids: string[]) => void
   layerControls?: Ref<LayerControls>
 }
@@ -466,7 +466,7 @@ export function Prototype(props: PrototypeProps) {
     setTool('select')
     record([])
     setLinks(false)
-    onImmersive(next !== 'review')
+    onImmersive(next !== 'review', next)
     go(id)
     if (next === 'edit') setInspector(window.innerWidth > 720)
     if (next === 'review') requestAnimationFrame(() => center(id))
