@@ -156,14 +156,14 @@
 .bi-binding + .bi-binding {
   margin-top: 2px;
 }
-.bi-binding:hover {
+.bi-binding:has(.fp-check:hover) {
   background: var(--hover);
 }
 .bi-binding.is-bound {
   background: var(--fp-tint);
 }
 .bi-binding label:first-child {
-  flex: 1;
+  margin-inline-end: auto;
   min-height: 50px;
 }
 .bi-binding label:not(:first-child) {

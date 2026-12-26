@@ -1,0 +1,12 @@
+/* Preserve the native menu, keyboard handling and high-contrast indicator. */
+@media (forced-colors: none) {
+  select:not([multiple]):is(:not([size]), [size='0'], [size='1']):not(.fp-pager *) {
+    appearance: none;
+    padding-inline-end: calc(var(--select-inset, 10px) + 20px);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='m2 4 4 4 4-4' fill='none' stroke='%2388847e' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-size: 12px;
+    background-position: right var(--select-inset, 10px) center;
+    text-overflow: ellipsis;
+  }
+}

@@ -52,7 +52,7 @@
 }
 .fp-monitor p {
   font-size: 13px;
-  color: var(--blue2);
+  color: var(--blue);
 }
 .fp-monitor p[data-failed='true'] {
   color: var(--red);

@@ -1,3 +1,5 @@
+@import './select.css';
+
 /* Forma Studio — project shell, document and review surfaces */
 :root {
   font-family:
@@ -13,11 +15,11 @@
   --solid: #f1eee8;
   --muted-paper: #f9f7f1;
   --sidebar: #faf8f3;
-  --blue: #b51650;
-  --blue2: #d62a61;
-  --berry: #f94076;
+  --blue: #b51650; /* Text, icons and focus */
+  --blue2: #d62a61; /* Solid fill with white foreground */
+  --berry: #f94076; /* Decorative accents */
+  --tint: #ffedf2; /* Selected surface */
   --hover: #18190c0c;
-  --tint: #ffedf2;
   --red: #b83529;
   --green: #2b714d;
   --dot: #d5cdc0;
@@ -924,7 +926,7 @@ label :where(input, textarea) {
   padding: 11px;
 }
 .compose-input:focus-within {
-  border-color: var(--blue2);
+  border-color: var(--blue);
   box-shadow: 0 0 0 3px var(--tint);
 }
 .compose-input textarea {

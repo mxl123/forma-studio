@@ -100,7 +100,7 @@
   cursor: crosshair;
   touch-action: none;
   background: var(--blue2);
-  color: var(--solid);
+  color: white;
   box-shadow:
     0 0 0 2px var(--solid),
     0 3px 12px #1c162b30;
@@ -143,7 +143,7 @@
   color: var(--dim);
 }
 .fp-wirebar > svg {
-  color: var(--blue2);
+  color: var(--blue);
   flex: none;
 }
 .fp-wirebar > i {
@@ -221,7 +221,7 @@
   opacity: 0.8;
 }
 .fp-tree-items [aria-label='已绑定交互'] {
-  color: var(--blue2);
+  color: var(--blue);
 }
 
 .fp-flow-row {
@@ -310,6 +310,7 @@
 }
 @container fp (max-width:650px) {
   .fp-wirebar {
+    --select-inset: 4px;
     top: 0;
   }
   .fp-wirebar:has(.fp-wire-source) {

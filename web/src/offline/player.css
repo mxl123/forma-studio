@@ -1,3 +1,5 @@
+@import '../select.css';
+
 :root {
   --paper: #222321;
   --canvas: #171816;
@@ -46,8 +48,8 @@ body {
   height: 44px;
   border: 0;
   border-radius: 8px;
-  padding-inline: 8px;
-  background: var(--solid);
+  padding-inline-start: 8px;
+  background-color: var(--solid);
   color: var(--ink);
   text-overflow: ellipsis;
 }

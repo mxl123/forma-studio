@@ -1116,7 +1116,7 @@
     0 0 0 1px #261e1108;
 }
 .top-tabs button.on svg {
-  color: var(--blue2);
+  color: var(--blue);
 }
 .tools .share-btn {
   padding-inline: 15px;

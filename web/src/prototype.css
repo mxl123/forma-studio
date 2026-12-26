@@ -62,7 +62,7 @@
   cursor: default;
 }
 .fp-root :is(button, input, select, textarea, [tabindex]):focus-visible {
-  outline: 2px solid var(--fp-blue);
+  outline: 2px solid var(--fp-deep);
   outline-offset: 2px;
 }
 .fp-root button svg {
@@ -673,7 +673,7 @@
 }
 .fp-inspector .fp-warn:not(:disabled):hover {
   color: var(--fp-red);
-  background: #fde6eb;
+  background: color-mix(in srgb, var(--fp-red) 10%, var(--paper));
 }
 .fp-inspector .fp-add {
   background: var(--fp-tint);
@@ -727,9 +727,20 @@
   cursor: pointer;
 }
 .fp-upload:focus-within {
-  outline: 2px solid var(--fp-blue);
+  outline: 2px solid var(--fp-deep);
+}
+.fp-inspector .fp-check {
+  width: fit-content;
+  max-width: 100%;
+  min-height: 36px;
+}
+@media (pointer: coarse) {
+  .fp-inspector .fp-check {
+    min-height: 44px;
+  }
 }
 .fp-inspector .fp-check input {
+  flex: none;
   width: 16px;
   height: 16px;
   accent-color: var(--fp-blue);
@@ -1073,7 +1084,7 @@
   fill: var(--paper);
 }
 .fp-frame[data-active] .fp-bridge {
-  color: var(--blue2);
+  color: var(--blue);
 }
 .fp-bridge button {
   pointer-events: auto;
