@@ -6,6 +6,7 @@ export type User = { id: string; name: string }
 export type AppConfig = {
   registrationCode: boolean
   canvasReferences?: boolean
+  workspaceId?: string
   user: User | null
   edition?: string
   features?: Record<string, boolean>
@@ -77,8 +78,10 @@ export class ApiError extends Error {
   }
 }
 let expectedUser = ''
-export function expectUser(user: User | null) {
+let expectedWorkspace = ''
+export function expectUser(user: User | null, workspaceId?: string) {
   expectedUser = user?.id ?? ''
+  expectedWorkspace = expectedUser && workspaceId ? workspaceId : ''
 }
 export async function api<T>(
   path: string,
@@ -89,7 +92,10 @@ export async function api<T>(
   const checked =
     expectedUser && !['/config', '/login', '/register'].includes(path) && !path.startsWith('/shared/')
   const headers: Record<string, string> = { 'Content-Type': 'application/json' }
-  if (checked) headers['X-Forma-User'] = expectedUser
+  if (checked) {
+    headers['X-Forma-User'] = expectedUser
+    if (expectedWorkspace) headers['X-Forma-Workspace'] = expectedWorkspace
+  }
   const resp = await fetch('/api' + path, {
     method,
     headers,

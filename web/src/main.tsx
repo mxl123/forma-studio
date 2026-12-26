@@ -163,7 +163,7 @@ function App() {
       if (!live) return
       setConfig(loadedConfig)
       const { user } = loadedConfig
-      expectUser(user)
+      expectUser(user, loadedConfig.workspaceId)
       setMe(user)
       if (!user) {
         setProjects([])
