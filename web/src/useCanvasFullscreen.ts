@@ -1,5 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
-import { autoPresent, exitScreen, fullscreenElement, installed, requestScreen } from './fullscreen'
+import {
+  autoPresent,
+  exitScreen,
+  fullscreenElement,
+  fullscreenRequest,
+  installed,
+  requestScreen,
+} from './fullscreen'
 
 export function useCanvasFullscreen(notify: (message: string) => void) {
   const root = useRef<HTMLDivElement>(null)
@@ -7,6 +14,7 @@ export function useCanvasFullscreen(notify: (message: string) => void) {
   const [focus, setFocus] = useState(false)
   const [presentation, setPresentation] = useState(false)
   const [tools, setTools] = useState(false)
+  const [retryable, setRetryable] = useState(false)
   const ownsScreen = useRef(false)
   const request = useRef(0)
   const wanted = useRef(false)
@@ -19,6 +27,7 @@ export function useCanvasFullscreen(notify: (message: string) => void) {
         return
       }
       setNative(active)
+      setRetryable(false)
       setFocus(false)
       if (!active) {
         wanted.current = false
@@ -35,14 +44,16 @@ export function useCanvasFullscreen(notify: (message: string) => void) {
     }
   }, [notify])
 
-  async function enter(el: HTMLElement, stage: boolean) {
+  async function enter(el: HTMLElement, stage: boolean, retry = false) {
+    if (retry) notify('')
+    setRetryable(false)
     const id = ++request.current
     wanted.current = true
     if (stage) {
       setPresentation(true)
       setTools(false)
     }
-    if (focus || fullscreenElement(document) === el) return
+    if ((focus && !retry) || fullscreenElement(document) === el) return
     ownsScreen.current = stage
     // Fill the viewport even during the native transition. Installed Web
     // Apps already have their own window and might not expose Fullscreen.
@@ -58,7 +69,10 @@ export function useCanvasFullscreen(notify: (message: string) => void) {
       setFocus(false)
     } else {
       setFocus(true)
-      if (!standalone) notify(stage ? '窗口演示 · 轻点空白处显示工具' : '浏览器未允许全屏，已铺满当前窗口')
+      if (standalone) return
+      setRetryable(stage && !!fullscreenRequest(el))
+      if (retry) notify('浏览器仍未允许全屏，已保持窗口演示')
+      else notify(stage ? '窗口演示 · 点「…」或空白处显示工具' : '浏览器未允许全屏，已铺满当前窗口')
     }
   }
 
@@ -78,6 +92,10 @@ export function useCanvasFullscreen(notify: (message: string) => void) {
   function startPlay() {
     if (root.current && autoPresent(window)) void enter(root.current, true)
   }
+  function retryScreen() {
+    // Run synchronously from the user's next gesture. Do not restart playback.
+    if (root.current && presentation && focus && retryable) void enter(root.current, true, true)
+  }
   function endPlay() {
     setPresentation(false)
     // Preserve fullscreen that was explicitly enabled before the demo.
@@ -89,5 +107,16 @@ export function useCanvasFullscreen(notify: (message: string) => void) {
     if (focus || fullscreenElement(document) === el) void exit(el)
     else void enter(el, play && autoPresent(window))
   }
-  return { root, active: native || focus, focus, toggle, startPlay, endPlay, presentation, tools, setTools }
+  return {
+    root,
+    active: native || focus,
+    focus,
+    toggle,
+    startPlay,
+    endPlay,
+    presentation,
+    tools,
+    setTools,
+    retry: presentation && focus && retryable ? retryScreen : undefined,
+  }
 }

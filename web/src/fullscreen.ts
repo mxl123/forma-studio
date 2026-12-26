@@ -20,17 +20,23 @@ export function installed(win: Window) {
   )
 }
 
+export function fullscreenRequest(element: WebKitElement) {
+  const doc: WebKitDocument = element.ownerDocument
+  if (typeof element.requestFullscreen === 'function' && doc.fullscreenEnabled !== false)
+    return () => element.requestFullscreen({ navigationUI: 'hide' })
+  if (typeof element.webkitRequestFullscreen === 'function' && doc.webkitFullscreenEnabled !== false)
+    return element.webkitRequestFullscreen.bind(element)
+}
+
 // Invoke during the tap. Waiting for a render or a network request can lose
 // transient activation. The browser may still keep system navigation visible.
 export async function requestScreen(element: WebKitElement) {
   const doc: WebKitDocument = element.ownerDocument
   if (fullscreenElement(doc) === element) return true
   try {
-    if (element.requestFullscreen && doc.fullscreenEnabled !== false)
-      await element.requestFullscreen({ navigationUI: 'hide' })
-    else if (element.webkitRequestFullscreen && doc.webkitFullscreenEnabled !== false)
-      await element.webkitRequestFullscreen()
-    else return false
+    const ask = fullscreenRequest(element)
+    if (!ask) return false
+    await ask()
   } catch {
     return false
   }

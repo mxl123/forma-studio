@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { autoPresent, installed, requestScreen, exitScreen } from './fullscreen.ts'
+import { autoPresent, installed, requestScreen, exitScreen, fullscreenRequest } from './fullscreen.ts'
 
 function device(width, touch, standalone = false) {
   return {
@@ -73,4 +73,29 @@ test('missing API, explicit refusal and rejected requests all preserve window mo
   assert.equal(calls, 1)
   assert.equal(await requestScreen({ ownerDocument: {} }), false)
   assert.equal(await requestScreen({ ownerDocument: {}, requestFullscreen: async () => {} }), false)
+})
+
+test('a browser rejection allows a fresh explicit gesture but never an automatic second attempt', async () => {
+  let attempts = 0
+  const doc = { fullscreenEnabled: true }
+  const el = {
+    ownerDocument: doc,
+    async requestFullscreen() {
+      if (++attempts === 1) throw Error('not granted')
+      doc.fullscreenElement = el
+    },
+  }
+  assert.equal(await requestScreen(el), false)
+  assert.equal(typeof fullscreenRequest(el), 'function')
+  assert.equal(attempts, 1)
+  assert.equal(await requestScreen(el), true)
+  assert.equal(attempts, 2)
+  assert.equal(await requestScreen(el), true)
+  assert.equal(attempts, 2)
+  assert.equal(fullscreenRequest({ ownerDocument: {} }), undefined)
+  assert.equal(fullscreenRequest({ ...el, ownerDocument: { fullscreenEnabled: false } }), undefined)
+  const webkit = { ownerDocument: {}, webkitRequestFullscreen() {} }
+  assert.equal(typeof fullscreenRequest(webkit), 'function')
+  webkit.ownerDocument.webkitFullscreenEnabled = false
+  assert.equal(fullscreenRequest(webkit), undefined)
 })

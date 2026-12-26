@@ -1120,6 +1120,7 @@ export function Prototype(props: PrototypeProps) {
     )
     return options
   }
+  const retryItem = screen.retry ? { label: '重新请求全屏', icon: Maximize, action: screen.retry } : null
   const fullscreenItem = {
     label: screen.focus ? '恢复工具栏' : screen.active ? '退出全屏' : '全屏',
     icon: screen.active ? Minimize : Maximize,
@@ -1346,6 +1347,7 @@ export function Prototype(props: PrototypeProps) {
                       ]),
                   ...(fullMenu && !presenting ? [null, ...zoomItems] : []),
                   null,
+                  retryItem,
                   presenting && screen.focus
                     ? {
                         label: '怎样隐藏地址栏',
@@ -1360,7 +1362,12 @@ export function Prototype(props: PrototypeProps) {
                 ]}
               />
             ) : (
-              fullscreen
+              <>
+                {retryItem && (
+                  <Action title={retryItem.label} icon={retryItem.icon} action={retryItem.action} />
+                )}
+                {fullscreen}
+              </>
             )}
             {presenting && (
               <Action title="收起演示工具" icon={ChevronDown} action={() => screen.setTools(false)} />
