@@ -1,4 +1,4 @@
-.fp-mode-edit.fp-tool-select .fp-world,
+.fp-mode-edit.fp-tool-select:not(.fp-wiring) .fp-world,
 .fp-mode-edit.fp-tool-marquee .fp-world {
   touch-action: none;
 }

@@ -39,11 +39,15 @@
   gap: 5px;
   font-size: 13px;
 }
-.fp-mode-review .fp-world {
+.fp-world {
   position: relative;
 }
-.fp-wiring .fp-world {
-  padding-block: 60px 98px;
+/* The wire controls take the editor header's place without moving the stage. */
+.fp-mode-edit.fp-wiring .fp-work {
+  padding-top: var(--fp-header-height, 54px);
+}
+.fp-mode-edit .fp-wirebar {
+  top: 0;
 }
 .fp-wiring .fp-frame[data-active]::after {
   display: none;
@@ -104,6 +108,7 @@
 .fp-root .fp-bolt:is(:hover, :active) {
   transform: translate(-50%, -50%) scale(1.1);
 }
+.fp-nav-pages [data-wire-hover],
 [data-wire-hover].page-entry,
 .fp-frame[data-wire-hover] .fp-sheet {
   outline: 3px solid var(--blue);
@@ -304,36 +309,21 @@
   }
 }
 @container fp (max-width:650px) {
+  .fp-wirebar {
+    top: 0;
+  }
   .fp-wirebar:has(.fp-wire-source) {
-    display: grid;
-    width: min(410px, 100% - 16px);
-    grid-template-columns: repeat(6, minmax(0, 1fr));
-    gap: 4px;
-    padding: 5px;
+    width: min(490px, 100% - 12px);
   }
   .fp-wirebar > select {
-    grid-column: span 3;
-    max-width: none;
     min-width: 0;
-    width: 100%;
-  }
-  .fp-wirebar:has(.fp-wire-motion) .fp-wire-source {
-    grid-column: span 2;
-  }
-  .fp-wirebar:has(.fp-wire-motion) .fp-action:first-of-type {
-    grid-row: 1;
-    grid-column: 6;
+    padding-inline: 3px;
   }
   .fp-wire-motion {
-    grid-column: span 3;
-    grid-row: 2;
     gap: 3px;
   }
-  .fp-wire-motion label:first-child {
-    flex: 1;
-  }
   .fp-wire-motion select {
-    width: 100%;
+    width: clamp(68px, 20cqw, 102px);
     padding-inline: 2px;
   }
   .fp-wire-motion input {
@@ -344,26 +334,11 @@
   .fp-wire-motion label span {
     font-size: 10px;
   }
-  .fp-wiring .fp-work .fp-world {
-    padding-top: 108px;
-  }
-  .fp-wirebar:not(:has(.fp-wire-motion)) .fp-wire-source {
-    grid-column: span 2;
-  }
-  .fp-wirebar:not(:has(.fp-wire-motion)) .fp-wire-source + span + select {
-    grid-column: span 4;
-  }
-  .fp-wirebar:has(.fp-wire-source):not(:has(.fp-wire-motion)) .fp-action:first-of-type {
-    grid-column: 4;
-  }
 }
 @media (pointer: coarse) {
   .fp-flow-row button,
   .fp-wirebar button.fp-action,
   .fp-wirebar :is(input, select) {
     min-height: 44px;
-  }
-  .fp-wiring .fp-work:has(.fp-wire-source) .fp-world {
-    padding-top: 122px;
   }
 }

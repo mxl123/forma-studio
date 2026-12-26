@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { frame, editingFrame, focusScroll, toolbarLayout, revealPosition } from './viewport.ts'
+import { frame, editingFrame, focusScroll, toolbarLayout, revealPosition, keepPosition } from './viewport.ts'
 
 test('edit scales adjacent phones together and preserves a readable single phone on touch', () => {
   const pages = ['a', 'b', 'c'].map((id) => ({ id, width: 390, height: 844 }))
@@ -124,4 +124,13 @@ test('presentation hint leaves working hotspots and fields reachable, even if th
   assert.equal(revealPosition({ w: 844, h: 390 }, page, 390 / 844), 25)
   assert.equal(revealPosition({ w: 390, h: 1000 }, page, 1), 50)
   assert.equal(revealPosition({ w: 0, h: 0 }, page, 1), undefined)
+})
+
+test('changing tools preserves the board position when panels cover or reveal canvas space', () => {
+  // After opening the editor, its navigation covers part of the first board.
+  assert.deepEqual(keepPosition(-300.5, 1502, 948, 18), { before: 18.5, after: 18, scroll: 319 })
+  // Closing the panel reveals space without centering a short row of boards.
+  assert.deepEqual(keepPosition(252, 736, 1440, 18), { before: 252, after: 452, scroll: 0 })
+  // Room below a panned board must keep the browser from clamping the scroll.
+  assert.deepEqual(keepPosition(-200, 844, 800, 80), { before: 80, after: 156, scroll: 280 })
 })

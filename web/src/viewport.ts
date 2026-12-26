@@ -1,6 +1,15 @@
 import type { Page } from './protoData'
 
 export type Viewport = { w: number; h: number }
+
+// A panel can move the viewport edge past the first board. Keep the same
+// screen coordinate with scroll on that side and enough space on the other
+// side that the browser won't clamp the scroll when the panel closes.
+export function keepPosition(start: number, size: number, available: number, gutter: number) {
+  const scroll = Math.max(0, Math.ceil(gutter - start))
+  return { before: start + scroll, after: Math.max(gutter, available - start - size), scroll }
+}
+
 // Short windows use the same compact dock and margins in prototype.css.
 export const shortStage = (view: Viewport) => view.w >= 600 && view.h < 700
 

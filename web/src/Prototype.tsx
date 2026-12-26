@@ -96,6 +96,7 @@ import {
   editingFrame,
   focusScroll,
   frame,
+  keepPosition,
   revealPosition,
   shortStage,
   toolbarLayout,
@@ -249,6 +250,8 @@ function Inspect({ model, above, close }: { model: Layer; above: boolean; close:
   )
 }
 
+type CanvasZoom = number | null | { scale: number; gap: number; left: number; top: number }
+
 export function Prototype(props: PrototypeProps) {
   const { design, edits, onImmersive, onAddPin, onPin, canEdit, canComment, pins, activePin, focusPage } =
     props
@@ -257,7 +260,7 @@ export function Prototype(props: PrototypeProps) {
   const [playSession, replay] = useState(0)
   const [tool, setTool] = useState<Tool>('select')
   const [viewport, measure] = useState<Viewport>({ w: 0, h: 0 })
-  const [zoom, setZoom] = useState<number | null>(null)
+  const [zoom, setZoom] = useState<CanvasZoom>(null)
   const [space, holdSpace] = useState(false)
   const [fitReference, setFitReference] = useState('')
   const [moving, showDestinations] = useState(false)
@@ -306,7 +309,7 @@ export function Prototype(props: PrototypeProps) {
   const [connecting, setConnecting] = useState(false)
   const defaults = useMemo(() => createPlayback(design), [design])
   const priorEdit = useRef<
-    { id: string; ids: string[]; zoom: number | null; x: number; y: number; inspector: boolean } | undefined
+    { id: string; ids: string[]; zoom: CanvasZoom; x: number; y: number; inspector: boolean } | undefined
   >(undefined)
   const [feedbackGroup, setFeedbackGroup] = useState<string>()
   const [trial, setTrial] = useState<Playback>()
@@ -316,7 +319,9 @@ export function Prototype(props: PrototypeProps) {
     edit = mode === 'edit',
     play = mode === 'play'
   const program = usePrototypeLogic({ design, projectId: props.projectId, stage, play, notify })
-  const wiring = connecting && canEdit && review && tool === 'select'
+  const wiring = connecting && canEdit && !play && tool === 'select'
+  const editingLayers = edit && !wiring
+  const overview = review || wiring
   const playback = play && trial ? trial : defaults
   const canvasLogic = useMemo(
     () => (edit ? previewStates(program.logic, preview) : program.logic),
@@ -347,7 +352,7 @@ export function Prototype(props: PrototypeProps) {
     },
     transfer,
     ids,
-    enabled: edit && canEdit && !placement && !inline && (tool === 'select' || tool === 'marquee'),
+    enabled: editingLayers && canEdit && !placement && !inline && (tool === 'select' || tool === 'marquee'),
     marquee: tool === 'marquee',
     choose: (next) => {
       setSelection(next)
@@ -388,17 +393,40 @@ export function Prototype(props: PrototypeProps) {
   const landing = gesture.drop?.result
   const targetPreview = typeof landing === 'object' ? landing : undefined
   const presenting = play && screen.presentation
-  const { gap, pad, scale } = multiple
-    ? editingFrame(viewport, pages, fitReference, zoom)
-    : frame(
-        wiring && viewport.w <= 650 ? { ...viewport, h: viewport.h - 108 } : viewport,
-        pages,
-        review,
-        zoom,
-        play,
-        presenting,
-      )
+  const fixed = typeof zoom === 'object' ? zoom : null
+  const manual = typeof zoom === 'number' ? zoom : null
+  const { gap, pad, scale } = fixed
+    ? { ...fixed, pad: undefined }
+    : multiple
+      ? editingFrame(viewport, pages, fitReference, manual)
+      : frame(viewport, pages, review, manual, play, presenting)
   const hint = presenting && !screen.tools ? revealPosition(viewport, page, scale) : undefined
+
+  function currentView() {
+    const sheet = stage.current?.querySelector('.fp-sheet')?.getBoundingClientRect()
+    return sheet && viewport.w ? { scale, gap, left: sheet.left, top: sheet.top } : null
+  }
+
+  // Review and edit have different sidebars, headers and board labels. Measure
+  // the new layout before paint and keep the first sheet (and thus the row)
+  // at its previous screen position, even when the user has panned past it.
+  useLayoutEffect(() => {
+    if (!fixed) return
+    const el = stage.current!
+    const world = el.querySelector<HTMLElement>('.fp-world')!
+    const sheet = world.querySelector<HTMLElement>('.fp-sheet')!.getBoundingClientRect()
+    const row = world.getBoundingClientRect()
+    const x = keepPosition(fixed.left - sheet.left - el.scrollLeft, row.width, el.clientWidth, 18)
+    const y = keepPosition(fixed.top - sheet.top - el.scrollTop, row.height, el.clientHeight, 18)
+    world.style.setProperty(
+      '--fp-inset',
+      `${y.before}px ${x.after}px ${Math.max(91, y.after)}px ${x.before}px`,
+    )
+    el.scrollTo(x.scroll, y.scroll)
+    return () => {
+      world.style.removeProperty('--fp-inset')
+    }
+  }, [fixed])
 
   useLayoutEffect(() => {
     const el = stage.current!
@@ -473,9 +501,8 @@ export function Prototype(props: PrototypeProps) {
   useEffect(() => {
     if (!viewport.w || !review) return
     const pin = pins.find((p) => p.id === activePin)
-    // On resize, keep the user's current board in view even if a previous
-    // discussion still has focus in the sidebar.
     if (lastRequest.current === focusPage && lastPin.current === activePin) {
+      if (fixed) return
       const point = pin?.pageId === page.id ? pin : undefined
       const x = selected ? (selected.x + selected.w / 2) / page.width : point?.x
       const y = selected ? (selected.y + selected.h / 2) / page.height : point?.y
@@ -535,6 +562,7 @@ export function Prototype(props: PrototypeProps) {
     requestAnimationFrame(() => stage.current?.scrollTo(origin.x, origin.y))
   }
   function switchMode(next: Mode, id = page.id) {
+    const view = !play && next !== 'play' && id === page.id ? currentView() : null
     priorEdit.current =
       edit && next === 'play'
         ? {
@@ -551,7 +579,6 @@ export function Prototype(props: PrototypeProps) {
     setMode(next)
     holdSpace(false)
     showDestinations(false)
-    setZoom(null)
     setConnecting(false)
     setTrial(undefined)
     notify('')
@@ -561,13 +588,20 @@ export function Prototype(props: PrototypeProps) {
     if (next === 'play' && !play) screen.startPlay()
     if (play && next !== 'play') screen.endPlay()
     onImmersive(next !== 'review', next)
-    go(id)
+    if (view) {
+      disarm()
+      setZoom(view)
+      setLayers(false)
+      if (next === 'review') selectLayer(undefined)
+    } else {
+      setZoom(null)
+      go(id)
+      if (next !== 'play') requestAnimationFrame(() => center(id))
+    }
     if (next === 'edit') {
       setInspector(window.innerWidth > 1024)
-      requestAnimationFrame(() => center(id))
       if (review && id === page.id) setSelection(expanded(page, ids))
     }
-    if (next === 'review') requestAnimationFrame(() => center(id))
   }
   function jump(id: string) {
     if (id === page.id) return
@@ -586,13 +620,15 @@ export function Prototype(props: PrototypeProps) {
     })
   }
   function wires() {
-    if (edit) {
-      switchMode('review')
-      selectLayer(selected?.id)
-    }
+    disarm()
     setTool('select')
+    if (edit && wiring) setSelection(expanded(page, ids))
     setConnecting(!wiring)
     notify('')
+  }
+  function editBoard() {
+    if (edit) wires()
+    else switchMode('edit')
   }
   function editLink(source: Page, layer: Layer) {
     if (!canEdit || !review || layer.locked || layer.hidden || !layer.link || layer.effect?.bind) return
@@ -601,13 +637,10 @@ export function Prototype(props: PrototypeProps) {
     selectPage(source.id)
     selectLayer(layer.id)
     setConnecting(true)
-    requestAnimationFrame(() =>
-      center(source.id, (layer.x + layer.w / 2) / source.width, (layer.y + layer.h / 2) / source.height),
-    )
   }
   const chooseLink = canEdit && tool === 'select' ? editLink : undefined
   function connect(link?: string) {
-    if (!selected || selected.hidden || selected.locked || !canEdit || !review || link === selected.link)
+    if (!selected || selected.hidden || selected.locked || !canEdit || !wiring || link === selected.link)
       return
     if (selected.effect?.bind) {
       notify('此输入框已绑定变量，请选择按钮或热区连线')
@@ -647,8 +680,11 @@ export function Prototype(props: PrototypeProps) {
     if (!canEdit) return
     notify('')
     const id = edits?.undo(redo)
-    if (id && id !== page.id) go(id)
-    if (id && review) requestAnimationFrame(() => center(id, 0.5, 0.5, true))
+    if (id === page.id) setZoom(currentView())
+    else if (id) {
+      go(id)
+      if (review) requestAnimationFrame(() => center(id, 0.5, 0.5, true))
+    }
   }
   const runPage: RunPage = (id, action) => {
     if (action === 'open') return go(id)
@@ -692,12 +728,14 @@ export function Prototype(props: PrototypeProps) {
     if (
       !edits?.save({ ...design, pages: [...design.pages, created] }, undefined, {
         from: page.id,
-        to: created.id,
+        to: wiring ? page.id : created.id,
       })
     )
       return
-    if (wiring) notify('已添加画板，可拖动闪电连接')
-    else go(created.id)
+    if (wiring) {
+      setZoom(currentView())
+      notify('已添加画板，可拖动闪电连接')
+    } else go(created.id)
   }
   function reveal(layer: Layer) {
     disarm()
@@ -910,6 +948,10 @@ export function Prototype(props: PrototypeProps) {
           e.preventDefault()
           return
         }
+        if (wiring) {
+          wires()
+          return
+        }
         if (edit && inspector && (screen.root.current?.clientWidth ?? 0) <= 1024) {
           closeInspector()
           e.preventDefault()
@@ -923,8 +965,7 @@ export function Prototype(props: PrototypeProps) {
           if (screen.focus) screen.toggle(play)
           return
         }
-        if (wiring) setConnecting(false)
-        else if (!review) leaveMode()
+        if (!review) leaveMode()
         else {
           selectLayer(undefined)
           setTool('select')
@@ -938,6 +979,13 @@ export function Prototype(props: PrototypeProps) {
       }
       if (!edit && !wiring) return
       if (e.target.closest('.page-row') && (e.key === 'Delete' || e.key === 'Backspace')) return
+      if (wiring) {
+        if (selected?.link && (e.key === 'Delete' || e.key === 'Backspace')) {
+          e.preventDefault()
+          connect()
+        }
+        return
+      }
       if (edit && !mod && !e.altKey && !e.repeat) {
         const key = e.key.toUpperCase()
         const kind = (Object.keys(toolKeys) as Kind[]).find((k) => toolKeys[k] === key)
@@ -980,13 +1028,6 @@ export function Prototype(props: PrototypeProps) {
       if (edit && mod && e.key.toLowerCase() === 'c') {
         e.preventDefault()
         copyLayer(items)
-        return
-      }
-      if (wiring) {
-        if (selected?.link && (e.key === 'Delete' || e.key === 'Backspace')) {
-          e.preventDefault()
-          connect()
-        }
         return
       }
       if (mod && e.key.toLowerCase() === 'd') {
@@ -1070,7 +1111,7 @@ export function Prototype(props: PrototypeProps) {
     disarm()
     setTool('select')
     selectPage(target.id)
-    if (!edit || !id) selectLayer(id)
+    if (!editingLayers || !id) selectLayer(id)
     else if (target !== page || !ids.includes(id)) setSelection(expanded(target, [id]))
     showMenu({ x, y, at, inside: !!sheet })
   }
@@ -1080,17 +1121,9 @@ export function Prototype(props: PrototypeProps) {
     const at = ctx.at
     const focus = { label: '适配当前画板', icon: Proportions, action: fitPage }
     const preview = { label: '演示此页', icon: Play, action: () => switchMode('play') }
-    if (review) {
+    if (overview) {
       options.push(preview)
-      if (canEdit)
-        options.push({
-          label: '编辑画板',
-          icon: Pencil,
-          action: () => {
-            switchMode('edit')
-            setSelection(expanded(page, ids))
-          },
-        })
+      if (canEdit) options.push({ label: '编辑画板', icon: Pencil, action: editBoard })
       if (canComment && ctx.inside && !wiring)
         options.push({
           label: '在此批注',
@@ -1269,7 +1302,7 @@ export function Prototype(props: PrototypeProps) {
           action: () => showDestinations(true),
         }
       : null
-  const fullMenu = compact && (edit || (play && viewport.w <= 520))
+  const fullMenu = compact && (editingLayers || (play && viewport.w <= 520))
   const fullscreen = (
     <Action title={fullscreenItem.label} icon={fullscreenItem.icon} action={fullscreenItem.action} />
   )
@@ -1291,11 +1324,11 @@ export function Prototype(props: PrototypeProps) {
         {Math.round(scale * 100)}%
       </Action>
       <Action title="放大" icon={Plus} action={() => adjustZoom(1.25)} />
-      {review && (
+      {overview && (
         <Action title="聚焦当前画板" icon={RectangleVertical} className="fp-focus-page" action={fitPage} />
       )}
       <Action title="适配画布" className="fp-fit" icon={Proportions} action={fitCanvas} />
-      {review && fullscreen}
+      {overview && fullscreen}
     </div>
   )
   const selectTool = (t: Tool) => {
@@ -1312,7 +1345,7 @@ export function Prototype(props: PrototypeProps) {
         active={tool === 'select' && !wiring && !placement && !library}
         action={() => selectTool('select')}
       />
-      {edit && (
+      {editingLayers && (
         <Action
           title="框选图层"
           icon={BoxSelect}
@@ -1328,7 +1361,7 @@ export function Prototype(props: PrototypeProps) {
         active={space || tool === 'pan'}
         action={() => selectTool('pan')}
       />
-      {review && !compact && wireButton}
+      {overview && !compact && wireButton}
       {review && canComment && (
         <Action
           title="添加批注"
@@ -1385,7 +1418,7 @@ export function Prototype(props: PrototypeProps) {
             <Ellipsis size={18} aria-hidden="true" />
           </button>
         )}
-        {!review && (!presenting || screen.tools) && (
+        {!overview && (!presenting || screen.tools) && (
           <div className="fp-head">
             <Action
               title={backToEdit ? '返回编辑' : play ? '退出演示' : '退出编辑'}
@@ -1587,9 +1620,13 @@ export function Prototype(props: PrototypeProps) {
             ) : (
               <b>选择图层，再拖到目标画板</b>
             )}
-            <i />
-            <Action title="撤销" icon={Undo2} disabled={!edits?.canUndo} action={() => undo()} />
-            <Action title="重做" icon={Redo2} disabled={!edits?.canRedo} action={() => undo(true)} />
+            {!compact && (
+              <>
+                <i />
+                <Action title="撤销" icon={Undo2} disabled={!edits?.canUndo} action={() => undo()} />
+                <Action title="重做" icon={Redo2} disabled={!edits?.canRedo} action={() => undo(true)} />
+              </>
+            )}
             <Action title="关闭连线" icon={X} action={wires} />
           </div>
         )}
@@ -1617,7 +1654,7 @@ export function Prototype(props: PrototypeProps) {
             openMenu(box.left + box.width / 2, box.top + box.height / 2, node)
           }}
           onDoubleClick={(e) => {
-            if (!edit || placement || inline || tool !== 'select') return
+            if (!editingLayers || placement || inline || tool !== 'select') return
             const id = (e.target as HTMLElement).closest<HTMLElement>('[data-layer]')?.dataset.layer
             const layer = page.elements.find((l) => l.id === id)
             if (layer) editText(layer)
@@ -1649,12 +1686,13 @@ export function Prototype(props: PrototypeProps) {
                 screen.setTools(!screen.tools)
               return
             }
-            if (!edit && !(e.target as HTMLElement).closest('.fp-sheet,button') && tool === 'select')
+            if (!editingLayers && !(e.target as HTMLElement).closest('.fp-sheet,button') && tool === 'select')
               selectLayer(undefined)
           }}
         >
           <div
             className={'fp-world' + (multiple ? ' fp-multi-edit' : '')}
+            data-fixed={fixed ? '' : undefined}
             style={{ gap, paddingInline: pad, visibility: viewport.w ? 'visible' : 'hidden' }}
           >
             {pages.map((p, i) => (
@@ -1699,7 +1737,7 @@ export function Prototype(props: PrototypeProps) {
                   selection={page === p ? ids : targetPreview?.to.id === p.id ? targetPreview.ids : undefined}
                   marquee={edit && page === p ? gesture.box : undefined}
                   scale={scale}
-                  mode={mode}
+                  mode={wiring ? 'review' : mode}
                   frameless={presenting}
                   overlay={
                     edit &&
@@ -1758,7 +1796,7 @@ export function Prototype(props: PrototypeProps) {
                 )}
               </div>
             ))}
-            {review &&
+            {overview &&
               canEdit &&
               tool === 'select' &&
               pages.length > 1 &&
@@ -1851,17 +1889,23 @@ export function Prototype(props: PrototypeProps) {
             close={() => selectLayer(undefined)}
           />
         )}
-        {edit && special && !inspector && (
+        {editingLayers && special && !inspector && (
           <LayerTools compact controls={controls} items={items} close={() => selectLayer()} />
         )}
         <div className="fp-dock" role="toolbar" aria-label="画板工具">
-          {review && tools}
-          {review && compact ? (
+          {overview && tools}
+          {overview && compact ? (
             <ToolbarMenu
               above
               title="更多画板操作"
               items={[
                 wireItem,
+                ...(wiring
+                  ? [
+                      { label: '撤销', icon: Undo2, disabled: !edits?.canUndo, action: () => undo() },
+                      { label: '重做', icon: Redo2, disabled: !edits?.canRedo, action: () => undo(true) },
+                    ]
+                  : []),
                 { label: '聚焦当前画板', icon: RectangleVertical, action: fitPage },
                 ...zoomItems,
                 null,
@@ -1869,26 +1913,21 @@ export function Prototype(props: PrototypeProps) {
               ]}
             />
           ) : (
-            !edit && !fullMenu && zoomControls
+            !editingLayers && !fullMenu && zoomControls
           )}
-          {review && (
+          {overview && (
             <div className="fp-group fp-review-modes">
               <Action title="演示原型" icon={Play} className="fp-start" action={() => switchMode('play')}>
                 演示
               </Action>
               {canEdit && (
-                <Action
-                  title="编辑画板"
-                  icon={Pencil}
-                  className="fp-primary"
-                  action={() => switchMode('edit')}
-                >
+                <Action title="编辑画板" icon={Pencil} className="fp-primary" action={editBoard}>
                   编辑
                 </Action>
               )}
             </div>
           )}
-          {edit && (
+          {editingLayers && (
             <>
               {tools}
               <div className="fp-group fp-palette">

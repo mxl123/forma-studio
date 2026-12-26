@@ -151,6 +151,7 @@ export function DesignNav({ design, page, selected, run, create, choose, control
             run={run}
             editable
             designing
+            data-wire-page={p.id}
             key={p.id}
             title={p.name}
             ref={page === p ? active : undefined}

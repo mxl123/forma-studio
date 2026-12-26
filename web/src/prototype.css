@@ -1240,6 +1240,11 @@
 .fp-mode-review .fp-work[data-short] .fp-world {
   padding-block: 48px 92px;
 }
+.fp-root .fp-work .fp-stage .fp-world[data-fixed] {
+  min-width: 0;
+  min-height: 0;
+  padding: var(--fp-inset, 0);
+}
 .fp-work[data-short] .fp-flow {
   top: 8px;
   left: 12px;
