@@ -6,6 +6,7 @@ import { mergeCanvas, equalDesign, type Collision, type Decision } from './canva
 type Draft = { version: number; revision: number; author: string; design?: Design }
 type Options = {
   enabled: boolean
+  layerPatches?: boolean
   base: Detail
   onChange: (design: Design) => void
   onError: (e: unknown) => void
@@ -30,6 +31,38 @@ export function useCanvas(options: Options) {
   return { ...session, issue, conflict, pending }
 }
 
+// Array order and every non-layer property are significant. Use a compact
+// request only when the entire change is replacement of existing layer IDs
+// on one page. Small documents use the simpler full update.
+export function layerPatch(before: Design, after: Design) {
+  const { pages: oldPages, ...oldMeta } = before
+  const { pages, ...meta } = after
+  if (oldPages.length !== pages.length || !equalDesign(oldMeta, meta)) return
+  if (pages.reduce((count, p) => count + p.elements.length, 0) < 800) return
+  let changed
+  for (let i = 0; i < pages.length; i++) {
+    const current = pages[i],
+      previous = oldPages[i]
+    if (equalDesign(previous, current)) continue
+    if (changed) return
+    const { elements, ...info } = current
+    const { elements: oldElements, ...prior } = previous
+    if (!equalDesign(info, prior) || elements.length !== oldElements.length) return
+    const layers = []
+    for (let index = 0; index < elements.length; index++) {
+      const layer = elements[index],
+        old = oldElements[index]
+      if (layer.id !== old.id) return
+      if (!equalDesign(layer, old)) layers.push(layer)
+      if (layers.length > 32) return
+    }
+    if (!layers.length) return
+    changed = { page: i, pageId: current.id, layers }
+  }
+  // At most three UTF-8 bytes per UTF-16 unit, including escaped surrogates.
+  if (changed && JSON.stringify(changed).length <= 20000) return changed
+}
+
 export function createCanvasSession(
   options: Options,
   callbacks: { current: Options },
@@ -43,6 +76,7 @@ export function createCanvasSession(
   } = options
   const initial = options.base.design
   const path = '/projects/' + id + '/canvas'
+  let patchesRejected = false
   let server = initial
   let local = initial
   let revision = 0
@@ -90,7 +124,20 @@ export function createCanvasSession(
     }
     if (!equalDesign(local, server)) {
       const sent = local
-      const data = await api<Draft>(path, { baseVersion: version, revision, design: sent })
+      const ref = { baseVersion: version, revision }
+      const patch = callbacks.current.layerPatches && !patchesRejected ? layerPatch(server, sent) : undefined
+      let data: Draft
+      if (patch) {
+        try {
+          data = await api<Draft>(path, { ...ref, layerPatch: patch })
+        } catch (e) {
+          // A mixed-version rollout may advertise support before all nodes
+          // understand this body. Only retry a rejected, uncommitted request.
+          if (!active || !(e instanceof ApiError) || e.status !== 400) throw e
+          patchesRejected = true
+          data = await api<Draft>(path, { ...ref, design: sent })
+        }
+      } else data = await api<Draft>(path, { ...ref, design: sent })
       if (!active) return
       revision = data.revision
       server = sent

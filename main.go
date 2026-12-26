@@ -34,7 +34,7 @@ func router(s *store, origin *url.URL, site fs.FS) http.Handler {
 		if errors.Is(err, noSession) {
 			err = nil
 		}
-		respond(w, map[string]any{"registrationCode": s.registrationCode != "", "user": u, "canvasReferences": true}, err)
+		respond(w, map[string]any{"registrationCode": s.registrationCode != "", "user": u, "canvasReferences": true, "canvasLayerPatches": true}, err)
 	})
 	mux.Handle("/mcp", mcpHandler(s, api))
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, r *http.Request) {

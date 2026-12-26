@@ -144,11 +144,7 @@ func readCanvas(q *request) (any, error) {
 }
 
 func writeCanvas(q *request) (any, error) {
-	var in struct {
-		BaseVersion int
-		Revision    *int
-		Design      json.RawMessage
-	}
+	var in canvasWrite
 	if err := decode(q.Request, &in); err != nil {
 		return nil, err
 	}
@@ -166,17 +162,34 @@ func writeCanvas(q *request) (any, error) {
 	if seq != *in.Revision {
 		return nil, staleCanvas
 	}
+	patch, err := in.patch()
+	if err != nil {
+		return nil, err
+	}
+	var dirty bool
+	if patch != nil {
+		source, err := q.canvasPatchSource(in.BaseVersion, seq)
+		if err != nil {
+			return nil, err
+		}
+		in.Design, dirty, err = patch.apply(source)
+		if err != nil {
+			return nil, err
+		}
+	}
 	if err := validateDesign(in.Design); err != nil {
 		return nil, bad(err.Error())
 	}
 	if err := q.validateCanvasImages(in.Design); err != nil {
 		return nil, err
 	}
-	var raw string
-	if err = q.tx.QueryRow("SELECT design FROM revisions WHERE project=? AND version=?", q.project, in.BaseVersion).Scan(&raw); err != nil {
-		return nil, err
+	if patch == nil || seq > 0 {
+		var raw string
+		if err = q.tx.QueryRow("SELECT design FROM revisions WHERE project=? AND version=?", q.project, in.BaseVersion).Scan(&raw); err != nil {
+			return nil, err
+		}
+		dirty = !sameCanvas(in.Design, []byte(raw))
 	}
-	dirty := !sameCanvas(in.Design, []byte(raw))
 	_, err = q.tx.Exec(`INSERT INTO canvas_drafts(project,version,seq,design,dirty,author,updated) VALUES(?,?,?,?,?,?,?)
  ON CONFLICT(project) DO UPDATE SET seq=excluded.seq,design=excluded.design,dirty=excluded.dirty,author=excluded.author,updated=excluded.updated`,
 		q.project, in.BaseVersion, seq+1, string(in.Design), dirty, q.user.ID, timestamp())

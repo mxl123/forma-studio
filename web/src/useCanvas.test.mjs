@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { createCanvasSession } from './useCanvas.ts'
+import { createCanvasSession, layerPatch } from './useCanvas.ts'
 
 const design = (name = '原画板', text = '原文') => ({
   pages: [
@@ -15,7 +15,7 @@ const design = (name = '原画板', text = '原文') => ({
   ],
 })
 
-function setup(t, respond) {
+function setup(t, respond, extra = {}) {
   const previous = globalThis.fetch
   globalThis.window = Object.assign(new EventTarget(), { setTimeout })
   globalThis.document = new EventTarget()
@@ -25,6 +25,7 @@ function setup(t, respond) {
     base: { version: 1, id: 'p1', design: design() },
     onChange() {},
     onError() {},
+    ...extra,
   }
   const state = {}
   const session = createCanvasSession(
@@ -115,4 +116,161 @@ test('lost acknowledgement reads current revision before sending again', async (
   await assert.rejects(session.flush(), /连接失败/)
   assert.equal((await session.flush()).revision, 1)
   assert.deepEqual(methods, ['GET', 'POST', 'GET'])
+})
+
+function largeDesign() {
+  const src = design().pages[0]
+  return {
+    pages: Array.from({ length: 10 }, (_, p) => ({
+      ...src,
+      id: 'p' + p,
+      elements: Array.from({ length: 100 }, (_, i) => ({ ...src.elements[0], id: 'e' + i })),
+    })),
+  }
+}
+
+test('negotiated edits send just the changed layers, preserving conditional writes', async (t) => {
+  const base = largeDesign()
+  const writes = []
+  const { session } = setup(
+    t,
+    (method, body) => {
+      if (method === 'GET') return { version: 1, revision: 0 }
+      writes.push(body)
+      return { revision: body.revision + 1 }
+    },
+    { layerPatches: true, base: { version: 1, id: 'big', design: base } },
+  )
+  await session.flush()
+  const next = structuredClone(base)
+  next.pages[3].elements[5].x = 10
+  session.edit(next)
+  assert.deepEqual(await session.flush(), { revision: 1, design: next })
+  assert.deepEqual(writes[0], {
+    baseVersion: 1,
+    revision: 0,
+    layerPatch: { page: 3, pageId: 'p3', layers: [next.pages[3].elements[5]] },
+  })
+  const two = structuredClone(next)
+  two.pages[3].elements[6].text = 'new'
+  two.pages[3].elements[7].y = 20
+  session.edit(two)
+  await session.flush()
+  assert.deepEqual(writes[1].layerPatch.layers, two.pages[3].elements.slice(6, 8))
+  assert.equal(writes[1].revision, 1)
+  const reordered = structuredClone(two)
+  reordered.pages[3].elements.reverse()
+  session.edit(reordered)
+  await session.flush()
+  assert.deepEqual(writes[2].design, reordered)
+})
+
+test('layer patches never discard structural or document-level changes', () => {
+  const base = largeDesign()
+  assert.equal(layerPatch(design(), design('x')), undefined)
+  for (const mutate of [
+    (d) => d.pages.reverse(),
+    (d) => d.pages.pop(),
+    (d) => d.pages[1].elements.reverse(),
+    (d) => d.pages[1].elements.pop(),
+    (d) => (d.pages[1].elements[0].id = 'replaced'),
+    (d) => (d.pages[1].name = 'new'),
+    (d) => (d.pages[0].elements[0].y = 30),
+    (d) => (d.groups = []),
+    (d) => (d.machines = []),
+    (d) => (d.variables = []),
+    (d) => d.pages[1].elements.slice(0, 33).forEach((l) => (l.w = 11)),
+    (d) => d.pages[1].elements.slice(0, 6).forEach((l) => (l.text = '图'.repeat(4096))),
+  ]) {
+    const next = structuredClone(base)
+    next.pages[1].elements[0].x = 44
+    mutate(next)
+    assert.equal(layerPatch(base, next), undefined)
+  }
+})
+test('a node which rejects the patch body receives the full conditional write only after a 400', async (t) => {
+  const base = largeDesign()
+  const sent = []
+  const { session } = setup(
+    t,
+    (method, body) => {
+      if (method === 'GET') return { version: 1, revision: 0 }
+      sent.push(body)
+      return body.layerPatch
+        ? Response.json({ error: 'unknown field' }, { status: 400 })
+        : { revision: body.revision + 1 }
+    },
+    { layerPatches: true, base: { version: 1, id: 'big', design: base } },
+  )
+  await session.flush()
+  const next = structuredClone(base)
+  next.pages[1].elements[0].x = 55
+  session.edit(next)
+  await session.flush()
+  const second = structuredClone(next)
+  second.pages[1].elements[0].x = 56
+  session.edit(second)
+  await session.flush()
+  assert.deepEqual(
+    sent.map((x) => [x.revision, !!x.layerPatch, !!x.design]),
+    [
+      [0, true, false],
+      [0, false, true],
+      [1, false, true],
+    ],
+  )
+})
+test('old servers receive full writes even for a single layer in large documents', async (t) => {
+  const base = largeDesign()
+  const writes = []
+  const { session } = setup(
+    t,
+    (method, body) => {
+      if (method === 'GET') return { version: 1, revision: 0 }
+      writes.push(body)
+      return { revision: 1 }
+    },
+    { base: { version: 1, id: 'big', design: base } },
+  )
+  await session.flush()
+  const next = structuredClone(base)
+  next.pages[1].elements[0].x = 55
+  session.edit(next)
+  await session.flush()
+  assert.equal(writes.length, 1)
+  assert.deepEqual(writes[0].design, next)
+})
+
+test('a rejected patch pulls and merges other layers instead of replacing the draft', async (t) => {
+  const base = largeDesign()
+  const remote = structuredClone(base)
+  remote.pages[1].elements[1].text = '同事的更新'
+  const next = structuredClone(base)
+  next.pages[1].elements[0].x = 55
+  let writes = []
+  const { session, methods } = setup(
+    t,
+    (method, body) => {
+      if (method === 'GET')
+        return writes.length ? { version: 1, revision: 1, design: remote } : { version: 1, revision: 0 }
+      writes.push(body)
+      if (writes.length === 1) return Response.json({ error: '共享画布有新改动' }, { status: 409 })
+      return { revision: 2 }
+    },
+    { layerPatches: true, base: { version: 1, id: 'big', design: base } },
+  )
+  await session.flush()
+  session.edit(next)
+  const saved = await session.flush()
+  assert.equal(saved.revision, 2)
+  assert.equal(saved.design.pages[1].elements[0].x, 55)
+  assert.equal(saved.design.pages[1].elements[1].text, '同事的更新')
+  assert.deepEqual(methods, ['GET', 'POST', 'GET', 'POST'])
+  assert.deepEqual(
+    writes.map((x) => [x.revision, !!x.layerPatch, x.layerPatch?.layers.length]),
+    [
+      [0, true, 1],
+      [1, true, 1],
+    ],
+  )
 })

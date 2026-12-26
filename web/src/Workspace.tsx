@@ -193,6 +193,7 @@ export default function Workspace({
     onError: privateError,
   })
   const canvas = useCanvas({
+    layerPatches: config?.canvasLayerPatches,
     enabled: editing,
     base: baseline,
     onChange: (design) => change({ design }),

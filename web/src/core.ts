@@ -6,6 +6,7 @@ export type User = { id: string; name: string }
 export type AppConfig = {
   registrationCode: boolean
   canvasReferences?: boolean
+  canvasLayerPatches?: boolean
   workspaceId?: string
   user: User | null
   edition?: string
