@@ -4,6 +4,15 @@ export type Viewport = { w: number; h: number }
 // Short windows use the same compact dock and margins in prototype.css.
 export const shortStage = (view: Viewport) => view.w >= 600 && view.h < 700
 
+// Reserve the three selection tools, one divider, and safe space for both
+// gutters. The remaining cells each fit a 44px touch target and a 1px gap.
+export function toolbarLayout(width: number, kinds: number) {
+  const compact = width < 720
+  const cells = Math.max(1, Math.floor((width - 50) / 45) - 3)
+  const visibleKinds = !compact || cells >= kinds ? kinds : cells - 1
+  return { compact, visibleKinds }
+}
+
 export function frame(view: Viewport, pages: Page[], review: boolean, zoom: number | null, play: boolean) {
   if (play && view.w <= 520) {
     const page = pages[0]

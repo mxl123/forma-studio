@@ -48,7 +48,7 @@ import {
   RotateCcw,
   Undo2,
   X,
-  ZoomIn,
+  Ellipsis,
   RectangleVertical,
   type LucideIcon,
 } from 'lucide-react'
@@ -87,7 +87,7 @@ import {
   type Page,
 } from './protoData'
 import { Bridge, FlowMenu, MiniMap } from './Flow'
-import { focusScroll, frame, shortStage, type Viewport } from './viewport'
+import { focusScroll, frame, shortStage, toolbarLayout, type Viewport } from './viewport'
 import { activate, createPlayback, present, visible, type Playback } from './behavior'
 import { usePrototypeLogic } from './PrototypeLogic'
 import { display } from './logic'
@@ -153,6 +153,41 @@ function Action({
     </button>
   )
 }
+function ToolbarMenu({
+  title,
+  items,
+  above = false,
+  active,
+}: {
+  title: string
+  items: (CanvasMenuItem | null)[]
+  above?: boolean
+  active?: LucideIcon
+}) {
+  const [anchor, setAnchor] = useState<{ x: number; y: number; trigger: HTMLButtonElement }>()
+  const Icon = active ?? Ellipsis
+  return (
+    <>
+      <button
+        type="button"
+        title={title}
+        aria-label={title}
+        aria-haspopup="menu"
+        aria-expanded={!!anchor}
+        className={'fp-action' + (anchor || active ? ' is-current' : '')}
+        onClick={(e) => {
+          const trigger = e.currentTarget
+          const box = trigger.getBoundingClientRect()
+          setAnchor(anchor ? undefined : { trigger, x: box.right, y: above ? box.top - 3 : box.bottom + 3 })
+        }}
+      >
+        <Icon size={18} strokeWidth={1.85} aria-hidden="true" />
+      </button>
+      {anchor && <CanvasMenu {...anchor} items={items} label={title} close={() => setAnchor(undefined)} />}
+    </>
+  )
+}
+const layerKinds = Object.keys(kinds) as Kind[]
 function Inspect({ model, above, close }: { model: Layer; above: boolean; close: () => void }) {
   const [copied, setCopied] = useState(false)
   const l = { ...defaults[model.type], ...model }
@@ -243,7 +278,7 @@ export function Prototype(props: PrototypeProps) {
   const [menu, showMenu] = useState<{ x: number; y: number; at: XY; inside: boolean }>()
   const [clip, copyLayer] = useState<Layer[]>()
   const workspace = useRef<HTMLDivElement>(null)
-  const [zoomMenu, setZoomMenu] = useState(false)
+  const { compact, visibleKinds } = toolbarLayout(viewport.w, layerKinds.length)
   const [trail, record] = useState<string[]>([])
   const [message, notify] = useState('')
   const screen = useCanvasFullscreen(notify)
@@ -437,7 +472,6 @@ export function Prototype(props: PrototypeProps) {
     selectLayer(undefined)
     setLayers(false)
     setZoom(null)
-    setZoomMenu(false)
     stage.current?.scrollTo(0, 0)
   }
   function closeInspector() {
@@ -663,12 +697,15 @@ export function Prototype(props: PrototypeProps) {
   function arm(type: Kind, anchor?: HTMLElement) {
     disarm()
     setTool('select')
-    setZoomMenu(false)
     selectLayer(undefined)
     if ((screen.root.current?.clientWidth ?? 0) <= 1024) setInspector(false)
     if (type === 'icon') {
       if (!library) {
-        const button = anchor ?? workspace.current?.querySelector<HTMLElement>('[aria-label="添加图标"]')
+        const button =
+          anchor ??
+          workspace.current?.querySelector<HTMLElement>(
+            '.fp-palette [aria-label="添加图标"], .fp-palette [aria-haspopup="menu"]',
+          )
         if (button) showIcons(button)
       }
     } else if (placement?.type !== type) prepare({ type })
@@ -777,7 +814,6 @@ export function Prototype(props: PrototypeProps) {
           return
         }
         if (wiring) setConnecting(false)
-        else if (zoomMenu) setZoomMenu(false)
         else if (!review) leaveMode()
         else {
           selectLayer(undefined)
@@ -878,7 +914,6 @@ export function Prototype(props: PrototypeProps) {
     onAddPin(point)
   }
   function startPan(e: PointerEvent<HTMLDivElement>) {
-    if (zoomMenu) setZoomMenu(false)
     if (e.button === 2 || e.ctrlKey || (tool !== 'pan' && e.button !== 1)) return
     if ((e.target as HTMLElement).closest('button')) return
     e.preventDefault()
@@ -912,7 +947,6 @@ export function Prototype(props: PrototypeProps) {
       ? onPage(target, sheet.getBoundingClientRect(), { x, y })
       : { x: target.width / 2, y: target.height / 2 }
     disarm()
-    setZoomMenu(false)
     setTool('select')
     selectPage(target.id)
     if (!edit || !id) selectLayer(id)
@@ -1078,17 +1112,37 @@ export function Prototype(props: PrototypeProps) {
     )
     return options
   }
+  const fullscreenItem = {
+    label: screen.active ? '退出全屏' : '全屏',
+    icon: screen.active ? Minimize : Maximize,
+    action: screen.toggle,
+  }
+  const fitCanvas = () => {
+    setZoom(null)
+    requestAnimationFrame(() => center(page.id, 0.5, 0.5, true))
+  }
+  const restart = () => {
+    program.reset()
+    setTrial(undefined)
+    notify('')
+    go(design.pages[0].id)
+    record([])
+  }
+  const zoomItems: CanvasMenuItem[] = [
+    { label: '放大', icon: Plus, keepOpen: true, action: () => adjustZoom(1.25) },
+    { label: '缩小', icon: Minus, keepOpen: true, action: () => adjustZoom(0.8) },
+    { label: '还原缩放 · ' + Math.round(scale * 100) + '%', icon: RotateCcw, action: () => setZoom(null) },
+    { label: '适配画布', icon: Proportions, action: fitCanvas },
+  ]
+  const wireItem = canEdit ? { label: wiring ? '结束连线' : '画板连线', icon: Spline, action: wires } : null
+  const fullMenu = compact && (edit || (play && viewport.w <= 520))
   const fullscreen = (
-    <Action
-      title={screen.active ? '退出全屏' : '全屏'}
-      icon={screen.active ? Minimize : Maximize}
-      action={screen.toggle}
-    />
+    <Action title={fullscreenItem.label} icon={fullscreenItem.icon} action={fullscreenItem.action} />
   )
-  const wireButton = canEdit && (
+  const wireButton = wireItem && (
     <Action
-      title={wiring ? '结束连线' : '画板连线'}
-      icon={Spline}
+      title={wireItem.label}
+      icon={wireItem.icon}
       active={wiring}
       action={wires}
       className="fp-wiring-action"
@@ -1106,15 +1160,7 @@ export function Prototype(props: PrototypeProps) {
       {review && (
         <Action title="聚焦当前画板" icon={RectangleVertical} className="fp-focus-page" action={fitPage} />
       )}
-      <Action
-        title="适配画布"
-        className="fp-fit"
-        icon={Proportions}
-        action={() => {
-          setZoom(null)
-          requestAnimationFrame(() => center(page.id, 0.5, 0.5, true))
-        }}
-      />
+      <Action title="适配画布" className="fp-fit" icon={Proportions} action={fitCanvas} />
       {review && fullscreen}
     </div>
   )
@@ -1142,7 +1188,7 @@ export function Prototype(props: PrototypeProps) {
         />
       )}
       <Action title="拖动画布" icon={Hand} active={tool === 'pan'} action={() => selectTool('pan')} />
-      {review && wireButton}
+      {review && !compact && wireButton}
       {review && canComment && (
         <Action
           title="添加批注"
@@ -1216,31 +1262,23 @@ export function Prototype(props: PrototypeProps) {
                 ))}
               </select>
             )}
-            {edit && !wide && (
+            {edit && !wide && !compact && (
               <Action title="新建页面" disabled={design.pages.length >= 50} icon={Plus} action={newPage} />
             )}
             <i />
-            {edit && wireButton}
+            {edit && !compact && wireButton}
             {edit ? (
               <>
-                <Action
-                  title="缩放控件"
-                  className="fp-mobile"
-                  active={zoomMenu}
-                  icon={ZoomIn}
-                  action={() => setZoomMenu(!zoomMenu)}
-                />
                 <Action title="撤销" icon={Undo2} disabled={!edits?.canUndo} action={() => undo()} />
-                <Action title="重做" icon={Redo2} disabled={!edits?.canRedo} action={() => undo(true)} />
+                {!compact && (
+                  <Action title="重做" icon={Redo2} disabled={!edits?.canRedo} action={() => undo(true)} />
+                )}
                 <Action title="演示原型" icon={Play} action={() => switchMode('play')} />
                 <Action
                   title="设计属性"
                   icon={PanelRight}
                   active={inspector}
-                  action={() => {
-                    setInspector(!inspector)
-                    setZoomMenu(false)
-                  }}
+                  action={() => setInspector(!inspector)}
                 />
               </>
             ) : (
@@ -1254,23 +1292,44 @@ export function Prototype(props: PrototypeProps) {
                     record(trail.slice(0, -1))
                   }}
                 />
-                <Action
-                  title="从头演示"
-                  icon={RotateCcw}
-                  action={() => {
-                    program.reset()
-                    setTrial(undefined)
-                    notify('')
-                    go(design.pages[0].id)
-                    record([])
-                  }}
-                />
+                {!compact && <Action title="从头演示" icon={RotateCcw} action={restart} />}
                 {program.controls}
                 <Action title="显示可点击区域" icon={Eye} active={links} action={() => setLinks(!links)} />
-                {canEdit && <Action title="设计原型" icon={Pencil} action={() => switchMode('edit')} />}
+                {canEdit && !compact && (
+                  <Action title="设计原型" icon={Pencil} action={() => switchMode('edit')} />
+                )}
               </>
             )}
-            {fullscreen}
+            {compact ? (
+              <ToolbarMenu
+                key={mode}
+                title={edit ? '更多设计操作' : '更多演示操作'}
+                items={[
+                  ...(edit
+                    ? [
+                        {
+                          label: '新建页面',
+                          icon: Plus,
+                          disabled: design.pages.length >= 50,
+                          action: newPage,
+                        },
+                        wireItem,
+                        { label: '重做', icon: Redo2, disabled: !edits?.canRedo, action: () => undo(true) },
+                      ]
+                    : [
+                        { label: '从头演示', icon: RotateCcw, action: restart },
+                        canEdit
+                          ? { label: '设计原型', icon: Pencil, action: () => switchMode('edit') }
+                          : null,
+                      ]),
+                  ...(fullMenu ? [null, ...zoomItems] : []),
+                  null,
+                  fullscreenItem,
+                ]}
+              />
+            ) : (
+              fullscreen
+            )}
           </div>
         )}
         {wiring && (
@@ -1501,7 +1560,6 @@ export function Prototype(props: PrototypeProps) {
             />
           </Suspense>
         )}
-        {edit && zoomMenu && <div className="fp-mobile fp-zoom-pop">{zoomControls}</div>}
         {((message && !inlineFeedback) || tool === 'pin') && (
           <div className="fp-message" role="status">
             {message || '点击原型中的位置添加批注'}
@@ -1520,7 +1578,21 @@ export function Prototype(props: PrototypeProps) {
         )}
         <div className="fp-dock" role="toolbar" aria-label="原型工具">
           {review && tools}
-          {!edit && zoomControls}
+          {review && compact ? (
+            <ToolbarMenu
+              above
+              title="更多原型操作"
+              items={[
+                wireItem,
+                { label: '聚焦当前画板', icon: RectangleVertical, action: fitPage },
+                ...zoomItems,
+                null,
+                fullscreenItem,
+              ]}
+            />
+          ) : (
+            !edit && !fullMenu && zoomControls
+          )}
           {review && (
             <div className="fp-group">
               <Action title="演示原型" icon={Play} className="fp-start" action={() => switchMode('play')} />
@@ -1538,7 +1610,7 @@ export function Prototype(props: PrototypeProps) {
             <>
               {tools}
               <div className="fp-group fp-palette">
-                {(Object.keys(kinds) as Kind[]).map((k) => (
+                {layerKinds.slice(0, visibleKinds).map((k) => (
                   <Action
                     title={'添加' + kinds[k]}
                     shortcut={toolKeys[k]}
@@ -1552,8 +1624,27 @@ export function Prototype(props: PrototypeProps) {
                     action={(node) => arm(k, node)}
                   />
                 ))}
+                {visibleKinds < layerKinds.length && (
+                  <ToolbarMenu
+                    title="更多图层"
+                    above
+                    active={
+                      placement && layerKinds.indexOf(placement.type) >= visibleKinds
+                        ? symbols[placement.type]
+                        : library && layerKinds.indexOf('icon') >= visibleKinds
+                          ? Smile
+                          : undefined
+                    }
+                    items={layerKinds.slice(visibleKinds).map((k) => ({
+                      label: '添加' + kinds[k],
+                      shortcut: toolKeys[k],
+                      icon: symbols[k],
+                      action: () => arm(k),
+                    }))}
+                  />
+                )}
               </div>
-              {zoomControls}
+              {!compact && zoomControls}
             </>
           )}
         </div>

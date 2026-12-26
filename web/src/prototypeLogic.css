@@ -109,18 +109,7 @@
   bottom: auto;
 }
 @container fp (max-width:500px) {
-  .fp-mode-play .fp-head .fp-action {
-    min-width: 35px;
-  }
-  .fp-mode-play .fp-head select {
-    min-width: 48px;
-  }
   .fp-monitor {
     top: 60px;
-  }
-}
-@container fp (max-width:365px) {
-  .fp-mode-play .fp-head .fp-action {
-    min-width: 30px;
   }
 }

@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { frame, focusScroll } from './viewport.ts'
+import { frame, focusScroll, toolbarLayout } from './viewport.ts'
 
 const mobile = { left: 0, top: 106, width: 390, height: 738 }
 const board = { left: 420, top: 160, width: 274, height: 593 }
@@ -56,4 +56,17 @@ test('short laptop fits a readable board between its title and dock without crop
     assert.ok(review.scale * 844 <= height - 52 - 170)
     assert.equal(frame({ w: 980, h: editHeight }, phones, false, 1, false).scale, 1)
   }
+})
+
+test('small toolbars fit the selection tools and every visible insertion target', () => {
+  for (let w = 320; w < 720; w++) {
+    const { compact, visibleKinds } = toolbarLayout(w, 7)
+    assert.ok(compact)
+    assert.ok(visibleKinds >= 2 && visibleKinds <= 7)
+    const count = 3 + visibleKinds + Number(visibleKinds < 7)
+    assert.ok(count * 45 + 50 <= w, 'dock clipped at ' + w)
+  }
+  assert.deepEqual(toolbarLayout(320, 7), { compact: true, visibleKinds: 2 })
+  assert.deepEqual(toolbarLayout(390, 7), { compact: true, visibleKinds: 3 })
+  assert.deepEqual(toolbarLayout(720, 7), { compact: false, visibleKinds: 7 })
 })

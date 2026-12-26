@@ -179,26 +179,6 @@
     min-width: 30px;
     padding: 0 4px;
   }
-  .fp-mode-review .fp-dock .fp-focus-page {
-    display: none;
-  }
-}
-@container fp (max-width:450px) {
-  .fp-mode-review .fp-dock .fp-primary span {
-    display: none;
-  }
-  .fp-mode-edit .fp-head select {
-    min-width: 0;
-    flex: 1;
-  }
-  .fp-mode-edit .fp-head i {
-    display: none;
-  }
-}
-@container fp (max-width:375px) {
-  .fp-mode-review .fp-percent {
-    display: none;
-  }
 }
 @media (pointer: coarse) {
   .fp-root .fp-bolt {
@@ -237,17 +217,4 @@
 }
 .fp-tree-items [aria-label='已绑定交互'] {
   color: var(--blue2);
-}
-@container fp (max-width:410px) {
-  .fp-mode-review .fp-dock .fp-percent {
-    display: none;
-  }
-  .fp-mode-review .fp-dock .fp-group + .fp-group:before {
-    margin-inline: 3px;
-  }
-}
-@container fp (max-width:345px) {
-  .fp-mode-review .fp-dock .fp-group .fp-action[title='拖动画布'] {
-    display: none;
-  }
 }

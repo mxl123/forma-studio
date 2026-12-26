@@ -45,23 +45,9 @@
   -webkit-user-select: text;
   box-shadow: 0 2px 6px #0001;
 }
-.fp-mode-edit .fp-dock .fp-palette button {
-  height: 36px;
-  min-width: 36px;
-}
 .fp-mode-edit .fp-dock .fp-palette button.is-current {
   background: var(--fp-deep);
   color: var(--paper);
-}
-@container fp (max-width:400px) {
-  .fp-mode-edit .fp-dock .fp-palette button {
-    min-width: 32px;
-  }
-}
-@container fp (max-width:345px) {
-  .fp-mode-edit .fp-dock .fp-palette button {
-    min-width: 28px;
-  }
 }
 .app .topbar .tools :is(.save-btn, .share-btn) {
   width: 36px;

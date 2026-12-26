@@ -10,15 +10,23 @@ export type CanvasMenuItem = {
   shortcut?: string
   disabled?: boolean
   danger?: boolean
+  keepOpen?: boolean
 }
-type Props = { label?: string; x: number; y: number; items: (CanvasMenuItem | null)[]; close: () => void }
+type Props = {
+  trigger?: HTMLButtonElement
+  label?: string
+  x: number
+  y: number
+  items: (CanvasMenuItem | null)[]
+  close: () => void
+}
 
-export function CanvasMenu({ x, y, items, close, label = '画板快捷操作' }: Props) {
+export function CanvasMenu({ x, y, items, close, trigger, label = '画板快捷操作' }: Props) {
   const root = useRef<HTMLDivElement>(null)
   const dismiss = useEffectEvent(close)
   useLayoutEffect(() => {
     const menu = root.current!
-    const previous = document.activeElement
+    const previous = trigger ?? document.activeElement
     const view = window.visualViewport
     const width = view?.width ?? document.documentElement.clientWidth
     const height = view?.height ?? document.documentElement.clientHeight
@@ -31,6 +39,8 @@ export function CanvasMenu({ x, y, items, close, label = '画板快捷操作' }:
     const first = menu.querySelector<HTMLButtonElement>('button:enabled') ?? menu
     first.focus({ preventScroll: true })
     function outside(e: Event) {
+      if (trigger && (e.type === 'pointerdown' || e.type === 'focusin') && e.composedPath().includes(trigger))
+        return
       if (!e.composedPath().includes(menu)) dismiss()
     }
     const events = ['pointerdown', 'focusin', 'scroll', 'resize', 'fullscreenchange']
@@ -48,7 +58,7 @@ export function CanvasMenu({ x, y, items, close, label = '画板快捷操作' }:
       if (restore && previous instanceof HTMLElement && previous.isConnected)
         previous.focus({ preventScroll: true })
     }
-  }, [x, y])
+  }, [x, y, trigger])
   function navigate(e: KeyboardEvent<HTMLDivElement>) {
     if (e.key === 'Tab' || e.metaKey || e.ctrlKey) {
       close()
@@ -104,7 +114,7 @@ export function CanvasMenu({ x, y, items, close, label = '画板快捷操作' }:
                 e.currentTarget.focus({ preventScroll: true })
             }}
             onClick={() => {
-              close()
+              if (!item.keepOpen) close()
               item.action()
             }}
           >

@@ -72,10 +72,6 @@
   .fp-mode-play .fp-dock {
     display: none;
   }
-  .fp-mode-play .fp-head .fp-action {
-    min-width: 40px;
-    min-height: 44px;
-  }
 }
 :root[data-theme='dark'] {
   color-scheme: dark;
@@ -465,13 +461,20 @@
 }
 @media (max-width: 760px) {
   :root {
-    --bar: 106px;
+    --bar: 110px;
   }
   .topbar {
-    padding-bottom: 47px;
+    padding-bottom: 56px;
   }
   .top-tabs {
-    bottom: 9px;
+    bottom: 6px;
+  }
+  .app .topbar :is(.title-btn, .brand, .top-tabs button, .tools button) {
+    min-height: 44px;
+    min-width: 44px;
+  }
+  .topbar .tools {
+    gap: 1px;
   }
   .brand-area .side-toggle {
     width: 32px;
@@ -492,9 +495,6 @@
   }
   .panel .account {
     gap: 10px;
-  }
-  .top-tabs button {
-    min-height: 31px;
   }
 }
 @media (pointer: coarse) {
@@ -1227,6 +1227,7 @@
     min-height: 54px;
   }
   .fp-inspector .fp-tabs > button,
+  .fp-root .fp-head .fp-action,
   .fp-root .fp-dock .fp-action {
     min-width: 44px;
     min-height: 44px;
