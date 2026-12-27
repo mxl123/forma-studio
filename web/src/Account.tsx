@@ -29,23 +29,29 @@ import { makePrototype } from './protoData'
 import { navigateMenu } from './menuKeys'
 import { Avatar, Modal, Notice } from './ui'
 
-export type AuthProps = { done: (u: User) => void; signup: boolean; reauth?: User }
+export type AuthProps = {
+  done: (u: User) => void
+  signup: boolean
+  reauth?: User
+  initialConfig?: AppConfig | null
+}
 
-export function Auth({ done, signup, reauth }: AuthProps) {
+export function Auth({ done, signup, reauth, initialConfig = null }: AuthProps) {
   const [reg, setReg] = useState(signup)
-  const [code, setCode] = useState(false)
-  const [config, setConfig] = useState<AppConfig | null>(null)
+  const [code, setCode] = useState(!!initialConfig?.registrationCode)
+  const [config, setConfig] = useState(initialConfig)
   const [error, setError] = useState('')
   const [loading, set] = useState(false)
   const AuthMethodsSlot = edition.slots.authMethods
   useEffect(() => {
+    if (initialConfig) return
     api<AppConfig>('/config')
       .then((c) => {
         setConfig(c)
         setCode(c.registrationCode)
       })
       .catch(() => setCode(true))
-  }, [])
+  }, [initialConfig])
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
     if (loading) return

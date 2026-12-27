@@ -385,7 +385,7 @@ function App() {
             <Logo />
             <h2>重新登录</h2>
             <Notice>{renewError}</Notice>
-            <AuthView signup={false} reauth={me} done={renew} />
+            <AuthView signup={false} reauth={me} done={renew} initialConfig={config} />
             <button
               className="danger"
               onClick={() => {
@@ -409,7 +409,7 @@ function App() {
             setCopy(undefined)
           }}
         >
-          <AuthView done={login} signup={auth === 'signup'} />
+          <AuthView done={login} signup={auth === 'signup'} initialConfig={config} />
         </Modal>
       )}
       {creating && me && (

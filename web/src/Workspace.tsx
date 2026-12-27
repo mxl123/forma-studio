@@ -11,7 +11,6 @@ import {
   FileText,
   Layers,
   ChevronDown,
-  ChevronRight,
   CloudCheck,
   PackageCheck,
   LockKeyhole,
@@ -847,6 +846,26 @@ export default function Workspace({
                   {pending.length > 0 && <i />}
                 </button>
               )}
+              <div className="ph-actions">
+                <Appearance />
+                {me ? (
+                  <AccountMenu
+                    name={me.name}
+                    password={() => show('password')}
+                    logout={() => {
+                      if (leave()) logout()
+                    }}
+                  >
+                    {WorkspaceAccountMenuExtra && (
+                      <WorkspaceAccountMenuExtra config={config} navigate={navigate} />
+                    )}
+                  </AccountMenu>
+                ) : (
+                  <button className="bare" title="登录或注册" aria-label="登录或注册" onClick={() => openAuth()}>
+                    登录
+                  </button>
+                )}
+              </div>
             </>
           )}
         </div>
@@ -1061,29 +1080,6 @@ export default function Workspace({
                 )}
               </>
             )}
-            <div className="account-row">
-              {me ? (
-                <AccountMenu
-                  sidebar
-                  name={me.name}
-                  password={() => show('password')}
-                  logout={() => {
-                    if (leave()) logout()
-                  }}
-                >
-                  {WorkspaceAccountMenuExtra && (
-                    <WorkspaceAccountMenuExtra config={config} navigate={navigate} />
-                  )}
-                </AccountMenu>
-              ) : (
-                <button className="account" onClick={() => openAuth()}>
-                  <Avatar name="访客" illustrated={demo} />
-                  <span className="truncate">登录或注册</span>
-                  <ChevronRight />
-                </button>
-              )}
-              <Appearance />
-            </div>
           </aside>
         )}
         <div className="center">

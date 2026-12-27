@@ -102,10 +102,14 @@
 .bar-identity {
   display: contents;
 }
+.topbar .ph-actions {
+  flex: none;
+  gap: 4px;
+}
 @media (min-width: 961px) {
   .topbar {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr) auto minmax(max-content, 1fr);
     gap: 16px;
   }
   .bar-identity {
@@ -1394,10 +1398,23 @@
 }
 @media (max-width: 479px) {
   .topbar .brand-area {
-    padding: 0 0 0 4px;
+    margin-left: 4px;
+    padding: 0;
   }
   .topbar .title-btn {
     padding-inline: 0;
+  }
+  .topbar .ph-actions {
+    gap: 0;
+  }
+  /* Keep the project title editable even while the save button is visible. */
+  .topbar:has(.talk) .top-tabs {
+    right: 60px;
+  }
+  .topbar .tools .talk {
+    position: absolute;
+    bottom: 10px;
+    right: 8px;
   }
 }
 
