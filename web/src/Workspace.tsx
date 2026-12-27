@@ -793,7 +793,7 @@ export default function Workspace({
                   <span>连接 AI</span>
                 </button>
               )}
-              {!immersive && !!members.length && (
+              {!immersive && members.length > 1 && (
                 <button
                   className="people"
                   aria-label={'项目成员，' + members.length + ' 人'}

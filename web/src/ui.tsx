@@ -2,11 +2,18 @@ import { Portrait } from './Portrait'
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { X, Copy, Check } from 'lucide-react'
 import { edition } from '@edition'
+import mark from '/mark.svg?raw'
+
+const markSrc = 'data:image/svg+xml,' + encodeURIComponent(mark)
+
+export function BrandMark({ size = 32 }: { size?: number }) {
+  return <img src={markSrc} alt="" width={size} height={size} />
+}
 
 export function Logo() {
   return (
     <span className="brand">
-      <img src="/mark.svg" alt="" width={32} height={32} />
+      <BrandMark />
       {edition.name}
     </span>
   )
