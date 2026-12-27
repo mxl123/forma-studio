@@ -219,130 +219,66 @@
 .wm-reader footer button:last-child {
   color: var(--blue);
 }
-.wm-map {
-  --wire: clamp(28px, 6vw, 74px);
-  background:
-    radial-gradient(circle, var(--dot) 0.85px, transparent 1px) center/14px 14px,
-    var(--canvas);
-  margin: 18px 0 24px;
-  display: flex;
-  gap: var(--wire);
-  align-items: stretch;
-  justify-content: center;
-  border-radius: 12px;
-  padding: 18px;
-  overflow: hidden;
-  container-type: inline-size;
+.wm-figure {
+  margin: 20px 0 28px;
 }
-.wm-node {
+.wm-figure > button {
   position: relative;
-  flex: 1;
-  min-width: 0;
-  max-width: 202px;
-  display: flex;
-}
-.wm-route {
-  position: absolute;
-  left: calc(-1 * var(--wire));
-  top: 50%;
-  transform: translateY(-50%);
-  width: var(--wire);
-  height: 24px;
-  color: var(--blue);
-}
-.wm-node:not(:first-child)::before {
-  content: '';
-  position: absolute;
-  top: 50%;
-  right: 100%;
-  width: var(--wire);
-  border-top: 1px dashed var(--blue);
-}
-.wm-screen {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  gap: 6px;
-  padding: 10px 14px 12px;
-  min-width: 0;
-  border-radius: 8px;
+  width: 100%;
+  height: clamp(215px, 41dvh, 370px);
+  background: var(--muted-paper);
   border: 1px solid var(--line);
-  background: var(--paper);
-  font-size: 12px;
-  color: var(--secondary);
-  box-shadow: 0 3px 6px #2523180c;
-  line-height: 1.4;
+  padding: 10px;
+  cursor: zoom-in;
+  border-radius: 12px;
 }
-.wm-screen strong {
+.wm-figure > button:hover {
+  background: var(--solid);
+}
+.wm-figure > button img {
+  width: auto;
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  border-radius: 6px;
+}
+.wm-figure > button span {
+  position: absolute;
+  right: 9px;
+  bottom: 9px;
   display: flex;
   align-items: center;
-  gap: 7px;
-  font-size: 13px;
-  padding-bottom: 7px;
-  margin-bottom: 2px;
-  border-bottom: 1px solid var(--line);
+  gap: 4px;
+  padding: 6px 9px;
+  font-size: 12px;
   color: var(--ink);
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 7px;
 }
-.wm-screen svg {
-  flex: none;
-  color: var(--blue);
+.wm-figure figcaption {
+  margin-top: 9px;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--dim);
 }
-.wm-screen b {
-  background: var(--tint);
-  color: var(--blue);
-  padding: 5px 7px;
-  margin: auto 0 0;
-  border-radius: 5px;
-  font-weight: 550;
-  text-align: center;
+.wm-figure figcaption strong {
+  color: var(--secondary);
+  padding-right: 10px;
 }
-.wm-screen span:last-of-type {
-  padding-bottom: 4px;
+.modal.wide:has(.wm-original) {
+  width: fit-content;
+  max-height: 94dvh;
 }
-.wm-map[data-boards] {
-  --wire: clamp(20px, 4vw, 48px);
+.wm-original {
+  overflow: auto;
+  overscroll-behavior: contain;
 }
-.wm-map[data-boards] .wm-node {
-  max-width: 134px;
-}
-.wm-map[data-boards] .wm-screen {
-  border-radius: 13px;
-  padding: 12px;
-  align-items: stretch;
-}
-.wm-map[data-boards] .wm-screen strong {
-  border: 0;
-  padding-bottom: 3px;
-  justify-content: center;
-}
-.wm-screen i {
-  height: 34px;
-  border-radius: 5px;
-  background:
-    linear-gradient(90deg, var(--solid) 30%, transparent 30%),
-    linear-gradient(var(--line), var(--line)) right 6px/60% 6px no-repeat,
-    linear-gradient(var(--line), var(--line)) 66% 20px/40% 5px no-repeat;
-}
-.wm-map[data-boards] .wm-screen b {
-  background: var(--blue2);
-  color: white;
-}
-@container (max-width:420px) {
-  .wm-screen,
-  .wm-map[data-boards] .wm-screen {
-    padding: 8px;
-    font-size: 11px;
-  }
-  .wm-screen strong {
-    font-size: 12px;
-    gap: 4px;
-  }
-  .wm-screen b {
-    padding-inline: 2px;
-  }
-  .wm-map[data-boards] .wm-screen svg {
-    display: none;
-  }
+.wm-original img {
+  display: block;
+  max-width: none;
+  margin: auto;
+  border-radius: 6px;
 }
 @media (max-width: 700px) {
   .wm-header {
@@ -404,12 +340,19 @@
   .wm-reader footer {
     padding: 4px 8px;
   }
-  .wm-map {
-    padding: 12px 8px;
-    margin-block: 15px 20px;
-    --wire: 24px;
+  .wm-figure > button {
+    height: auto;
+    min-height: 120px;
+    padding: 4px;
   }
-  .wm-map[data-boards] {
-    --wire: 18px;
+  .wm-figure > button img {
+    max-height: 320px;
+  }
+  .wm-figure > button span {
+    font-size: 0;
+    gap: 0;
+    padding: 4px;
+    right: 4px;
+    bottom: 4px;
   }
 }

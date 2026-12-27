@@ -1,24 +1,13 @@
 import { useRef, useState } from 'react'
-import {
-  ArrowLeft,
-  ArrowRight,
-  ChevronLeft,
-  ChevronRight,
-  ClipboardCheck,
-  FileText,
-  Link2,
-  ListChecks,
-  Monitor,
-  MousePointer2,
-  PackageCheck,
-  Pencil,
-  ShoppingBag,
-  Sparkles,
-  SquareTerminal,
-  Users,
-  type LucideIcon,
-} from 'lucide-react'
-import { CopyButton, Logo } from './ui'
+import { ArrowLeft, ChevronLeft, ChevronRight, Sparkles, ZoomIn } from 'lucide-react'
+import { CopyButton, Logo, Modal } from './ui'
+import connect from './guide/connect.png'
+import brief from './guide/brief.png'
+import design from './guide/design.png'
+import documentImage from './guide/document.png'
+import canvas from './guide/canvas.png'
+import handoff from './guide/handoff.png'
+import delivery from './guide/delivery.png'
 import { Appearance } from './Appearance'
 import { AccountMenu, PasswordDialog } from './Account'
 import { edition } from '@edition'
@@ -26,77 +15,52 @@ import type { EditionRouteContext } from './edition'
 import { lessons, type Lesson } from './workspaceLessons'
 import './workspaceManual.css'
 
-type Panel = {
-  icon: LucideIcon
-  title: string
-  lines: string[]
-  action: string
-}
-export type Diagrams = Record<string, Panel[]>
+type Figure = { src: string; caption: string }
 export type GuideExtension = {
   label: string
   overview: string
   lessons: Lesson[]
   tips: Record<string, string>
-  diagrams: Diagrams
+  figures: Record<string, Figure>
 }
 
-const basic: Diagrams = {
-  connect: [
-    { icon: Sparkles, title: '连接 AI', lines: ['客户端名称', '仅读取 · 7 天后失效'], action: '创建令牌' },
-    {
-      icon: SquareTerminal,
-      title: 'AI 客户端',
-      lines: ['MCP 连接配置', 'Authorization  ••••'],
-      action: '读取当前项目',
-    },
-  ],
-  brief: [
-    { icon: Sparkles, title: 'AI 客户端', lines: ['购物车结算', '补充异常和验收条件'], action: '先拟大纲' },
-    { icon: FileText, title: '需求', lines: ['## 验收条件', '库存不足时禁止下单'], action: '预览' },
-  ],
-  design: [
-    { icon: ShoppingBag, title: '购物车', lines: ['商品 × 1'], action: '去结算' },
-    { icon: ClipboardCheck, title: '确认订单', lines: ['核对地址'], action: '提交订单' },
-    { icon: PackageCheck, title: '支付结果', lines: ['支付成功'], action: '查看订单' },
-  ],
-  document: [
-    { icon: Pencil, title: '编辑', lines: ['## 结算规则', '库存不足时禁止下单'], action: '关联画板' },
-    { icon: FileText, title: '预览', lines: ['结算规则', '库存不足时禁止下单'], action: '确认订单' },
-  ],
-  canvas: [
-    { icon: MousePointer2, title: '购物车', lines: ['选中按钮图层', '去结算'], action: '连线' },
-    { icon: Monitor, title: '确认订单', lines: ['核对收货地址', '选择付款方式'], action: '演示' },
-  ],
-  handoff: [
-    { icon: Users, title: '分享项目', lines: ['邀请研发同事', '核对成员权限'], action: '复制成员入口' },
-    { icon: Link2, title: '开发用稿', lines: ['购物车结算', '核对页面和跳转'], action: '按原型开发' },
-  ],
-  delivery: [
-    { icon: ListChecks, title: '交付', lines: ['核对提交版本', '处理评审意见'], action: '确认交付' },
-    { icon: PackageCheck, title: '交付材料', lines: ['需求文档', '可演示的原型'], action: '导出项目' },
-  ],
+const basic: Record<string, Figure> = {
+  connect: { src: connect, caption: '在「连接 AI」里填写客户端名称，先选「仅读取」和有效期。' },
+  brief: { src: brief, caption: '在需求预览中核对首次收藏、重复点击和请求失败时的预期结果。' },
+  design: { src: design, caption: '从探索首页进入目的地详情，再到我的收藏。底部的「演示」可试走全程。' },
+  document: { src: documentImage, caption: '编辑时用左上角「关联画板」插入链接，点右上角「预览」检查结果。' },
+  canvas: { src: canvas, caption: '选中「加入我的收藏」图层后，在连线工具栏核对目标画板。' },
+  handoff: { src: handoff, caption: '在「交付检查」里选择开发用稿，让研发知道以哪份设计为准。' },
+  delivery: { src: delivery, caption: '从「交付检查」核对文档、画板和讨论，再导出所需文件。' },
 }
 
-function Diagram({ panels }: { panels: Panel[] }) {
+function Screenshot({ image, title }: { image: Figure; title: string }) {
+  const [open, setOpen] = useState(false)
   return (
-    <figure className="wm-map" aria-label="操作示意图" data-boards={panels.length === 3 || undefined}>
-      {panels.map(({ icon: Icon, title, lines, action }, i) => (
-        <div className="wm-node" key={title}>
-          {i > 0 && <ArrowRight className="wm-route" aria-hidden="true" />}
-          <div className="wm-screen">
-            <strong>
-              <Icon size={16} aria-hidden="true" />
-              {title}
-            </strong>
-            {panels.length === 3 && <i aria-hidden="true" />}
-            {lines.map((line) => (
-              <span key={line}>{line}</span>
-            ))}
-            <b>{action}</b>
+    <figure className="wm-figure">
+      <button
+        type="button"
+        aria-haspopup="dialog"
+        aria-label={'放大截图 · ' + title}
+        onClick={() => setOpen(true)}
+      >
+        <img src={image.src} alt={image.caption} />
+        <span>
+          <ZoomIn size={16} />
+          放大
+        </span>
+      </button>
+      <figcaption>
+        <strong>界面截图</strong>
+        {image.caption}
+      </figcaption>
+      {open && (
+        <Modal wide title={title + ' · 界面截图'} close={() => setOpen(false)}>
+          <div className="wm-original" tabIndex={0}>
+            <img src={image.src} alt={image.caption} />
           </div>
-        </div>
-      ))}
+        </Modal>
+      )}
     </figure>
   )
 }
@@ -121,7 +85,7 @@ export function WorkspaceManual({
   const lesson = list[index]
   const tip = !section && extension?.tips[lesson.id]
   const next = list[index + 1]
-  const panels = (section?.diagrams ?? basic)[lesson.id]
+  const image = extension?.figures[lesson.id] ?? basic[lesson.id]
   const select = (n: number) => navigate('#guide/' + list[n].id)
   const AccountExtra = edition.slots.homeAccountMenuExtra
   const back = me ? '返回我的项目' : '返回首页'
@@ -193,7 +157,7 @@ export function WorkspaceManual({
               )}
             </div>
             <p>{lesson.intro}</p>
-            {panels && <Diagram panels={panels} />}
+            {image && <Screenshot image={image} title={lesson.title} />}
             <ol>
               {lesson.steps.map(({ title, body }, i) => (
                 <li key={title}>
