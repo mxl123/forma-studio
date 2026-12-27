@@ -1564,6 +1564,18 @@ details[open] summary svg {
 .welcome section:has(form) {
   text-align: left;
 }
+.welcome .reauth {
+  width: min(100%, 464px);
+  padding: clamp(20px, 6vw, 32px);
+  text-align: left;
+}
+.reauth form p {
+  margin: 0;
+}
+.reauth > .danger {
+  display: flex;
+  margin: 8px auto 0;
+}
 .welcome h2 {
   margin: 24px 0 10px;
 }

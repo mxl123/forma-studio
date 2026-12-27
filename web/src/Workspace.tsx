@@ -1249,7 +1249,7 @@ export default function Workspace({
               }}
             />
           ) : (
-            <Access detail={baseline} mcp={modal === 'mcp'} />
+            <Access detail={baseline} projects={projects} mcp={modal === 'mcp'} />
           )}
         </Modal>
       )}

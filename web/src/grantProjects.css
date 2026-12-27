@@ -1,0 +1,87 @@
+.grant-projects {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 7px;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.grant-projects > .row small {
+  margin-left: 8px;
+}
+.grant-projects > .row .plain {
+  margin-block: -6px;
+  padding-inline: 6px;
+}
+.grant-options {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  overflow: hidden;
+}
+.grant-options input[type='search'] {
+  width: 100%;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  background: var(--muted-paper);
+}
+.grant-rows {
+  overflow-y: auto;
+  max-height: clamp(120px, 24dvh, 176px);
+  scrollbar-width: thin;
+}
+.grant-rows label,
+.grant-rows > small {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 9px;
+  min-height: 40px;
+  padding: 7px 11px;
+  overflow-wrap: anywhere;
+}
+.grant-rows label:not(:has(:disabled)),
+.grant-rows input:enabled {
+  cursor: pointer;
+}
+.grant-rows label:has(:checked) {
+  background: var(--tint);
+}
+.grant-rows label:has(:enabled):hover {
+  background: var(--hover);
+}
+.grant-rows label:has(:disabled:not(:checked)) {
+  color: var(--dim);
+}
+.grant-rows label input[type='checkbox'] {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+}
+.grant-rows label:focus-within,
+.grant-options input[type='search']:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: -2px;
+}
+.grant-rows .fill small {
+  display: block;
+}
+@media (max-width: 390px) {
+  .access .grant-projects ~ .inline-form {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr);
+  }
+  .access .grant-projects ~ .inline-form button {
+    grid-column: 1 / -1;
+  }
+}
+@media (pointer: coarse), (max-width: 640px) {
+  .grant-rows label {
+    min-height: 44px;
+  }
+  .grant-options input[type='search'] {
+    font-size: 16px;
+  }
+}

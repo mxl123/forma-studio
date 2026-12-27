@@ -1,4 +1,13 @@
-import { lazy, Suspense, useCallback, useEffect, useRef, useState, type ChangeEvent } from 'react'
+import {
+  lazy,
+  Suspense,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type ChangeEvent,
+  type ReactNode,
+} from 'react'
 import {
   Bold,
   Heading2,
@@ -15,7 +24,7 @@ import {
 import { type Anchor, type Detail } from './core'
 import { LiveEditor, LiveStatus, type LiveDocument } from './LiveDocument'
 import { downloadMarkdown, uploadImage } from './assets'
-import { Loading, Modal, Notice } from './ui'
+import { Modal, Notice } from './ui'
 import './reading.css'
 const Rendered = lazy(() => import('./Rendered'))
 
@@ -160,9 +169,29 @@ function ImportPicture({ file }: { file: File }) {
   return url ? <img src={url} alt={file.name} loading="lazy" /> : null
 }
 
-export function Article({ value, openPage }: { value: string; openPage?: (id: string) => void }) {
+function DocumentPlaceholder() {
   return (
-    <Suspense fallback={<Loading />}>
+    <div className="doc-placeholder" role="status" aria-label="正在载入需求文档" aria-busy="true">
+      <span />
+      <span />
+      <span />
+      <span />
+    </div>
+  )
+}
+
+export function Article({
+  value,
+  openPage,
+  header,
+}: {
+  value: string
+  openPage?: (id: string) => void
+  header?: ReactNode
+}) {
+  return (
+    <Suspense fallback={<DocumentPlaceholder />}>
+      {header}
       <Rendered value={value} openPage={openPage} />
     </Suspense>
   )
@@ -580,11 +609,13 @@ export function DocumentView({
         )
       ) : (
         <div ref={attach} className="doc-scroll" onMouseUp={select} onKeyUp={select} onTouchEnd={select}>
-          <div className="prd-meta">
-            <strong>PRD</strong> <code>v{d.version}</code> {d.author && <span>{d.author}</span>}
-            <span>{d.design.pages.length} 个画板</span>
-          </div>
           <Article
+            header={
+              <div className="prd-meta">
+                <strong>PRD</strong> <code>v{d.version}</code> {d.author && <span>{d.author}</span>}
+                <span>{d.design.pages.length} 个画板</span>
+              </div>
+            }
             value={d.document}
             openPage={(id) => {
               if (d.design.pages.some((p) => p.id === id)) openPage(id)

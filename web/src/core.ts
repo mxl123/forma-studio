@@ -51,7 +51,14 @@ export type Version = {
   createdAt: string
 }
 export type Log = { author: string; action: string; createdAt: string; ai: boolean }
-export type Pass = { id: string; version?: number; scope?: string; name?: string; expiresAt: string }
+export type Pass = {
+  id: string
+  version?: number
+  scope?: string
+  name?: string
+  expiresAt: string
+  multiProject?: boolean
+}
 export type Tab = 'design' | 'doc' | 'delivery'
 export const roles = { owner: '负责人', editor: '可编辑', commenter: '可评论', viewer: '仅查看' }
 export const statuses = { draft: '草稿', review: '评审中', approved: '已确认' }

@@ -61,6 +61,31 @@
 .doc-scroll .markdown {
   max-width: 842px;
 }
+.doc-placeholder {
+  display: grid;
+  align-content: start;
+  gap: 16px;
+  padding: 20px;
+}
+.doc-placeholder span {
+  height: 12px;
+  border-radius: 4px;
+  background: var(--solid);
+}
+.doc-placeholder span:first-child {
+  width: 55%;
+  height: 28px;
+  margin-bottom: 18px;
+}
+.doc-placeholder span:last-child {
+  width: 72%;
+}
+.doc-scroll > .doc-placeholder {
+  max-width: 842px;
+  margin: 0 auto;
+  min-height: 100%;
+  padding: clamp(25px, 6cqi, 56px) clamp(20px, 7cqi, 68px);
+}
 .document textarea.md-input {
   caret-color: var(--blue);
   padding-bottom: 28px;
@@ -441,6 +466,11 @@ article.markdown table:not(:has(tr > :nth-child(5), img)) {
   }
   .document .doc-scroll {
     padding: 24px clamp(14px, 5cqi, 56px);
+  }
+  .doc-scroll > .doc-placeholder {
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--paper);
   }
   .doc-scroll .prd-meta,
   .doc-scroll > .markdown {

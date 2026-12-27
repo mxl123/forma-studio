@@ -1,8 +1,20 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { Link2, UserPlus, Unplug, ShieldCheck, KeyRound, ChevronRight } from 'lucide-react'
-import { api, message, time, roles, type Detail, type Member, type Pass, type Role } from './core'
+import {
+  api,
+  message,
+  time,
+  roles,
+  type Detail,
+  type Member,
+  type Pass,
+  type Project,
+  type Role,
+} from './core'
 import { edition } from '@edition'
 import { Avatar, ConfirmAction, CopyButton, Notice } from './ui'
+import { GrantProjects } from './GrantProjects'
+import { grantScopes } from './projectGrants'
 
 const scopes: Record<string, string> = { read: '仅读取', comment: '读取和评论', edit: '读取、评论和编辑' }
 
@@ -15,17 +27,31 @@ function AccessSummary({ children }: { children: string }) {
   )
 }
 
-export function Access({ detail: d, mcp }: { detail: Detail; mcp: boolean }) {
+type AccessProps = { detail: Detail; projects: Project[]; mcp: boolean }
+
+export function Access({ detail: d, projects, mcp }: AccessProps) {
   const [members, setMembers] = useState<Member[]>([])
   const [passes, setPasses] = useState<Pass[]>([])
   const [error, setError] = useState('')
   const [secret, setSecret] = useState('')
+  const [issued, setIssued] = useState('')
+  const [projectIds, setProjectIds] = useState([d.id])
   const [scope, setScope] = useState('read')
   const [role, setRole] = useState<Role>('commenter')
   const [name, setName] = useState('')
   const [days, setDays] = useState(mcp ? 30 : 7)
   const [busy, set] = useState(false)
   const owner = d.role === 'owner'
+  const choices = [projects.find((p) => p.id === d.id) ?? d, ...projects.filter((p) => p.id !== d.id)]
+  const selected = choices.filter((p) => projectIds.includes(p.id))
+  const allowed = grantScopes(selected)
+  const safeScope = allowed.includes(scope) ? scope : 'read'
+  // Membership updates can remove a project or lower a role while this dialog is open.
+  // Never restore an earlier selection or stronger scope without a new user action.
+  useEffect(() => {
+    if (selected.length !== projectIds.length) setProjectIds(selected.map((p) => p.id))
+    if (safeScope !== scope) setScope(safeScope)
+  }, [selected.length, projectIds.length, safeScope, scope])
   const AccessMemberExtra = edition.slots.accessMemberExtra
   const AccessShareExtra = edition.slots.accessShareExtra
   const path = '/projects/' + d.id
@@ -80,9 +106,12 @@ export function Access({ detail: d, mcp }: { detail: Detail; mcp: boolean }) {
     act(async () => {
       const result = await api<{ token: string }>(
         resource,
-        mcp ? { name: name.trim(), scope, days } : { baseVersion: d.version, days },
+        mcp
+          ? { name: name.trim(), scope: safeScope, days, projectIds: selected.map((p) => p.id) }
+          : { baseVersion: d.version, days },
       )
       setSecret(result.token)
+      if (mcp) setIssued(selected.length + ' 个项目 · ' + scopes[safeScope])
       setName('')
     })
   }
@@ -99,9 +128,7 @@ export function Access({ detail: d, mcp }: { detail: Detail; mcp: boolean }) {
         <ShieldCheck size={20} />
         <p className="muted">
           {mcp
-            ? '为你的 AI 客户端创建专属令牌，只能访问「' +
-              d.title +
-              '」。客户端需要支持 Streamable HTTP 和自定义请求头。'
+            ? '默认只选当前项目，可勾选其他项目一起授权。'
             : '「' + d.title + '」默认私密。成员可查看历史版本与讨论，只有负责人能管理权限和确认交付。'}
         </p>
       </div>
@@ -196,11 +223,21 @@ export function Access({ detail: d, mcp }: { detail: Detail; mcp: boolean }) {
           )}
           <form className="stack" onSubmit={create}>
             {mcp && (
+              <GrantProjects
+                projects={choices}
+                selected={projectIds}
+                current={d.id}
+                disabled={busy}
+                onChange={setProjectIds}
+              />
+            )}
+            {mcp && (
               <label>
                 客户端名称
                 <input
                   required
                   maxLength={60}
+                  disabled={busy}
                   pattern=".*\S.*"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
@@ -210,14 +247,22 @@ export function Access({ detail: d, mcp }: { detail: Detail; mcp: boolean }) {
             )}
             <div className="inline-form wrap">
               {mcp && (
-                <select aria-label="令牌权限" value={scope} onChange={(e) => setScope(e.target.value)}>
-                  <option value="read">仅读取</option>
-                  {d.role !== 'viewer' && <option value="comment">可评论</option>}
-                  {(owner || d.role === 'editor') && <option value="edit">可编辑</option>}
+                <select
+                  disabled={busy}
+                  aria-label="令牌权限"
+                  value={safeScope}
+                  onChange={(e) => setScope(e.target.value)}
+                >
+                  {allowed.map((item) => (
+                    <option key={item} value={item}>
+                      {item === 'read' ? '仅读取' : item === 'comment' ? '可评论' : '可编辑'}
+                    </option>
+                  ))}
                 </select>
               )}
               <select
                 className="fill"
+                disabled={busy}
                 value={days}
                 onChange={(e) => setDays(Number(e.target.value))}
                 aria-label="有效期"
@@ -237,6 +282,7 @@ export function Access({ detail: d, mcp }: { detail: Detail; mcp: boolean }) {
           {secret && (
             <div className="secret stack">
               <b>仅显示一次，请立即复制保存</b>
+              {mcp && <span>{issued}</span>}
               <div className="inline-form">
                 <input
                   readOnly
@@ -254,8 +300,8 @@ export function Access({ detail: d, mcp }: { detail: Detail; mcp: boolean }) {
               <pre>{config}</pre>
               <CopyButton value={config} label="复制 JSON" />
               <p className="muted">
-                不同客户端配置键可能不同。请使用客户端的密钥存储，勿将令牌提交到仓库。可让 AI 先调用
-                read_project 与 inspect_design，预检改动后再保存版本。
+                客户端需支持 Streamable HTTP 和自定义请求头。请使用密钥存储，勿将令牌提交到仓库。
+                多项目令牌需先调用 list_projects，再为每次操作传入目标项目的 projectId。
               </p>
             </details>
           )}
@@ -267,15 +313,18 @@ export function Access({ detail: d, mcp }: { detail: Detail; mcp: boolean }) {
                 <div className="fill">
                   <b>{mcp ? t.name : 'v' + t.version + ' 只读链接'}</b>
                   <small>
+                    {t.multiProject && '多项目 · '}
                     {t.scope ? scopes[t.scope] + '，' : ''}
                     {time(t.expiresAt)} 到期
                   </small>
                 </div>
                 <ConfirmAction
                   label="撤销"
-                  confirm={mcp ? '撤销令牌' : '撤销链接'}
+                  confirm={t.multiProject ? '撤销本项目授权' : mcp ? '撤销令牌' : '撤销链接'}
                   question={
-                    '撤销「' + (mcp ? t.name : 'v' + t.version + ' 只读链接') + '」并立即停止新访问？'
+                    t.multiProject
+                      ? '撤销「' + t.name + '」对当前项目的访问？其他项目的授权仍然有效。'
+                      : '撤销「' + (mcp ? t.name : 'v' + t.version + ' 只读链接') + '」并立即停止新访问？'
                   }
                   disabled={busy}
                   onConfirm={() => remove(resource + '/' + t.id)}
@@ -305,7 +354,12 @@ function PromptKit({ d, expanded = false }: { d: Detail; expanded?: boolean }) {
     '根据需求调整原型，先用 design_schema 核对设备尺寸和图层格式，保留现有页面和图层 ID。同一页面的不同状态可以先用 duplicate_page 复制再修改。使用 apply_design 和 dryRun=true 预检局部改动，给出修改摘要与问题清单。仅在我明确确认后，以相同的 baseVersion、操作和 dryRun=false 保存。遇到版本冲突或未发布协作草稿就停止，请我核对。',
     '作为测试同事，当前状态为 review 时复核送审版，区分原型检查与真实业务联调。交付验收时用 list_versions 核对指定 approved 版，再用 read_version 读取该版。没有对应版本时请说明原因并停止。输出包含前置条件、操作路径、期望结果和原型页 ID 的验收用例，补齐权限、空数据和错误重试场景。',
   ]
-  const text = first + prompts[choice]
+  const target = expanded
+    ? ''
+    : '若可用 list_projects，先用它核对授权范围，后续工具均传 projectId=' +
+      d.id +
+      '。如需引用其他项目，请先与我确认项目及用途。'
+  const text = target + first + prompts[choice]
   return (
     <details className="prompt-kit" open={expanded || undefined}>
       <AccessSummary>按角色复制 AI 工作指令</AccessSummary>
@@ -345,7 +399,7 @@ export function AccessPreview({ d, mcp, save }: { d: Detail; mcp: boolean; save:
           <b>{mcp ? '使用自己的 AI 客户端' : '示例项目 · 仅成员可见'}</b>
           <p className="muted">
             {mcp
-              ? '保存到私有空间后，可签发仅限本项目的 MCP 令牌，分别授权读取、评论或编辑。'
+              ? '保存副本后，可选择一个或多个项目创建 MCP 令牌，授权读取、评论或编辑。'
               : '成员和角色仅供演示。保存副本后，你将成为负责人，成员和讨论不会复制。'}
           </p>
         </div>

@@ -356,25 +356,22 @@
   padding-left: 8px;
 }
 .sidebar .workspace-help {
-  flex-direction: row;
+  flex-flow: row wrap;
   align-items: center;
   justify-content: space-between;
   margin: auto 0 4px;
 }
-.sidebar .workspace-help button {
-  gap: 6px;
-  padding-inline: 7px;
-  font-size: 13px;
-}
 .sidebar .workspace-help + .demo-invite {
   margin-top: 14px;
 }
-.workspace-help a {
+.sidebar .workspace-help > :is(a, button) {
   display: inline-flex;
   align-items: center;
-  padding: 7px;
+  width: auto;
+  white-space: nowrap;
+  padding: 7px 5px;
   gap: 6px;
-  min-height: 36px;
+  min-height: 37px;
   font-size: 13px;
   font-weight: 500;
   text-decoration: none;
@@ -385,12 +382,14 @@
   background: var(--hover);
   color: var(--blue);
 }
-.workspace-help a svg {
-  width: 17px;
-  height: 17px;
+.workspace-help > :is(a, button) svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  stroke-width: 1.8;
 }
 @media (pointer: coarse) {
-  .workspace-help a {
+  .sidebar .workspace-help > :is(a, button) {
     min-height: 44px;
   }
 }

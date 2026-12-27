@@ -399,7 +399,7 @@ function App() {
       )}
       {locked && me && (
         <main className="welcome">
-          <section>
+          <section className="reauth">
             <Logo />
             <h2>重新登录</h2>
             <Notice>{renewError}</Notice>

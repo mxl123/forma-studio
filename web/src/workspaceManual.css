@@ -48,33 +48,123 @@
 .wm-toc {
   width: clamp(216px, 23vw, 252px);
   flex: none;
-  padding: 30px 16px;
+  padding: 24px 12px;
   overflow: auto;
   border-right: 1px solid var(--line);
 }
-.wm-toc .seg {
-  display: flex;
-  margin-bottom: 18px;
-}
-.wm-toc .seg button {
-  flex: 1;
+.wm-chapters h2 {
   font-size: 13px;
-  padding: 0 6px;
-  min-height: 32px;
+  font-weight: 600;
+  color: var(--dim);
+  margin: 0 12px 6px;
 }
-.wm-toc button[aria-pressed='true'] {
-  color: var(--ink);
-  background: var(--paper);
-  box-shadow: 0 1px 3px #0001;
+.wm-chapters h2:not(:first-child) {
+  border-top: 1px solid var(--line);
+  padding-top: 20px;
+  margin-top: 14px;
+}
+.wm-chapters a small {
+  margin-left: auto;
+  white-space: nowrap;
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--dim);
+}
+.wm-options {
+  margin-top: 16px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.wm-options summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 14px;
+  cursor: pointer;
+  list-style: none;
+  font-size: 13px;
+}
+.wm-options summary::-webkit-details-marker {
+  display: none;
+}
+.wm-options summary strong,
+.wm-options summary svg {
+  flex: none;
+}
+.wm-options summary span {
+  flex: 1;
+  color: var(--dim);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.wm-options[open] svg {
+  transform: rotate(90deg);
+}
+.wm-options dl {
+  display: grid;
+  grid-template-columns: minmax(90px, 23%) 1fr;
+  gap: 14px 18px;
+  border-top: 1px solid var(--line);
+  padding: 16px;
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.7;
+}
+.wm-options dt {
+  font-weight: 600;
+}
+.wm-options dd {
+  margin: 0;
+  color: var(--secondary);
+}
+.wm-reader article {
+  overflow-wrap: anywhere;
+}
+.wm-outcome,
+.wm-related {
+  margin-top: 24px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+.wm-related a {
+  display: inline-flex;
+  align-items: center;
+  color: var(--blue);
+  font-size: 14px;
+  gap: 3px;
+  margin: 6px 10px 0 0;
+  vertical-align: middle;
+}
+.wm-availability,
+.wm-related small {
+  display: inline-block;
+  font-size: 12px;
+  color: var(--dim);
+  margin-bottom: 6px;
+}
+.wm-related small {
+  margin: 6px 0 0;
+  vertical-align: middle;
+}
+.wm-tip p {
+  font-size: 13px;
+}
+@media (max-width: 860px) {
+  .wm-chapters a {
+    gap: 7px;
+    padding-inline: 8px;
+  }
+  .wm-options dl {
+    display: block;
+  }
+  .wm-options dd:not(:last-child) {
+    margin-bottom: 14px;
+  }
 }
 .wm-toc select {
   display: none;
-}
-.wm-toc p {
-  font-size: 13px;
-  color: var(--dim);
-  margin: 20px 8px 0;
-  line-height: 1.7;
 }
 .wm-chapters {
   display: grid;
@@ -310,10 +400,6 @@
     border: 0;
     border-bottom: 1px solid var(--line);
   }
-  .wm-toc .seg {
-    margin: 0;
-    flex: none;
-  }
   .wm-toc select {
     display: block;
     flex: 1;
@@ -323,7 +409,6 @@
     padding-inline: 7px;
     min-height: 42px;
   }
-  .wm-toc p,
   .wm-chapters {
     display: none;
   }
