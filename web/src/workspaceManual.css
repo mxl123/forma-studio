@@ -224,6 +224,7 @@
 }
 .wm-figure > button {
   position: relative;
+  overflow: visible;
   width: 100%;
   height: clamp(215px, 41dvh, 370px);
   background: var(--muted-paper);
@@ -244,8 +245,8 @@
 }
 .wm-figure > button span {
   position: absolute;
-  right: 9px;
-  bottom: 9px;
+  right: 0;
+  top: calc(100% + 5px);
   display: flex;
   align-items: center;
   gap: 4px;
@@ -258,6 +259,7 @@
 }
 .wm-figure figcaption {
   margin-top: 9px;
+  padding-right: 76px;
   font-size: 13px;
   line-height: 1.6;
   color: var(--dim);
@@ -347,12 +349,5 @@
   }
   .wm-figure > button img {
     max-height: 320px;
-  }
-  .wm-figure > button span {
-    font-size: 0;
-    gap: 0;
-    padding: 4px;
-    right: 4px;
-    bottom: 4px;
   }
 }
