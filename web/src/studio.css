@@ -1,3 +1,33 @@
+.web-update {
+  position: fixed;
+  z-index: 30;
+  bottom: max(88px, env(safe-area-inset-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  width: max-content;
+  max-width: calc(100% - 24px);
+  padding: 6px 8px 6px 16px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: var(--float);
+  font-size: 13px;
+}
+.web-update button {
+  min-height: 36px;
+  white-space: nowrap;
+  padding: 0 8px;
+  color: var(--dim);
+}
+.web-update button:last-child {
+  color: var(--blue);
+  font-weight: 600;
+}
+
 [data-theme='dark'] :is(.badge.review, .notice, .banner) {
   background: #443422;
   color: #ffd38c;

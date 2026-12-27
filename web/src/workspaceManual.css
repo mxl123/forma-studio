@@ -63,13 +63,6 @@
   padding-top: 20px;
   margin-top: 14px;
 }
-.wm-chapters a small {
-  margin-left: auto;
-  white-space: nowrap;
-  font-size: 12px;
-  font-weight: 400;
-  color: var(--dim);
-}
 .wm-options {
   margin-top: 16px;
   border: 1px solid var(--line);

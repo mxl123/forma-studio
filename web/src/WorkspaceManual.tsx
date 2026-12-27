@@ -18,7 +18,6 @@ import './workspaceManual.css'
 type Figure = { src: string; caption: string }
 export type GuideExtension = {
   title: string
-  badge: string
   availability: Record<string, string>
   tipLabels: Record<string, string>
   related: Record<string, { id: string; reason: string }>
@@ -124,7 +123,6 @@ export function WorkspaceManual({
                 <a href={'#guide/' + item.id} aria-current={i === index ? 'step' : undefined}>
                   <span>{String(i + 1).padStart(2, '0')}</span>
                   {item.title}
-                  {extension?.availability[item.id] && <small>{extension.badge}</small>}
                 </a>
               </Fragment>
             ))}
@@ -137,7 +135,6 @@ export function WorkspaceManual({
             {list.map((item, i) => (
               <option value={i} key={item.id}>
                 {i + 1}. {item.title}
-                {extension?.availability[item.id] ? ' · ' + extension.badge : ''}
               </option>
             ))}
           </select>

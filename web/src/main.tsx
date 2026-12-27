@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, Activity, lazy } from 'react'
+import { useEffect, useEffectEvent, useRef, useState, Activity, lazy } from 'react'
 import { createRoot } from 'react-dom/client'
 import { RefreshCw } from 'lucide-react'
 import {
@@ -23,6 +23,7 @@ import ProjectHome from './ProjectHome'
 import { edition } from '@edition'
 import type { EditionRoute, EditionRouteContext } from './edition'
 
+import { hasWebUpdate, reloadOnce } from './webUpdate'
 import { WorkspaceSection } from './WorkspaceSection'
 import { projectEntry, workspaceLink, workspaceRoute, type WorkspaceView } from './workspaceRoute'
 
@@ -84,6 +85,31 @@ function App() {
   const [ready, setReady] = useState(false)
   const [locked, lock] = useState(false)
   const [renewError, renewWarn] = useState('')
+  const started = useRef(false)
+  const [updateAvailable, setUpdateAvailable] = useState(false)
+  const [postponed, setPostponed] = useState(false)
+  const canRestart = useEffectEvent(
+    () => !locked && !auth && !creating && !leaveCheck.current && !document.querySelector('dialog[open]'),
+  )
+
+  // A mounted editor may contain local changes. Never reload it in the
+  // background, even while re-authentication suspends its effects.
+  useEffect(() => {
+    if (postponed || updateAvailable) return
+    let live = true
+    const check = async () => {
+      if (!document.hidden && (await hasWebUpdate()) && live) setUpdateAvailable(true)
+    }
+    const timer = d && ready ? setInterval(check, 120000) : undefined
+    if (d && ready) document.addEventListener('visibilitychange', check)
+    window.addEventListener('vite:preloadError', check)
+    return () => {
+      live = false
+      clearInterval(timer)
+      document.removeEventListener('visibilitychange', check)
+      window.removeEventListener('vite:preloadError', check)
+    }
+  }, [d, ready, postponed, updateAvailable])
   useEffect(() => {
     const check = () => {
       if (me) {
@@ -169,9 +195,20 @@ function App() {
     setError('')
     setReady(false)
     setDetail(null)
-    // Overlap the editor download with project data, keeping the document,
-    // collaboration and inspector code off the home page.
-    if (route || hash === '#sample' || hash === '#sample/travel') void loadWorkspace().catch(() => {})
+    // Check the shell in parallel with route data, before importing a workspace
+    // from the old bundle. First visits already have a fresh no-store document.
+    const switching = started.current
+    started.current = true
+    const check = async () => {
+      if (switching && (await hasWebUpdate()) && live && location.hash === hash) {
+        if (canRestart() && reloadOnce()) return true
+        setUpdateAvailable(true)
+      }
+      if (live && (route || hash === '#sample' || hash === '#sample/travel'))
+        void loadWorkspace().catch(() => {})
+      return false
+    }
+    const restarting = check()
     async function load() {
       if (shared) {
         const item = await api<Detail>('/shared/' + j(code))
@@ -210,8 +247,8 @@ function App() {
       .catch((e) => {
         if (live) setError(message(e))
       })
-      .finally(() => {
-        if (live) setReady(true)
+      .finally(async () => {
+        if (!(await restarting) && live) setReady(true)
       })
     return () => {
       live = false
@@ -396,6 +433,17 @@ function App() {
             />
           </WorkspaceSection>
         </Activity>
+      )}
+      {updateAvailable && !postponed && !locked && !creating && !auth && (
+        <aside className="web-update" role="status">
+          <span>有新版本{d ? '，请先确认修改已同步' : ''}</span>
+          <button type="button" onClick={() => setPostponed(true)}>
+            稍后
+          </button>
+          <button type="button" onClick={() => location.reload()}>
+            刷新更新
+          </button>
+        </aside>
       )}
       {locked && me && (
         <main className="welcome">
