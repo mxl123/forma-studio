@@ -1417,6 +1417,20 @@
     right: 8px;
   }
 }
+@media (max-width: 359px) {
+  .topbar:has(.save-btn) .top-tabs {
+    left: 60px;
+  }
+  .topbar .top-tabs button {
+    padding-inline: 2px;
+    gap: 4px;
+  }
+  .topbar .tools .save-btn {
+    position: absolute;
+    bottom: 10px;
+    left: 8px;
+  }
+}
 
 .sidebar .guide-button {
   display: none;
