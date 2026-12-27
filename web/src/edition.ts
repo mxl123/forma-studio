@@ -93,6 +93,7 @@ export type PrimarySample = {
 
 export type EditionConfig = {
   name: string
+  loadWorkspaceGuide?: () => Promise<import('./WorkspaceManual').GuideExtension>
   // The first example always uses the reserved #sample route.
   primarySample?: PrimarySample
   // An optional presentation overlay is an inline raster, never markup or executable code.

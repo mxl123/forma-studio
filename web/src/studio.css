@@ -355,6 +355,45 @@
   color: var(--secondary);
   padding-left: 8px;
 }
+.sidebar .workspace-help {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  margin: auto 0 4px;
+}
+.sidebar .workspace-help button {
+  gap: 6px;
+  padding-inline: 7px;
+  font-size: 13px;
+}
+.sidebar .workspace-help + .demo-invite {
+  margin-top: 14px;
+}
+.workspace-help a {
+  display: inline-flex;
+  align-items: center;
+  padding: 7px;
+  gap: 6px;
+  min-height: 36px;
+  font-size: 13px;
+  font-weight: 500;
+  text-decoration: none;
+  color: var(--secondary);
+  border-radius: 8px;
+}
+.workspace-help a:hover {
+  background: var(--hover);
+  color: var(--blue);
+}
+.workspace-help a svg {
+  width: 17px;
+  height: 17px;
+}
+@media (pointer: coarse) {
+  .workspace-help a {
+    min-height: 44px;
+  }
+}
 .demo-invite img {
   width: 75px;
   position: absolute;

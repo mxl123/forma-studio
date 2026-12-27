@@ -19,6 +19,7 @@ import {
   List,
   PanelsTopLeft,
   FolderOpen,
+  BookOpen,
   Keyboard,
   Copy,
   Save,
@@ -861,7 +862,12 @@ export default function Workspace({
                     )}
                   </AccountMenu>
                 ) : (
-                  <button className="bare" title="登录或注册" aria-label="登录或注册" onClick={() => openAuth()}>
+                  <button
+                    className="bare"
+                    title="登录或注册"
+                    aria-label="登录或注册"
+                    onClick={() => openAuth()}
+                  >
                     登录
                   </button>
                 )}
@@ -1000,7 +1006,7 @@ export default function Workspace({
                 )
               })}
             </div>
-            {browsingLayers ? (
+            {browsingLayers && (
               <LayerList
                 key={reviewPage.id}
                 page={reviewPage}
@@ -1020,65 +1026,64 @@ export default function Workspace({
                   if (window.innerWidth < 1180) showLeft(false)
                 }}
               />
-            ) : (
-              <>
-                <div className="links">
-                  <button popoverTarget={shortcutsId}>
-                    <Keyboard />
-                    快捷键
-                  </button>
-                  <div
-                    id={shortcutsId}
-                    className="key-list"
-                    popover="auto"
-                    role="region"
-                    aria-label="快捷键"
-                    tabIndex={0}
-                  >
-                    {[
-                      ['保存版本', '⌘ S'],
-                      ['发送讨论', '⌘ Enter'],
-                      ['选择工具 / 框选', 'V / M'],
-                      ['平移画布', '空格 + 拖动 / 中键拖动'],
-                      ['移到其他画板', '拖到目标画板 / 右键菜单'],
-                      ['多选 / 单独选中组内图层', 'Shift / Alt + 单击'],
-                      ['全选图层', '⌘ A'],
-                      ['组合 / 取消组合', '⌘ G / ⌘ Shift G'],
-                      ['列表重命名', 'F2'],
-                      ['文本、矩形、图片、图标', 'T / R / I / O'],
-                      ['按钮、输入框、热区', 'B / U / H'],
-                      ['取消工具或退出当前模式', 'Esc'],
-                      ['画板快捷菜单', 'Shift F10'],
-                      ['设计时撤销', '⌘ Z'],
-                      ['设计时重做', '⌘ Shift Z'],
-                      ['创建副本', '⌘ D'],
-                      ['复制、粘贴图层', '⌘ C / ⌘ V'],
-                      ['移动图层 1 像素', '方向键'],
-                      ['移动图层 10 像素', 'Shift 方向键'],
-                      ['删除图层', 'Delete'],
-                    ].map(([label, key]) => (
-                      <div className="row" key={label}>
-                        {label}
-                        <kbd>{key}</kbd>
-                      </div>
-                    ))}
-                    <small>Windows 和 Linux 请用 Ctrl 代替 ⌘。</small>
+            )}
+            <div className="links workspace-help">
+              <a href="/#guide" target="_blank" rel="noopener noreferrer" title="在新窗口打开操作说明">
+                <BookOpen />
+                操作说明
+              </a>
+              <button popoverTarget={shortcutsId}>
+                <Keyboard />
+                快捷键
+              </button>
+              <div
+                id={shortcutsId}
+                className="key-list"
+                popover="auto"
+                role="region"
+                aria-label="快捷键"
+                tabIndex={0}
+              >
+                {[
+                  ['保存版本', '⌘ S'],
+                  ['发送讨论', '⌘ Enter'],
+                  ['选择工具 / 框选', 'V / M'],
+                  ['平移画布', '空格 + 拖动 / 中键拖动'],
+                  ['移到其他画板', '拖到目标画板 / 右键菜单'],
+                  ['多选 / 单独选中组内图层', 'Shift / Alt + 单击'],
+                  ['全选图层', '⌘ A'],
+                  ['组合 / 取消组合', '⌘ G / ⌘ Shift G'],
+                  ['列表重命名', 'F2'],
+                  ['文本、矩形、图片、图标', 'T / R / I / O'],
+                  ['按钮、输入框、热区', 'B / U / H'],
+                  ['取消工具或退出当前模式', 'Esc'],
+                  ['画板快捷菜单', 'Shift F10'],
+                  ['设计时撤销', '⌘ Z'],
+                  ['设计时重做', '⌘ Shift Z'],
+                  ['创建副本', '⌘ D'],
+                  ['复制、粘贴图层', '⌘ C / ⌘ V'],
+                  ['移动图层 1 像素', '方向键'],
+                  ['移动图层 10 像素', 'Shift 方向键'],
+                  ['删除图层', 'Delete'],
+                ].map(([label, key]) => (
+                  <div className="row" key={label}>
+                    {label}
+                    <kbd>{key}</kbd>
                   </div>
-                </div>
-                {demo ? (
-                  <div className="demo-invite">
-                    <img src="/review.svg" alt="" />
-                    <b>正在体验示例</b>
-                    <p>改动仅在本页保留。保存副本，邀请团队一起协作。</p>
-                    <button className="soft" onClick={() => openAuth(d, true)}>
-                      <Copy />
-                      保存副本
-                    </button>
-                  </div>
-                ) : (
-                  <div className="grow" />
-                )}
-              </>
+                ))}
+                <small>Windows 和 Linux 请用 Ctrl 代替 ⌘。</small>
+              </div>
+            </div>
+            {demo && !browsingLayers && (
+              <div className="demo-invite">
+                <img src="/review.svg" alt="" />
+                <b>正在体验示例</b>
+                <p>改动仅在本页保留。保存副本，邀请团队一起协作。</p>
+                <button className="soft" onClick={() => openAuth(d, true)}>
+                  <Copy />
+                  保存副本
+                </button>
+              </div>
             )}
           </aside>
         )}

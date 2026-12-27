@@ -21,12 +21,30 @@ import './style.css'
 import './studio.css'
 import ProjectHome from './ProjectHome'
 import { edition } from '@edition'
+import type { EditionRoute, EditionRouteContext } from './edition'
 
 import { WorkspaceSection } from './WorkspaceSection'
 import { projectEntry, workspaceLink, workspaceRoute, type WorkspaceView } from './workspaceRoute'
 
 const loadWorkspace = () => import('./Workspace')
 const Workspace = lazy(loadWorkspace)
+const Manual = lazy(async () => {
+  const [{ WorkspaceManual }, extension] = await Promise.all([
+    import('./WorkspaceManual'),
+    edition.loadWorkspaceGuide?.(),
+  ])
+  return { default: (props: EditionRouteContext) => <WorkspaceManual {...props} extension={extension} /> }
+})
+const manualRoute: EditionRoute = {
+  title: '操作说明',
+  match: (hash) => hash === '#guide' || hash.startsWith('#guide/'),
+  needsProjects: false,
+  render: (ctx) => (
+    <WorkspaceSection>
+      <Manual {...ctx} />
+    </WorkspaceSection>
+  ),
+}
 const j = (p: string) => encodeURIComponent(p)
 
 const example = primarySample.detail
@@ -48,7 +66,7 @@ function App() {
   const [hash, setHash] = useState(location.hash)
   const workspace = workspaceRoute(hash)
   const { route, code } = workspace ?? { route: undefined, code: '' }
-  const matchedRoute = !route ? edition.routes.find((item) => item.match(hash)) : undefined
+  const matchedRoute = !route ? [...edition.routes, manualRoute].find((item) => item.match(hash)) : undefined
   const skipLibrary = matchedRoute?.needsProjects === false
   // Retain the shell when moving between sections of a self-contained route.
   const loadKey = skipLibrary ? (matchedRoute.group ?? matchedRoute) : (workspace?.base ?? hash)
