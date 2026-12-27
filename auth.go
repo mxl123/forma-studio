@@ -7,6 +7,7 @@ import (
 	"database/sql"
 	"encoding/base64"
 	"errors"
+	"forma/internal/mcpgrant"
 	"net"
 	"net/http"
 	"regexp"
@@ -216,13 +217,13 @@ func (s *store) authorize(q *request, need string, allowMCP bool) error {
 			return forbidden
 		}
 		raw, ok := strings.CutPrefix(header, "Bearer ")
-		if !ok || !strings.HasPrefix(raw, "fm_") {
+		if !ok || len(q.Header.Values("Authorization")) != 1 || !strings.HasPrefix(raw, "fm_") {
 			return noSession
 		}
 		var scope string
 		err := q.tx.QueryRow(`SELECT t.id,u.id,u.name,m.role,t.scope FROM tokens t
     JOIN members m ON m.project=t.project AND m.user_id=t.user_id JOIN users u ON t.user_id=u.id
-    WHERE t.digest=? AND t.expires>? AND t.project=?`, digest(raw), time.Now().Unix(), q.project).Scan(&q.tokenID, &q.user.ID, &q.user.Name, &q.role, &scope)
+    WHERE t.digest=? AND t.expires>? AND t.project=?`, mcpgrant.Digest(raw, q.project), time.Now().Unix(), q.project).Scan(&q.tokenID, &q.user.ID, &q.user.Name, &q.role, &scope)
 		if errors.Is(err, sql.ErrNoRows) {
 			return noSession
 		}

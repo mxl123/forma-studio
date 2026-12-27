@@ -1,16 +1,16 @@
 # 让自己的 AI 参与交付
 
-Forma 提供令牌限定单项目的 [Streamable HTTP](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http) 服务。使用[官方 Go SDK](https://go.sdk.modelcontextprotocol.io/)处理协议。模型由各自的客户端提供，Forma 服务端不要求模型密钥。
+Forma 提供按项目授权的 [Streamable HTTP](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http) 服务。使用[官方 Go SDK](https://go.sdk.modelcontextprotocol.io/)处理协议。模型由各自的客户端提供，Forma 服务端不要求模型密钥。
 
 ## 接入
 
-1. 登录 Forma 并打开要授权的项目。选择 MCP，填写客户端名称，选择权限和 1–90 天有效期。初次接入建议只读。
+1. 登录 Forma 并打开要授权的项目。选择「连接 AI」，按需勾选其他项目（含当前项目最多 20 个），填写客户端名称，选择权限和 1–90 天有效期。初次接入建议只读。
 2. 创建令牌后立即保存到本机的凭据管理器，令牌原文只在创建时展示。每位成员、每个客户端使用独立令牌。不要把令牌、带有令牌的连接配置或分享链接写进 Git、聊天、提示词或日志。
 3. 在支持自定义请求头的客户端中配置 HTTP 服务。默认本机地址为 `http://127.0.0.1:7821/mcp`，部署后使用对应的 HTTPS 地址。客户端在远端容器时，`127.0.0.1` 指向容器自身。
-4. 启动客户端，刷新工具列表，先调用 `read_project` 并传入 `{"view":"outline"}`，核对标题、版本号、状态和角色。切换项目需切换令牌，可为不同项目分别命名连接。
-5. 离职、设备丢失或连接停用时，在对应项目的 MCP 面板撤销令牌。停止本地客户端不会撤销服务端令牌。移除项目成员会使对应令牌失效。已发送到外部 AI 的数据不能通过撤销收回。
+4. 启动客户端，刷新工具列表，先调用 `read_project` 并传入 `{"view":"outline"}`，核对标题、版本号、状态和角色。多项目令牌请先执行下一节的项目核对流程。
+5. 离职、设备丢失或连接停用时，在各授权项目的「连接 AI」中逐个撤销。每次只移除当前项目的权限。停止本地客户端不会撤销服务端令牌。移除项目成员会使对应令牌失效。已发送到外部 AI 的数据不能通过撤销收回。
 
-下面的 `.mcp.json` 示例使用环境变量，供支持此配置格式的客户端参考。将 `FORMA_TOKEN` 安全注入运行客户端的进程，替换地址和连接名称。各客户端配置格式以其文档为准，参见 [Claude Code MCP 配置](https://code.claude.com/docs/en/mcp)和 [VS Code Copilot 的可移植配置](https://code.visualstudio.com/docs/agents/reference/mcp-configuration)。Copilot 可增加 `"tools":["read_project","list_versions","read_version","list_threads","review_status","design_schema","inspect_design","read_image"]` 显式限定读工具。
+下面的 `.mcp.json` 示例使用环境变量，供支持此配置格式的客户端参考。将 `FORMA_TOKEN` 安全注入运行客户端的进程，替换地址和连接名称。各客户端配置格式以其文档为准，参见 [Claude Code MCP 配置](https://code.claude.com/docs/en/mcp)和 [VS Code Copilot 的可移植配置](https://code.visualstudio.com/docs/agents/reference/mcp-configuration)。Copilot 可增加 `"tools":["list_projects","read_project","list_versions","read_version","list_threads","review_status","design_schema","inspect_design","read_image"]` 显式限定读工具。
 
 ```json
 {
@@ -30,7 +30,9 @@ Forma 提供令牌限定单项目的 [Streamable HTTP](https://modelcontextproto
 
 ## 权限与工具
 
-可见工具按令牌范围和成员当前角色的较低权限计算。所有工具均限定在发证项目内，不接收项目 ID。只读凭据也能查看该项目的历史和内部讨论。若对方只能看一版正文和原型，请使用只读快照链接。
+单项目令牌沿用原来的调用形式，无需提供项目 ID。多项目令牌先调用 `list_projects`，核对每个项目的 `projectId`、`title` 和当前 `role`。其余工具每次都要指定 `projectId`，即使撤销后只剩一个项目也一样。例如用 `read_project` 传入 `{"projectId":"目标项目ID","view":"outline"}`。要参考 A 设计 B，请分别读取 A 和 B，确认允许复用的内容，再用 B 的版本号和项目 ID 写入 B。
+
+同一令牌使用所有所选项目共同允许的权限。每次调用都会根据目标项目的最新成员权限再次检查。只读凭据也能查看该项目的历史和内部讨论。若对方只能看一版正文和原型，请使用只读快照链接。
 
 | 最小权限 | 工具 | 作用 |
 | --- | --- | --- |

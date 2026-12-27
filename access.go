@@ -6,7 +6,9 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"forma/internal/mcpgrant"
 	"net/http"
+	"slices"
 	"strings"
 	"time"
 )
@@ -79,10 +81,11 @@ func expiry(days int) (int64, error) {
 
 func listTokens(q *request) (any, error) {
 	type item struct {
-		ID        string `json:"id"`
-		Name      string `json:"name"`
-		Scope     string `json:"scope"`
-		ExpiresAt string `json:"expiresAt"`
+		MultiProject bool   `json:"multiProject,omitempty"`
+		ID           string `json:"id"`
+		Name         string `json:"name"`
+		Scope        string `json:"scope"`
+		ExpiresAt    string `json:"expiresAt"`
 	}
 	rows, err := q.tx.Query(`SELECT id,label,scope,expires FROM tokens WHERE project=? AND user_id=? AND expires>? ORDER BY rowid DESC`, q.project, q.user.ID, time.Now().Unix())
 	if err != nil {
@@ -93,14 +96,43 @@ func listTokens(q *request) (any, error) {
 		if err := rows.Scan(&t.ID, &t.Name, &t.Scope, &expires); err != nil {
 			return err
 		}
+		t.MultiProject = mcpgrant.GroupedID(t.ID)
 		t.ExpiresAt = time.Unix(expires, 0).UTC().Format(time.RFC3339)
 		return nil
 	})
 }
 
+func tokenProjects(q *request, selected []string, scope string, days int) ([]string, error) {
+	if selected == nil {
+		selected = []string{q.project}
+	}
+	ids, err := mcpgrant.Projects("", selected)
+	if err != nil {
+		return nil, bad(err.Error())
+	}
+	if !slices.Contains(ids, q.project) {
+		return nil, bad("请保留当前项目")
+	}
+	for _, id := range ids {
+		var role string
+		err := q.tx.QueryRowContext(q.Context(), "SELECT role FROM members WHERE project=? AND user_id=?", id, q.user.ID).Scan(&role)
+		if errors.Is(err, sql.ErrNoRows) {
+			return nil, forbidden
+		}
+		if err != nil {
+			return nil, err
+		}
+		if rank[role] < rank[scopeRole[scope]] {
+			return nil, forbidden
+		}
+	}
+	return ids, nil
+}
+
 func createToken(q *request) (any, error) {
 	var in struct {
 		Name, Scope string
+		ProjectIDs  []string `json:"projectIds"`
 		Days        int
 	}
 	if err := decode(q.Request, &in); err != nil {
@@ -117,13 +149,22 @@ func createToken(q *request) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	token := secret("fm_")
-	_, err = q.tx.Exec(`INSERT INTO tokens(id,digest,project,user_id,label,scope,expires,created) VALUES(?,?,?,?,?,?,?,?)`,
-		rand.Text(), digest(token), q.project, q.user.ID, in.Name, in.Scope, expires, timestamp())
+	projects, err := tokenProjects(q, in.ProjectIDs, in.Scope, in.Days)
 	if err != nil {
 		return nil, err
 	}
-	return map[string]string{"token": token}, q.event("创建 MCP 令牌（" + in.Scope + "）")
+	token, grants := mcpgrant.New(projects)
+	now := timestamp()
+	for _, g := range grants {
+		if _, err = q.tx.Exec(`INSERT INTO tokens(id,digest,project,user_id,label,scope,expires,created) VALUES(?,?,?,?,?,?,?,?)`,
+			g.ID, g.Digest, g.Project, q.user.ID, in.Name, in.Scope, expires, now); err != nil {
+			return nil, err
+		}
+		if _, err = q.tx.Exec("INSERT INTO events(project,author,via,action,created) VALUES(?,?,'',?,?)", g.Project, q.user.ID, "创建 MCP 令牌（"+in.Scope+"）", now); err != nil {
+			return nil, err
+		}
+	}
+	return map[string]string{"token": token}, nil
 }
 
 func revokeToken(q *request) (any, error) {
