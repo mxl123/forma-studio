@@ -98,6 +98,7 @@ export default function ProjectHome({
 }: ProjectHomeProps) {
   const HomeTopBarExtra = edition.slots.homeTopBarExtra
   const HomeHeaderExtra = edition.slots.homeHeaderExtra
+  const HomeAccountMenuExtra = edition.slots.homeAccountMenuExtra
   const [tab, choose] = useState<Filter>('all')
   const [query, search] = useState('')
   const [list, toggleList] = useState(() => {
@@ -196,7 +197,9 @@ export default function ProjectHome({
             {me && <ReviewInbox hideEmpty open={(id) => visit(id, 'delivery')} />}
             <Appearance />
             {me ? (
-              <AccountMenu name={me.name} password={() => showPassword(true)} logout={logout} />
+              <AccountMenu name={me.name} password={() => showPassword(true)} logout={logout}>
+                {HomeAccountMenuExtra && <HomeAccountMenuExtra config={config} navigate={navigate} />}
+              </AccountMenu>
             ) : (
               <button className="soft" onClick={login}>
                 登录

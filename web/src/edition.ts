@@ -42,7 +42,8 @@ export type HomeSlotProps = {
 }
 
 // Render menuitem buttons. The account menu handles keyboard focus and dismissal.
-export type WorkspaceAccountMenuSlotProps = Pick<HomeSlotProps, 'config' | 'navigate'>
+export type AccountMenuSlotProps = Pick<HomeSlotProps, 'config' | 'navigate'>
+export type WorkspaceAccountMenuSlotProps = AccountMenuSlotProps
 
 export type WorkspaceTopBarSlotProps = {
   // Optional target for menu buttons only. Keep dialogs and overlays mounted outside it.
@@ -101,6 +102,7 @@ export type EditionConfig = {
     authMethods?: ComponentType<AuthSlotProps>
     homeTopBarExtra?: ComponentType<HomeSlotProps>
     homeHeaderExtra?: ComponentType<HomeSlotProps>
+    homeAccountMenuExtra?: ComponentType<AccountMenuSlotProps>
     workspaceAccountMenuExtra?: ComponentType<WorkspaceAccountMenuSlotProps>
     workspaceTopBarExtra?: ComponentType<WorkspaceTopBarSlotProps>
     designTools?: ComponentType<DesignToolsProps>
@@ -117,6 +119,6 @@ export const edition: EditionConfig = {
   name: 'Forma',
   primarySample: undefined,
   routes: [],
-  slots: { workspaceAccountMenuExtra: undefined },
+  slots: { homeAccountMenuExtra: undefined, workspaceAccountMenuExtra: undefined },
   overrides: {},
 }
