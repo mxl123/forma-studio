@@ -60,6 +60,7 @@ import type { CanvasEdits } from './useCanvasEdits'
 import type { RunPage } from './pageActions'
 import { InlineText, PlacementSurface } from './PlacementSurface'
 import { useBoardGesture } from './useBoardGesture'
+import { useStageTouch } from './useStageTouch'
 import { transferDesign, transferLayers, type BoardTransfer } from './boardTransfer'
 import { Modal, CopyButton } from './ui'
 import { LayerTools } from './LayerTools'
@@ -421,7 +422,24 @@ export function Prototype(props: PrototypeProps) {
     : multiple
       ? editingFrame(viewport, pages, fitReference, manual)
       : frame(viewport, pages, review, manual, play, presenting)
-  const hint = presenting && !screen.tools ? revealPosition(viewport, page, scale) : undefined
+  const touch = useStageTouch({
+    scale,
+    fit: play ? frame(viewport, pages, false, null, true, presenting).scale : undefined,
+    swipe: play || (review && tool === 'select' && !wiring) || tool === 'pin',
+    setScale: setZoom,
+    cancel: () => {
+      gesture.cancel()
+      if (edit) {
+        selectPage(page.id)
+        setSelection(selection)
+        anchor.current = selection.at(-1)
+      }
+      pan.current = null
+      stage.current?.classList.remove('fp-grabbing')
+    },
+  })
+  const hint =
+    presenting && !screen.tools && zoom === null ? revealPosition(viewport, page, scale) : undefined
 
   function currentView() {
     const sheet = stage.current?.querySelector('.fp-sheet')?.getBoundingClientRect()
@@ -1541,7 +1559,11 @@ export function Prototype(props: PrototypeProps) {
                           ? { label: '编辑画板', icon: Pencil, action: () => switchMode('edit') }
                           : null,
                       ]),
-                  ...(fullMenu && !presenting ? [null, ...zoomItems] : []),
+                  ...(presenting
+                    ? [null, { label: '适应屏幕', icon: Proportions, action: fitCanvas }]
+                    : fullMenu
+                      ? [null, ...zoomItems]
+                      : []),
                   null,
                   retryItem,
                   presenting && screen.focus
@@ -1690,6 +1712,12 @@ export function Prototype(props: PrototypeProps) {
             const layer = page.elements.find((l) => l.id === id)
             if (layer) editText(layer)
           }}
+          onPointerDownCapture={touch.down}
+          onClickCapture={touch.click}
+          onPointerMoveCapture={touch.move}
+          onPointerUpCapture={touch.end}
+          onPointerCancelCapture={touch.end}
+          onLostPointerCaptureCapture={touch.lost}
           onPointerDown={(e) => {
             if (space || !gesture.start(e)) startPan(e)
           }}

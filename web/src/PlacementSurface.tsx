@@ -65,6 +65,12 @@ export function PlacementSurface({ active = true, page, scale, selection, add }:
         start.current = undefined
         move(undefined)
       }}
+      onLostPointerCapture={() => {
+        if (start.current) {
+          start.current = undefined
+          move(undefined)
+        }
+      }}
       onClick={(e) => e.stopPropagation()}
       onKeyDown={(e) => {
         if (e.ctrlKey || e.metaKey || e.altKey) return

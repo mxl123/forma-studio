@@ -32,12 +32,13 @@ export function frame(
 ) {
   if (play && presentation && view.w > 0 && view.h > 0) {
     const page = pages[0]
-    const scale = Math.min(view.w / page.width, view.h / page.height)
+    const scale = zoom ?? Math.min(view.w / page.width, view.h / page.height)
     return { gap: 0, pad: 0, scale }
   }
   if (play && view.w <= 520) {
     const page = pages[0]
-    const scale = Math.max(0.04, Math.min((view.w - 16) / page.width, (view.h - 20) / page.height, 1.3))
+    const scale =
+      zoom ?? Math.max(0.04, Math.min((view.w - 16) / page.width, (view.h - 20) / page.height, 1.3))
     return { gap: 0, pad: Math.max(8, (view.w - page.width * scale) / 2), scale }
   }
   const overview =

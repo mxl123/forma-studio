@@ -12,12 +12,16 @@
 }
 .fp-root.fp-present .fp-stage {
   background: var(--fp-paper);
-  overflow: hidden;
+  overflow: auto;
+  scrollbar-width: none;
+}
+.fp-root.fp-present .fp-stage::-webkit-scrollbar {
+  display: none;
 }
 .fp-root.fp-present .fp-work .fp-world {
   padding: 0;
-  width: 100%;
-  height: 100%;
+  width: max-content;
+  height: auto;
 }
 .fp-present .fp-sheet,
 .fp-present .fp-art {

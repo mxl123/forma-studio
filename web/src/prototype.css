@@ -77,6 +77,8 @@
   container: fp / inline-size;
 }
 .fp-stage {
+  touch-action: none;
+  overflow-anchor: none;
   position: relative;
   flex: 1;
   min-height: 0;

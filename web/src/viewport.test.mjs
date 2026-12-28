@@ -60,6 +60,25 @@ test('mobile review displays one complete board and playback reserves no dock', 
   }
 })
 
+test('mobile playback honors manual zoom and centers boards smaller than the stage', () => {
+  const view = { w: 390, h: 778 }
+  const play = (zoom) => frame(view, [phones[0]], false, zoom, true)
+  assert.deepEqual(play(1.8), { gap: 0, pad: 8, scale: 1.8 })
+  assert.deepEqual(play(0.5), { gap: 0, pad: 97.5, scale: 0.5 })
+  assert.equal(play(null).scale, 758 / 844)
+})
+
+test('full-screen playback respects manual zoom in portrait and landscape', () => {
+  for (const view of [
+    { w: 390, h: 844 },
+    { w: 844, h: 390 },
+  ]) {
+    for (const scale of [0.4, 1.8]) {
+      assert.deepEqual(frame(view, [phones[0]], false, scale, true, true), { gap: 0, pad: 0, scale })
+    }
+  }
+})
+
 test('short laptop fits a readable board between its title and dock without cropping', () => {
   for (const height of [600, 720]) {
     const editHeight = height - 52 - 44
